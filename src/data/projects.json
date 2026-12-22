@@ -1,0 +1,294 @@
+{
+  "squad": [
+    { "id": "claude", "name": "Claude", "key": "1", "hex": "#E8734A", "oklch": "oklch(0.70 0.17 42)" },
+    { "id": "gemini", "name": "Gemini", "key": "2", "hex": "#4C9BFF", "oklch": "oklch(0.70 0.17 255)" },
+    { "id": "gpt", "name": "GPT", "key": "3", "hex": "#2FCB9A", "oklch": "oklch(0.76 0.15 165)" }
+  ],
+  "projects": [
+    {
+      "id": "voxshow",
+      "slug": "voxshow",
+      "title": "VOXSHOW",
+      "titleLines": ["VOXSHOW"],
+      "subtitle": "Stylized 3D Multiplayer Dubbing Party Game",
+      "mode": "main",
+      "yearMonth": "2026-12",
+      "status": "IN_DEV",
+      "artifact": "voxshow-mic",
+      "theme": {
+        "accentHex": "#F5333F",
+        "accentOklch": "oklch(0.64 0.26 24)",
+        "secondaryOklch": "oklch(0.95 0.015 85)",
+        "bgOklch": "oklch(0.14 0.015 260)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [1.8, 0.3, 0.4]
+      },
+      "audio": { "interactSfxId": "mic_switch" },
+      "stack": ["Unreal Engine 5.9", "Claude Code", "Codex", "MCP Multi-Agent"],
+      "summary": "Un party game multiplayer in cui si doppiano scene assurde in diretta, davanti agli amici. Microfono in mano, luce rossa accesa, nessuna seconda ripresa. Costruito in Unreal Engine 5 con una squadra di agenti AI che lavora sull'editor via MCP.",
+      "chaosComment": "Tre AI in riunione per decidere quanto deve essere rosso il rosso. Verbale: molto.",
+      "metrics": [
+        { "label": "Motore", "value": "UE 5.9" },
+        { "label": "Genere", "value": "Party game" },
+        { "label": "Giocatori", "value": "Multiplayer" },
+        { "label": "Pipeline", "value": "Agenti MCP" }
+      ],
+      "aiSquad": [
+        {
+          "model": "claude",
+          "share": 55,
+          "role": "Architettura UE5 & MCP",
+          "highlight": "Ha collegato l'editor di Unreal agli agenti via MCP, così le modifiche passano dal progetto vero e non da snippet incollati."
+        },
+        {
+          "model": "gpt",
+          "share": 25,
+          "role": "Gameplay & Debug con Codex",
+          "highlight": "Ha seguito i bug di gameplay in parallelo, un ramo alla volta, mentre l'architettura andava avanti."
+        },
+        {
+          "model": "gemini",
+          "share": 20,
+          "role": "Game Design & Lore",
+          "highlight": "Ha riempito il palinsesto: format, scene da doppiare e il tono da diretta televisiva fuori controllo."
+        }
+      ],
+      "explodedCallouts": [
+        { "partId": "capsule", "label": "CAPSULA CONDENSATORE", "owner": "claude", "detail": "Prende la voce del giocatore e la passa al flusso di gioco." },
+        { "partId": "grille", "label": "GRIGLIA A CUPOLA", "owner": "gemini", "detail": "Direzione artistica: silhouette leggibile anche da lontano." },
+        { "partId": "onair", "label": "SPIA ON AIR", "owner": "gpt", "detail": "Stato di registrazione: se è rossa, sei in diretta." },
+        { "partId": "mixer", "label": "MINI MIXER", "owner": "claude", "detail": "Trascina i fader: muovono il filtro sulla musica." },
+        { "partId": "meter", "label": "BARRE VU", "owner": "gpt", "detail": "Livelli quantizzati a scatti, come un anime disegnato a mano." }
+      ],
+      "interactiveHint": "Trascina i fader del mixer. Premi ON AIR per andare in diretta."
+    },
+    {
+      "id": "nightshift-py",
+      "slug": "nightshift",
+      "title": "NIGHTSHIFT",
+      "titleLines": ["NIGHTSHIFT"],
+      "subtitle": "FNAF-Inspired Horror Fangame (Standalone EXE)",
+      "mode": "main",
+      "yearMonth": "2026-06",
+      "status": "SHIPPED",
+      "artifact": "crt-monitor",
+      "theme": {
+        "accentHex": "#F2CC0C",
+        "accentOklch": "oklch(0.86 0.21 98)",
+        "secondaryOklch": "oklch(0.42 0.02 90)",
+        "bgOklch": "oklch(0.13 0.01 90)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [1.7, 1.35, 0.25]
+      },
+      "audio": { "ambienceUrl": "/audio/sfx/crt_hum_loop.ogg", "interactSfxId": "crt_switch" },
+      "stack": ["Python", "Pygame", "OpenCV", "Custom Animatronic AI"],
+      "summary": "Un turno di notte ispirato a Five Nights at Freddy's: quattro telecamere, un ufficio, animatronici che si spostano quando smetti di guardarli. Scritto in Python e distribuito come eseguibile singolo, senza installazione.",
+      "chaosComment": "Un horror in Pygame. La cosa più spaventosa resta impacchettare l'eseguibile.",
+      "metrics": [
+        { "label": "Linguaggio", "value": "Python" },
+        { "label": "Formato", "value": "EXE singolo" },
+        { "label": "Telecamere", "value": "4" },
+        { "label": "Nemici", "value": "AI custom" }
+      ],
+      "aiSquad": [
+        {
+          "model": "claude",
+          "share": 45,
+          "role": "AI degli animatronici",
+          "highlight": "Ha scritto la macchina a stati che decide quando un animatronico si muove, si ferma o ti ha già visto."
+        },
+        {
+          "model": "gpt",
+          "share": 35,
+          "role": "Pygame & Packaging",
+          "highlight": "Ha portato il gioco da script a eseguibile standalone, asset compresi."
+        },
+        {
+          "model": "gemini",
+          "share": 20,
+          "role": "Atmosfera & Feed video",
+          "highlight": "Ha definito il linguaggio delle telecamere: disturbo, tagli e il ritmo della paura."
+        }
+      ],
+      "explodedCallouts": [
+        { "partId": "bezel", "label": "CORNICE CAM", "owner": "gpt", "detail": "Quattro tasti fisici, quattro telecamere in diretta." },
+        { "partId": "tube", "label": "TUBO CATODICO", "owner": "gemini", "detail": "Feed di sorveglianza con scanline e segnale instabile." },
+        { "partId": "shell", "label": "CASE IN LAMIERA", "owner": "claude", "detail": "Dagli un colpo: il segnale salta, come nel gioco." },
+        { "partId": "board", "label": "SCHEDA LOGICA", "owner": "claude", "detail": "Qui gira la macchina a stati degli animatronici." },
+        { "partId": "antenna", "label": "ANTENNA", "owner": "gemini", "detail": "Più interferenze, più tensione." }
+      ],
+      "interactiveHint": "Cambia telecamera dai tasti sulla cornice. Colpisci il case sul lato."
+    },
+    {
+      "id": "roster-deck",
+      "slug": "roster-deck",
+      "title": "ROSTER DECK",
+      "titleLines": ["ROSTER", "DECK"],
+      "subtitle": "Cross-Franchise Character Team-Builder",
+      "mode": "main",
+      "yearMonth": "2026-09",
+      "status": "PROTOTYPE",
+      "artifact": "deck-player",
+      "theme": {
+        "accentHex": "#00CFE8",
+        "accentOklch": "oklch(0.79 0.18 205)",
+        "secondaryOklch": "oklch(0.36 0.12 262)",
+        "bgOklch": "oklch(0.15 0.03 245)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [0.25, 1.5, 1.9]
+      },
+      "audio": { "bgmUrl": "/audio/bgm/roster_preview.ogg", "interactSfxId": "deck_eject" },
+      "stack": ["TypeScript", "Web Audio", "iTunes Preview API", "Canvas"],
+      "summary": "Il team-builder che mescola personaggi di franchise diversi nello stesso roster. Ogni scelta ha il suo tema musicale, preso dalle anteprime di iTunes, e una carta disegnata su Canvas.",
+      "chaosComment": "Bilanciare personaggi di dodici franchise diversi: impossibile. Litigare sul roster: garantito.",
+      "metrics": [
+        { "label": "Linguaggio", "value": "TypeScript" },
+        { "label": "Audio", "value": "Web Audio" },
+        { "label": "Anteprime", "value": "iTunes API" },
+        { "label": "Grafica", "value": "Canvas" }
+      ],
+      "aiSquad": [
+        {
+          "model": "gemini",
+          "share": 40,
+          "role": "Dati & Roster",
+          "highlight": "Ha messo ordine tra personaggi, ruoli e franchise in un unico schema confrontabile."
+        },
+        {
+          "model": "claude",
+          "share": 35,
+          "role": "Architettura TypeScript",
+          "highlight": "Ha separato logica del team, audio e disegno, così un personaggio nuovo è solo una riga di dati."
+        },
+        {
+          "model": "gpt",
+          "share": 25,
+          "role": "Web Audio & Canvas",
+          "highlight": "Ha agganciato le anteprime musicali alle carte senza ritardi tra click e suono."
+        }
+      ],
+      "explodedCallouts": [
+        { "partId": "cartridge", "label": "CARTUCCIA ROSTER", "owner": "gemini", "detail": "Ogni cartuccia è una squadra. EJECT la spara fuori." },
+        { "partId": "screen", "label": "SPETTRO A 12 FPS", "owner": "gpt", "detail": "Analisi audio reale, disegnata a scatti." },
+        { "partId": "controls", "label": "EJECT / PLAY", "owner": "claude", "detail": "Due tasti, due molle: niente menu di mezzo." },
+        { "partId": "shell", "label": "SCOCCA", "owner": "claude", "detail": "Tiene insieme logica, audio e disegno." },
+        { "partId": "battery", "label": "PACCO BATTERIA", "owner": "gemini", "detail": "Alimenta le discussioni su chi è il più forte." }
+      ],
+      "interactiveHint": "EJECT espelle la cartuccia. PLAY avvia la traccia e lo spettro."
+    },
+    {
+      "id": "silicon-bench",
+      "slug": "silicon-lab",
+      "title": "SILICON LAB",
+      "titleLines": ["SILICON", "LAB"],
+      "subtitle": "PC Tuning, Shader Mods & Handheld Homebrew",
+      "mode": "main",
+      "yearMonth": "2026-03",
+      "status": "EXPERIMENT",
+      "artifact": "modchip-board",
+      "theme": {
+        "accentHex": "#4BE34B",
+        "accentOklch": "oklch(0.82 0.24 142)",
+        "secondaryOklch": "oklch(0.38 0.09 155)",
+        "bgOklch": "oklch(0.12 0.02 150)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [0.4, 1.8, 0.45]
+      },
+      "audio": { "interactSfxId": "pcb_relay" },
+      "stack": ["engine.ini", "OptiScaler", "ReShade", "Atmosphere/Ultrahand"],
+      "summary": "Il banco prova: file engine.ini riscritti riga per riga, upscaler sostituiti con OptiScaler, shader ReShade e overlay homebrew per console portatili. Si cambia una cosa, si misura, si tiene solo quello che funziona.",
+      "chaosComment": "Quaranta righe di engine.ini cambiate. Ne serviva una. Non sappiamo quale.",
+      "metrics": [
+        { "label": "Config", "value": "engine.ini" },
+        { "label": "Upscaler", "value": "OptiScaler" },
+        { "label": "Shader", "value": "ReShade" },
+        { "label": "Overlay", "value": "Ultrahand" }
+      ],
+      "aiSquad": [
+        {
+          "model": "gpt",
+          "share": 40,
+          "role": "Shader & Debug",
+          "highlight": "Ha letto i log di avvio e isolato i conflitti tra ReShade e gli upscaler."
+        },
+        {
+          "model": "claude",
+          "share": 35,
+          "role": "Tuning & Automazione",
+          "highlight": "Ha trasformato le prove sparse su engine.ini in un metodo: una modifica, una misura, un verdetto."
+        },
+        {
+          "model": "gemini",
+          "share": 25,
+          "role": "Ricerca & Documentazione",
+          "highlight": "Ha confrontato forum, wiki e changelog per capire quali variabili contano davvero."
+        }
+      ],
+      "explodedCallouts": [
+        { "partId": "chip-claude", "label": "CHIP CLAUDE", "owner": "claude", "detail": "Tuning e automazione. Cliccalo: filtra i suoi progetti." },
+        { "partId": "chip-gemini", "label": "CHIP GEMINI", "owner": "gemini", "detail": "Ricerca e documentazione. Accende la sua pista." },
+        { "partId": "chip-gpt", "label": "CHIP GPT", "owner": "gpt", "detail": "Shader e debug. Il relè scatta quando lo attivi." },
+        { "partId": "board", "label": "PCB A 4 STRATI", "owner": "claude", "detail": "Piste in rame che collegano chip e condensatori." },
+        { "partId": "caps", "label": "CONDENSATORI", "owner": "gpt", "detail": "Dove arriva la corrente quando un modello lavora." }
+      ],
+      "interactiveHint": "Clicca un chip: accende le sue piste e filtra i progetti di quel modello."
+    },
+    {
+      "id": "chaos-tapes",
+      "slug": "chaos-tapes",
+      "title": "B-SIDES // CHAOS",
+      "titleLines": ["B-SIDES", "//CHAOS"],
+      "subtitle": "Satirical AI Tracks, Phonetics & Kling Anime Clips",
+      "mode": "bsides",
+      "yearMonth": "2026-11",
+      "status": "SHIPPED",
+      "artifact": "tape-synth",
+      "theme": {
+        "accentHex": "#F01FD0",
+        "accentOklch": "oklch(0.70 0.29 332)",
+        "secondaryOklch": "oklch(0.92 0.21 110)",
+        "bgOklch": "oklch(0.11 0.03 310)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [1.8, 0.25, 1.6]
+      },
+      "audio": { "bgmUrl": "/audio/bgm/bsides_theme.ogg", "interactSfxId": "tape_clunk" },
+      "stack": ["Suno AI", "Phonetic Engineering", "Kling 4.5", "Web Audio"],
+      "summary": "Il lato B: canzoni satiriche generate con Suno, testi riscritti foneticamente finché l'AI non li pronuncia come si deve, e clip anime girate con Kling. Qui non si presenta niente a nessuno, si ride e basta.",
+      "chaosComment": "Abbiamo scritto parole sbagliate apposta perché venissero cantate giuste. Funziona. Non chiedere perché.",
+      "metrics": [
+        { "label": "Musica", "value": "Suno AI" },
+        { "label": "Testi", "value": "Fonetici" },
+        { "label": "Video", "value": "Kling 4.5" },
+        { "label": "Serietà", "value": "0%" }
+      ],
+      "aiSquad": [
+        {
+          "model": "gemini",
+          "share": 40,
+          "role": "Concept & Clip anime",
+          "highlight": "Ha trasformato i testi in sequenze da dare in pasto a Kling, inquadratura per inquadratura."
+        },
+        {
+          "model": "gpt",
+          "share": 30,
+          "role": "Testi satirici",
+          "highlight": "Ha prodotto battute a raffica. Alcune erano perfino pubblicabili."
+        },
+        {
+          "model": "claude",
+          "share": 30,
+          "role": "Ingegneria fonetica",
+          "highlight": "Ha riscritto le sillabe una a una finché la pronuncia cantata non suonava italiana."
+        }
+      ],
+      "explodedCallouts": [
+        { "partId": "reels", "label": "BOBINE", "owner": "gemini", "detail": "Girano a tempo con il beat vero della traccia." },
+        { "partId": "cassette", "label": "CASSETTA LATO B", "owner": "gpt", "detail": "Quello che non finisce nel lato A finisce qui." },
+        { "partId": "eq", "label": "EQUALIZZATORE", "owner": "claude", "detail": "Bande quantizzate, zero sfumature." },
+        { "partId": "keys", "label": "REW / FF", "owner": "claude", "detail": "Accelera la traccia a 1.6x e la meccanica con lei." },
+        { "partId": "deck", "label": "TAPE DECK", "owner": "gpt", "detail": "Il corpo del reato." }
+      ],
+      "interactiveHint": "Tieni REW o FF per accelerare il nastro a 1.6x. PLAY lo rimette in riga."
+    }
+  ]
+}
