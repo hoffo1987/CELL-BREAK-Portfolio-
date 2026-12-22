@@ -1,0 +1,26 @@
+/* PLUS ULTRA: caratteri giapponesi da insegna e da fumetto, licenze OFL in public/fonts/worlds/. */
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('/fonts/worlds/dela-gothic-one-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+/* Il carattere dei rumori stampati: lo usa anche la tela della scena. */
+@font-face {
+  font-family: 'Reggae One';
+  src: url('/fonts/worlds/reggae-one-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  src: url('/fonts/worlds/zen-kaku-gothic-new-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  src: url('/fonts/worlds/zen-kaku-gothic-new-900.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}

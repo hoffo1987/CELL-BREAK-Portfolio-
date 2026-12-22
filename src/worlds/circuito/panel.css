@@ -1,0 +1,691 @@
+/* IL CIRCUITO: avorio, rame e verde smalto di `spec.ts`. Di notte la carta diventa verde scura e l'inchiostro chiaro. */
+
+.world[data-world='circuito'] {
+  --ci-paper: #f6f3e9;
+  --ci-low: #ebe6d6;
+  --ci-ink: #0c1d1a;
+  --ci-mute: #3f5550;
+  --ci-copper: #c77a3e;
+  --ci-line: #c77a3e66;
+  --ci-green: #0a6f62;
+  --ci-grid: #0b7f7024;
+  --ci-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  --ci-text: 'Instrument Sans', system-ui, sans-serif;
+  color: var(--ci-ink);
+  font: 400 1.0625rem/1.55 var(--ci-text);
+}
+.world[data-world='circuito'] [data-notte='true'] {
+  --ci-paper: #1c3a35;
+  --ci-low: #17312d;
+  --ci-ink: #eef3ec;
+  --ci-mute: #b4c9c1;
+  --ci-copper: #e39a5e;
+  --ci-line: #e39a5e59;
+  --ci-green: #5eead4;
+  --ci-grid: #5eead41c;
+}
+.ci {
+  position: absolute;
+  inset: 0;
+  color: var(--ci-ink);
+}
+
+/* ------------------------------------------------------------ dove stanno le cose */
+
+.ci-window {
+  position: absolute;
+  inset: 3.6rem 47% 8.6rem 0;
+}
+.ci-exit {
+  position: absolute;
+  left: var(--edge);
+  top: 1.1rem;
+}
+.ci-desk {
+  position: absolute;
+  left: 0;
+  right: 47%;
+  bottom: 1.5rem;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  animation: ci-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 380ms backwards;
+}
+.world[data-open='false'] :is(.ci-desk, .ci-exit) {
+  opacity: 0;
+  transition: opacity 160ms;
+}
+@keyframes ci-in {
+  from {
+    translate: -2rem 0;
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ comandi: strisce di carta col taglio di rame */
+
+.ci :is(.ci-exit, .w-key, .w-links a, .w-pager button) {
+  min-height: 2.9rem;
+  padding: 0.5rem 1.2rem;
+  border: 0;
+  border-radius: 1px;
+  background: linear-gradient(var(--ci-paper), var(--ci-low));
+  color: var(--ci-ink);
+  font: 600 1rem/1.2 var(--ci-display);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 var(--ci-copper), inset 0 -2px 0 var(--ci-copper), 0 0.5rem 1.1rem #0c1d1a33;
+  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms, background-color 260ms, color 260ms;
+}
+.ci :is(.ci-exit, .w-key, .w-links a, .w-pager button):hover {
+  translate: 0 -2px;
+  box-shadow: inset 0 3px 0 var(--ci-copper), inset 0 -3px 0 var(--ci-copper), 0 0.9rem 1.4rem #0c1d1a40;
+}
+.ci :is(.ci-exit, .w-key, .w-links a, .w-pager button):active {
+  translate: 0 1px;
+}
+.ci :is(button, a):focus-visible {
+  outline: 3px solid var(--ci-green);
+  outline-offset: 3px;
+}
+.ci .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-left: var(--edge);
+}
+/* Il primo è l'interruttore: smalto verde e nodo ambra. */
+.ci .w-key:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: linear-gradient(135deg, #0c7f70, #07423d);
+  color: #fff;
+}
+.ci .w-key:first-child::before {
+  content: '';
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 0 2px #e39a5e;
+}
+.ci[data-notte='true'] .w-key:first-child::before {
+  box-shadow: 0 0 0 2px #e39a5e, 0 0 1rem 0.3rem #fbbf24b3;
+}
+.ci .w-key[aria-pressed='true'] {
+  box-shadow: inset 0 4px 0 var(--ci-copper), inset 0 -4px 0 var(--ci-copper);
+}
+
+/* ------------------------------------------------------------ telescrivente */
+
+.ci-tape {
+  --hole: #0c1d1a;
+  max-width: calc(100% - 1rem);
+  min-height: 2.6rem;
+  padding: 0.62rem 2rem 0.62rem var(--edge);
+  color: #2b302b;
+  font: 600 0.98rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background:
+    radial-gradient(circle at 50% 4px, #7e8b80 1.4px, #0000 1.9px) 0 0 / 12px 100%,
+    radial-gradient(circle at 50% calc(100% - 4px), #7e8b80 1.4px, #0000 1.9px) 0 0 / 12px 100%,
+    linear-gradient(#fffdf4, #f3eedd);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 18%, calc(100% - 6px) 34%, calc(100% - 1px) 52%, calc(100% - 7px) 70%, calc(100% - 2px) 86%, calc(100% - 6px) 100%, 0 100%);
+}
+.ci-tape b {
+  color: #0a6f62;
+}
+.ci-tape i {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.16em;
+  background: #b4652a;
+}
+.ci-tape i[data-fermo='true'] {
+  animation: ci-blink 1.2s steps(2) infinite;
+}
+@keyframes ci-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ci[data-notte='true'] .ci-tape {
+  color: #e9e2cf;
+  background:
+    radial-gradient(circle at 50% 4px, #0a1513 1.4px, #0000 1.9px) 0 0 / 12px 100%,
+    radial-gradient(circle at 50% calc(100% - 4px), #0a1513 1.4px, #0000 1.9px) 0 0 / 12px 100%,
+    linear-gradient(#2c453f, #223a35);
+}
+.ci[data-notte='true'] .ci-tape b {
+  color: #5eead4;
+}
+.ci[data-notte='true'] .ci-tape i {
+  background: #e39459;
+}
+.ci-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ------------------------------------------------------------ il rotolo */
+
+.ci-roll {
+  --roller: 2.5rem;
+  position: absolute;
+  top: 5.4rem;
+  bottom: 1.5rem;
+  right: var(--edge);
+  width: calc(47% - var(--edge));
+  max-width: 50rem;
+  filter: drop-shadow(0 1.4rem 1.6rem #0c1d1a47);
+}
+.ci-roller {
+  position: absolute;
+  z-index: 1;
+  inset: 0 -0.9rem auto;
+  height: var(--roller);
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(90deg, #8a4d22, #f0b27c 0.25rem, #c77a3e 0.55rem, #7d4520 0.85rem, #0000 0.9rem calc(100% - 0.9rem), #7d4520 calc(100% - 0.85rem), #f0b27c calc(100% - 0.55rem), #c77a3e calc(100% - 0.25rem), #8a4d22),
+    linear-gradient(#0c1d1a38, #ffffff8c 26%, #fff0 44%, #0c1d1a1f 72%, #0c1d1a80),
+    repeating-linear-gradient(#0c1d1a00 0 0.62rem, #0c1d1a12 0.66rem 0.72rem) 0 var(--giro, 0) / 100% 0.72rem,
+    var(--ci-paper);
+  transition: background-color 300ms;
+}
+.ci-roller-low {
+  inset: auto -0.9rem 0;
+}
+.ci-sheet {
+  position: absolute;
+  inset: calc(var(--roller) / 2) 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.ci-sheet::-webkit-scrollbar {
+  display: none;
+}
+.ci-paper {
+  min-height: 100%;
+  padding: calc(var(--roller) / 2 + 2.6rem) clamp(1.6rem, 3.4vw, 3.6rem) calc(var(--roller) / 2 + 2.4rem);
+  /* La luce della finestra arriva da sinistra; ai due tagli la carta è dorata. */
+  background:
+    linear-gradient(90deg, var(--ci-copper) 3px, #0000 3px calc(100% - 3px), var(--ci-copper) calc(100% - 3px)),
+    linear-gradient(90deg, #0c1d1a1a 0, #0000 2.4rem calc(100% - 2.4rem), #0c1d1a14 100%),
+    var(--ci-paper);
+  transition: background-color 300ms;
+}
+/* Si apre srotolandosi: il rullo basso scende e lascia la carta dietro di sé. */
+.world[data-open='true'] .ci-sheet {
+  animation: ci-unroll 760ms cubic-bezier(0.3, 0.75, 0.2, 1) 160ms backwards;
+}
+.world[data-open='true'] .ci-roller-low {
+  animation: ci-descend 760ms cubic-bezier(0.3, 0.75, 0.2, 1) 160ms backwards;
+}
+@keyframes ci-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ci-descend {
+  from {
+    inset-block: 0 calc(100% - var(--roller));
+  }
+  to {
+    inset-block: calc(100% - var(--roller)) 0;
+  }
+}
+.ci-roll {
+  transition: translate 460ms cubic-bezier(0.6, 0, 0.8, 0.4), opacity 200ms 260ms;
+}
+.world[data-open='false'] .ci-roll {
+  translate: 0 -8vh;
+  opacity: 0;
+}
+.ci-sheet {
+  transition: clip-path 400ms cubic-bezier(0.5, 0, 0.7, 0.3);
+}
+.world[data-open='false'] .ci-sheet {
+  clip-path: inset(0 0 100% 0);
+}
+
+/* ------------------------------------------------------------ ciò che c'è scritto */
+
+.ci-title {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 1.1rem;
+}
+.ci-mark {
+  width: 3.9rem;
+  height: 3.9rem;
+  filter: drop-shadow(0 0.35rem 0.5rem #0c1d1a4d);
+}
+.ci-title h2 {
+  font: 600 clamp(1.9rem, 3vw, 2.9rem)/1 'Unbounded Circuito', var(--ci-display);
+  letter-spacing: -0.02em;
+}
+/* Lettere ritagliate: filo di rame sopra, luce sotto, ombra sul foglio. */
+.ci:not([data-notte='true']) .ci-title h2 {
+  text-shadow: 0 -0.011em 0 #c77a3e9e, 0 0.014em 0 #fffffff2, 0 0.05em 0.06em #0c1d1a33, 0 0.17em 0.24em #0c1d1a29;
+}
+.ci-title p {
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+  font: 600 1.45rem/1.2 var(--ci-display);
+  color: var(--ci-green);
+}
+.ci-lede {
+  margin-top: 0.7rem;
+  font-size: 1.125rem;
+  line-height: 1.58;
+  max-width: 62ch;
+}
+
+.ci-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2rem;
+  margin-top: 1.8rem;
+  border-top: 2px solid var(--ci-copper);
+}
+.ci-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0.85rem 0 0.8rem;
+  border-bottom: 1px solid var(--ci-line);
+}
+.ci-facts dd {
+  font: 700 1.75rem/1.1 var(--ci-display);
+}
+.ci-facts dt {
+  margin-top: 0.15rem;
+  color: var(--ci-mute);
+}
+
+.ci-shots {
+  margin: 2.4rem calc(-1 * clamp(1.6rem, 3.4vw, 3.6rem) + 3px) 0;
+}
+.ci-shots > div {
+  display: flex;
+  /* Così la schermata aperta resta 16:9 e non perde i bordi. */
+  aspect-ratio: 2.32;
+  background: #0c1d1a;
+}
+.ci-shots button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+  box-shadow: inset -2px 0 0 var(--ci-copper);
+  transition: flex-grow 520ms cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+.ci-shots button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0c1d1a00 60%, #0c1d1a80), #0c1d1a40;
+  box-shadow: inset -2px 0 0 var(--ci-copper);
+  transition: opacity 300ms;
+}
+.ci-shots button:is(:hover, [aria-pressed='true'])::after {
+  opacity: 0;
+}
+.ci-shots button[aria-pressed='true'] {
+  flex-grow: 10;
+}
+.ci-shots button:focus-visible {
+  z-index: 1;
+  outline-offset: -5px;
+}
+.ci-shots img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ci-shots figcaption {
+  padding: 0.7rem clamp(1.6rem, 3.4vw, 3.6rem) 0;
+  color: var(--ci-mute);
+  font-size: 1rem;
+}
+
+.ci-paper section {
+  margin-top: 2.6rem;
+}
+.ci-wave {
+  display: block;
+  width: 100%;
+  height: 1.6rem;
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.ci-wave path + path {
+  stroke-width: 1;
+  opacity: 0.45;
+}
+.ci-wave[data-onda='riconosco'] {
+  stroke: #0b7f70;
+}
+.ci-wave[data-onda='bellissima'] {
+  stroke: #d68c00;
+}
+.ci-wave[data-onda='ridere'] {
+  stroke: #b4652a;
+}
+.ci-wave[data-onda='commosso'] {
+  stroke: #b8476b;
+}
+.ci[data-notte='true'] .ci-wave[data-onda='riconosco'] {
+  stroke: #33d1ba;
+}
+.ci[data-notte='true'] .ci-wave[data-onda='bellissima'] {
+  stroke: #f4b73f;
+}
+.ci[data-notte='true'] .ci-wave[data-onda='ridere'] {
+  stroke: #e39a5e;
+}
+.ci[data-notte='true'] .ci-wave[data-onda='commosso'] {
+  stroke: #f6a0ba;
+}
+.ci-paper h3 {
+  margin-top: 0.5rem;
+  font: 700 1.85rem/1.15 var(--ci-display);
+  letter-spacing: -0.01em;
+}
+
+.ci-features {
+  margin-top: 0.9rem;
+}
+.ci-features div {
+  display: grid;
+  grid-template-columns: 10.5rem 1fr;
+  column-gap: 1.6rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--ci-line);
+}
+.ci-features dt {
+  font: 600 1.16rem/1.3 var(--ci-display);
+  color: var(--ci-green);
+}
+
+/* I pezzi stanno su una pista di rame: ogni figura è un nodo. */
+.ci-pieces {
+  scroll-margin-top: calc(var(--roller) / 2 + 1.4rem);
+}
+.ci-pieces dl {
+  margin-top: 1.1rem;
+}
+.ci-pieces div {
+  position: relative;
+  min-height: 3.1rem;
+  padding: 0 0 1.5rem 4.5rem;
+}
+.ci-pieces div:last-child {
+  padding-bottom: 0;
+}
+.ci-pieces div:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(1.55rem - 1px);
+  top: 1rem;
+  bottom: -1rem;
+  width: 2px;
+  background: var(--ci-copper);
+}
+.ci-pieces .ci-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3.1rem;
+  height: 3.1rem;
+}
+.ci-pieces dt {
+  font: 600 1.16rem/1.3 var(--ci-display);
+  color: var(--ci-green);
+}
+
+/* Il foglio a quadretti dell'editor, con il margine rosso. */
+.ci-notebook {
+  margin-top: 1rem;
+  padding: 1.45rem 1.4rem 1.45rem 2.6rem;
+  line-height: 1.45rem;
+  background:
+    linear-gradient(90deg, #0000 1.6rem, #b8476b80 1.6rem calc(1.6rem + 1.5px), #0000 calc(1.6rem + 1.5px)),
+    linear-gradient(var(--ci-grid) 1px, #0000 1px) 0 0 / 1.45rem 1.45rem,
+    linear-gradient(90deg, var(--ci-grid) 1px, #0000 1px) 0 0 / 1.45rem 1.45rem;
+}
+.ci-notebook p + p {
+  margin-top: 1.45rem;
+}
+.ci-aside {
+  font: 600 1.16rem/1.45rem var(--ci-display);
+}
+
+.ci-credits {
+  margin-top: 0.8rem;
+}
+.ci-credits div {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr;
+  column-gap: 1.4rem;
+  padding: 0.55rem 0;
+}
+.ci-credits dt {
+  font: 600 1.1rem/1.45 var(--ci-display);
+}
+.ci-stack {
+  margin-top: 0.7rem;
+  color: var(--ci-mute);
+}
+.ci-limits {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+  padding: 0;
+  list-style: none;
+}
+/* Il nodo vuoto di una pista non ancora collegata. */
+.ci-limits li {
+  position: relative;
+  padding-left: 2rem;
+}
+.ci-limits li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 2px solid var(--ci-copper);
+  border-radius: 50%;
+}
+.ci-limits li::after {
+  content: '';
+  position: absolute;
+  left: 0.72rem;
+  top: calc(0.45em + 0.33rem);
+  width: 0.7rem;
+  height: 2px;
+  background: var(--ci-copper);
+}
+.ci .w-links {
+  margin-top: 1.6rem;
+}
+.ci .w-links a {
+  display: inline-flex;
+  align-items: center;
+}
+.ci .w-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin-top: 2.6rem;
+}
+.ci .w-pager button {
+  padding-block: 0.8rem;
+  text-align: start;
+}
+.ci .w-pager button:last-child {
+  text-align: end;
+}
+.ci .w-pager small {
+  display: block;
+  color: var(--ci-mute);
+  font: 400 0.95rem/1.3 var(--ci-text);
+}
+
+/* Le domande: un foglietto di carta più scura, stesso taglio di rame. */
+.ci .ask {
+  margin-top: 2.6rem;
+  padding: 1.4rem 1.5rem 1.5rem;
+  background: var(--ci-low);
+  color: var(--ci-ink);
+  color-scheme: light;
+  box-shadow: inset 0 2px 0 var(--ci-copper), inset 0 -2px 0 var(--ci-copper);
+}
+.ci[data-notte='true'] .ask {
+  color-scheme: dark;
+}
+.ci .ask-note {
+  margin-top: 0.35rem;
+  color: var(--ci-mute);
+}
+.ci .ask :is(.btn, .ask-ideas button) {
+  min-height: 2.9rem;
+  padding: 0.5rem 1.2rem;
+  border: 0;
+  border-radius: 1px;
+  background: linear-gradient(135deg, #0c7f70, #07423d);
+  color: #fff;
+  font: 600 1rem/1.2 var(--ci-display);
+  clip-path: none;
+  box-shadow: inset 0 2px 0 var(--ci-copper), inset 0 -2px 0 var(--ci-copper);
+}
+.ci .ask .ask-ideas button {
+  background: var(--ci-paper);
+  color: var(--ci-ink);
+}
+.ci .ask input {
+  border: 0;
+  border-radius: 1px;
+  background: var(--ci-paper);
+  color: var(--ci-ink);
+  box-shadow: inset 0 0 0 2px var(--ci-green);
+}
+.ci .ask-log p[data-from='user'] {
+  background: #0b6e62;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* I due bottoni del sito in alto a destra, nella stessa carta. */
+.app[data-drawer='open']:has(.ci) .hud-top .btn {
+  --face: #f6f3e9;
+  --label: #0c1d1a;
+  border-color: #c77a3e;
+}
+.app[data-drawer='open']:has(.ci[data-notte='true']) .hud-top .btn {
+  --face: #1c3a35;
+  --label: #eef3ec;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1180px) {
+  .ci .w-controls {
+    gap: 0.45rem;
+  }
+  .ci .w-key {
+    padding-inline: 0.7rem;
+    font-size: 0.95rem;
+  }
+  .ci-features div {
+    grid-template-columns: 1fr;
+    row-gap: 0.2rem;
+  }
+}
+/* Sotto i 16:10 l'oggetto è largo quanto il suo spazio: un margine tiene i cerchi dentro lo schermo. */
+@media (max-aspect-ratio: 8/5) and (min-aspect-ratio: 1/1) {
+  .ci-window {
+    left: 2.4rem;
+    right: calc(47% + 1.4rem);
+  }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  .ci-window {
+    bottom: 12rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .ci-window {
+    inset: 3.4rem 0 calc(62% + 1rem);
+  }
+  .ci-desk {
+    right: 0;
+    bottom: 48%;
+    gap: 0.6rem;
+  }
+  .ci .w-controls {
+    gap: 0.4rem;
+    padding-right: var(--edge);
+  }
+  .ci .w-key {
+    padding-inline: 0.75rem;
+    font-size: 0.95rem;
+  }
+  .ci-tape {
+    font-size: 0.875rem;
+    min-height: 2.2rem;
+    padding-block: 0.5rem;
+  }
+  .ci-roll {
+    --roller: 1.9rem;
+    top: calc(52% + 0.9rem);
+    bottom: 0.6rem;
+    right: 1.1rem;
+    left: 1.1rem;
+    width: auto;
+  }
+  .ci-paper {
+    padding-top: calc(var(--roller) / 2 + 1.5rem);
+  }
+  .ci-facts {
+    column-gap: 1.2rem;
+  }
+  .ci-facts dd {
+    font-size: 1.4rem;
+  }
+  .ci-credits div {
+    grid-template-columns: 1fr;
+  }
+  .ci-shots > div {
+    aspect-ratio: 2.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world[data-open] :is(.ci-sheet, .ci-roller-low, .ci-desk),
+  .ci-tape i[data-fermo='true'] {
+    animation: none;
+  }
+  .ci *,
+  .ci-roll {
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,4 +1,3 @@
-import { modelName } from '../state/projects';
 import type { PortfolioMode, ProjectEntry } from '../types/project';
 import { detectCapabilities } from './detectCapabilities';
 
@@ -41,17 +40,21 @@ async function fetchModel(): Promise<boolean> {
 
 function systemPrompt(project: ProjectEntry, mode: PortfolioMode): string {
   const facts = [
-    `Progetto: ${project.title} (${project.subtitle})`,
+    `Progetto: ${project.title} (${project.kind})`,
     `Descrizione: ${project.summary}`,
+    `A che punto è: ${project.status}. Periodo: ${project.period}`,
     `Costruito con: ${project.stack.join(', ')}`,
-    ...project.metrics.map((metric) => `${metric.label}: ${metric.value}`),
-    ...project.aiSquad.map((entry) => `${modelName(entry.model)} ha contribuito al ${entry.share}%. Ruolo: ${entry.role}. ${entry.highlight}`),
-    ...project.explodedCallouts.map((callout) => `Pezzo "${callout.label}", curato da ${modelName(callout.owner)}: ${callout.detail}`),
+    ...project.facts.map((fact) => `${fact.label}: ${fact.value}`),
+    ...project.features.map((feature) => `${feature.title}: ${feature.text}`),
+    ...project.stories,
+    ...project.credits.map((credit) => `${credit.who}: ${credit.did}`),
+    ...project.limits.map((limit) => `Limite: ${limit}`),
+    ...(project.links.length ? [] : ['Non esiste un posto pubblico da cui prenderlo o vederne il codice: se te lo chiedono, dillo e basta, senza suggerire siti, negozi o contatti.']),
   ].join('\n');
   const tone =
     mode === 'main'
       ? 'Tono: diretto e concreto, da sviluppatore a sviluppatore.'
-      : `Tono: satirico e autoironico, prendi in giro il progetto ma non chi legge. Esempio di battuta: "${project.chaosComment}"`;
+      : `Tono: satirico e autoironico, prendi in giro il progetto ma non chi legge. Esempio di battuta: "${project.aside}"`;
   return `Rispondi in italiano a domande su un solo progetto di un portfolio. Usa soltanto i fatti qui sotto: se la risposta non c'è, dillo. Massimo 60 parole, testo semplice, niente elenchi.\n${tone}\n\n${facts}`;
 }
 

@@ -1,0 +1,38 @@
+/* L'ALBERO AL TRAMONTO: il monospaziato del monitor originale, e un bastone chiaro per i titoli */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/worlds/jetbrains-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/worlds/jetbrains-mono-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Albert Sans';
+  src: url('/fonts/worlds/albert-sans-300.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Albert Sans';
+  src: url('/fonts/worlds/albert-sans-300i.woff2') format('woff2');
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Albert Sans';
+  src: url('/fonts/worlds/albert-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Albert Sans';
+  src: url('/fonts/worlds/albert-sans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}

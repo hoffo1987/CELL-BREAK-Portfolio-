@@ -1,0 +1,19 @@
+/* FSR 4: un carattere a pixel per i dati, uno pulito a passo fisso per leggere */
+@font-face {
+  font-family: 'Departure Mono';
+  src: url('/fonts/worlds/departure-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sometype Mono';
+  src: url('/fonts/worlds/sometype-mono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sometype Mono';
+  src: url('/fonts/worlds/sometype-mono-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

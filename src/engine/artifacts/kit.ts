@@ -2,6 +2,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { type CelMaterials, writeCelAttribute } from '../celPipeline';
+import type { ModelPart } from '../models';
 import type { SlotName } from '../palette';
 import type { ArtifactPart } from './types';
 
@@ -40,6 +41,7 @@ export class SolidGroup {
   readonly group = new THREE.Group();
   private readonly pending: THREE.BufferGeometry[] = [];
   private readonly children: SolidGroup[] = [];
+  private only: 'hub' | 'world' | null = null;
 
   constructor(
     private readonly kit: ArtifactKit,
@@ -54,6 +56,25 @@ export class SolidGroup {
     geometry.deleteAttribute('uv');
     writeCelAttribute(geometry, slot, this.kit.nextSeed(), place.glow ?? 0);
     this.pending.push(geometry);
+    return this;
+  }
+
+  /**
+   * Aggiunge un pezzo caricato da file. `slots` dice in quale colore va ogni materiale: quelli non nominati si saltano.
+   * Ogni materiale del pezzo ha un solo contorno, così viti e zigrinature non diventano una macchia nera.
+   */
+  addModel(part: ModelPart, slots: Readonly<Record<string, SlotName>>, place: Placement & { glowing?: Readonly<Record<string, number>> } = {}): this {
+    const seeds = new Map<SlotName, number>();
+    for (const [material, source] of part) {
+      const slot = slots[material];
+      if (!slot) continue;
+      const geometry = source.clone();
+      bake(geometry, place);
+      const seed = seeds.get(slot) ?? this.kit.nextSeed();
+      seeds.set(slot, seed);
+      writeCelAttribute(geometry, slot, seed, place.glowing?.[material] ?? place.glow ?? 0);
+      this.pending.push(geometry);
+    }
     return this;
   }
 
@@ -77,6 +98,7 @@ export class SolidGroup {
     );
     mesh.userData.glow = 0;
     mesh.userData.hover = 0;
+    mesh.userData.surface = { map, printed: place.printed ?? false, boost: place.boost ?? 1 };
     this.group.add(mesh);
     return mesh;
   }
@@ -87,24 +109,42 @@ export class SolidGroup {
     return this;
   }
 
+  /**
+   * Solo nella base o solo nei mondi. Una trama di fili che nel mondo è bella da vicino, a china diventa una macchia:
+   * nella base la si disegna in un altro modo.
+   */
+  onlyIn(where: 'hub' | 'world'): this {
+    this.only = where;
+    return this;
+  }
+
   /** Fonde i solidi in una mesh. Chiamata dal kit alla chiusura del pezzo. */
   seal(): void {
     if (this.pending.length > 0) {
-      const flat = this.pending.map((g) => (g.index ? g.toNonIndexed() : g));
-      for (const g of flat) {
+      for (const g of this.pending) {
         for (const name of Object.keys(g.attributes)) {
           if (name !== 'position' && name !== 'normal' && name !== 'aCel') g.deleteAttribute(name);
         }
+        // Con gli indici i vertici in comune restano in comune: i modelli veri pesano un terzo.
+        if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i));
       }
-      const merged = mergeGeometries(flat, false);
-      for (const g of [...this.pending, ...flat]) g.dispose();
+      const merged = mergeGeometries(this.pending, false);
+      for (const g of this.pending) g.dispose();
       this.pending.length = 0;
       merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, this.kit.materials.solid);
       mesh.name = `${this.group.name}:solid`;
       mesh.userData.glow = 1;
       mesh.userData.hover = 0;
+      mesh.userData.isSolid = true;
       this.group.add(mesh);
+    }
+    if (this.only) {
+      for (const child of this.group.children) {
+        if (!(child instanceof THREE.Mesh)) continue;
+        child.userData.only = this.only;
+        child.visible = this.only === 'hub';
+      }
     }
     for (const child of this.children) child.seal();
   }
@@ -112,7 +152,7 @@ export class SolidGroup {
   /** Accende (1) o spegne (0) le superfici con `glow` di questo sottogruppo. */
   setGlow(value: number): void {
     for (const child of this.group.children) {
-      if (child instanceof THREE.Mesh && child.material === this.kit.materials.solid) child.userData.glow = value;
+      if (child.userData.isSolid) child.userData.glow = value;
     }
   }
 }

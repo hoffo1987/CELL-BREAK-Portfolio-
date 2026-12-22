@@ -8,7 +8,6 @@ import { dualsenseHid } from './capabilities/dualsenseHid';
 import { createGamepadController, type GamepadController } from './capabilities/gamepadController';
 import { multiScreenDeck } from './capabilities/multiScreenDeck';
 import { PARTICLE_BUDGET, pressureMonitor } from './capabilities/pressureMonitor';
-import { AiSquadBar } from './components/AiSquadBar';
 import { AskTheBuild } from './components/AskTheBuild';
 import { type CalloutHandle, CalloutLayer } from './components/CalloutLayer';
 import { DeckDevices } from './components/DeckDevices';
@@ -18,7 +17,6 @@ import { invokerProps } from './components/invoker';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ModeSwitch } from './components/ModeSwitch';
 import { PopOut, usePopOut } from './components/PopOut';
-import { BuildNotes, ProjectDrawer } from './components/ProjectDrawer';
 import { ProjectRail } from './components/ProjectRail';
 import { StageCanvas, type StageHooks } from './components/StageCanvas';
 import { TelemetryDeck } from './components/TelemetryDeck';
@@ -30,12 +28,15 @@ import { themeFromHex } from './engine/palette';
 import { createDeckHost, snapshotOf, windowId } from './state/deckLink';
 import { createPadHandlers } from './state/padHandlers';
 import { syncPreferences } from './state/preferences';
-import { projectById, projectFromUrl, PROJECTS, railProjects, writeProjectUrl } from './state/projects';
+import { neighbours, projectById, projectFromUrl, PROJECTS, railProjects, writeProjectUrl } from './state/projects';
 import { useShortcuts } from './state/shortcuts';
 import { type Command, type Dispatch, store, useApp } from './state/store';
 import { useThemeVariables } from './state/theme';
 import { cutTransition } from './state/transition';
-import type { PortfolioMode } from './types/project';
+import type { PortfolioMode, ProjectEntry } from './types/project';
+import { freeArea } from './worlds/freeArea';
+import { preloadPanel } from './worlds/panels';
+import { WorldPanel } from './worlds/WorldPanel';
 
 interface CutTarget {
   projectId: string;
@@ -45,19 +46,21 @@ interface CutTarget {
 
 /** Un impact frame parte solo se l'ultimo taglio è più vecchio di così: tenendo premuta una freccia lampeggia solo il primo (WCAG 2.3.1). */
 const FLASH_COOLDOWN = 750;
+/** Sfogliando in fretta non si prepara nulla: conta il progetto su cui ci si ferma. */
+const SETTLE_MS = 500;
+/** `?solo` in sviluppo: si lavora su un progetto senza preparare anche i due accanto. */
+const IS_SOLO = import.meta.env.DEV && new URLSearchParams(location.search).has('solo');
 const NO_CONTROLS: readonly ArtifactControl[] = [];
 /** Distingue questa scheda dalle altre aperte sullo stesso sito, così la regia comanda il palco giusto. */
 const HOST_ID = windowId();
 
+/** L'immagine ferma di un mondo, orizzontale o verticale: si vede senza 3D e finché quello vero non è pronto. */
+const stillOf = ({ artifact }: ProjectEntry, isTall: boolean): string => `${import.meta.env.BASE_URL}worlds/${artifact}${isTall ? '-tall' : ''}.webp`;
+
 type Panel = 'drawerOpen' | 'overlayOpen';
 
-/** Frazione di schermo coperta dalla scheda: in larghezza sul desktop, in altezza sul telefono. */
-function drawerCoverage(): number {
-  const panel = document.getElementById('scheda');
-  if (!panel) return 0.5;
-  const isSheet = panel.offsetWidth >= window.innerWidth;
-  return isSheet ? panel.offsetHeight / window.innerHeight : (panel.offsetWidth * 0.95) / window.innerWidth;
-}
+/** Cosa si vede quando nessun mondo in 3D è aperto. */
+const sceneNow = (): 'still' | 'hub' => (store.get().drawerOpen ? 'still' : 'hub');
 
 /** Si ridisegna a ogni lettura della telemetria: per questo vive fuori da App. */
 function DeckHost({ dispatch }: { dispatch: Dispatch }) {
@@ -80,7 +83,6 @@ function PopOutContent({ dispatch, bands }: { dispatch: Dispatch; bands(): Audio
 export function App() {
   const projectId = useApp((s) => s.projectId);
   const mode = useApp((s) => s.mode);
-  const filter = useApp((s) => s.filter);
   const drawerOpen = useApp((s) => s.drawerOpen);
   const overlayOpen = useApp((s) => s.overlayOpen);
   const exploded = useApp((s) => s.exploded);
@@ -93,6 +95,7 @@ export function App() {
   const controls = useApp((s) => s.controls);
   const popoutView = useApp((s) => s.popout);
   const regia = useApp((s) => s.regia);
+  const scene = useApp((s) => s.scene);
 
   const project = projectById(projectId);
   const rail = useMemo(() => railProjects(mode), [mode]);
@@ -134,7 +137,9 @@ export function App() {
     keepFocus();
     flushSync(() => store.set({ projectId: next.id, mode: target.mode, exploded: false }));
     engine.current?.setExplode(0);
-    engine.current?.setProject(next, target.direction);
+    engine.current?.setProject(next, target.direction).then(() => {
+      if (store.get().isMissing && store.get().projectId === next.id) leaveFlat();
+    }, onMissingObject);
   };
 
   const cutTo = (target: CutTarget): void => {
@@ -147,7 +152,8 @@ export function App() {
     const canFlash = !detectCapabilities().reducedMotion && now - lastCut.current > FLASH_COOLDOWN;
     lastCut.current = now;
     if (isRunning) return;
-    if (!canFlash || !impact.current) {
+    // Tra due mondi il passaggio lo fa il mondo che arriva: niente lampo e niente taglio di base.
+    if (!canFlash || !impact.current || store.get().scene !== 'hub') {
       applyCut();
       return;
     }
@@ -169,11 +175,10 @@ export function App() {
   const open = (id: string): void => {
     const from = current();
     const next = projectById(id);
-    const nextMode = next.mode === 'bsides' ? 'bsides' : from.mode;
-    if (next.id === from.projectId && nextMode === from.mode) return;
-    const list = railProjects(nextMode);
+    if (next.id === from.projectId) return;
+    const list = railProjects(next.mode);
     const isBack = list.indexOf(next) < list.findIndex((p) => p.id === from.projectId);
-    cutTo({ projectId: next.id, mode: nextMode, direction: isBack ? -1 : 1 });
+    cutTo({ projectId: next.id, mode: next.mode, direction: isBack ? -1 : 1 });
   };
 
   const toggleMode = (): void => {
@@ -194,7 +199,7 @@ export function App() {
     if (lastInput.current !== 'key' || !active || active === document.body) return;
     requestAnimationFrame(() => {
       if (active.isConnected && active.checkVisibility?.({ visibilityProperty: true }) !== false) return;
-      document.querySelector<HTMLElement>(store.get().drawerOpen ? '#scheda .drawer-scroll' : '.brief-actions [aria-pressed]')?.focus();
+      document.querySelector<HTMLElement>(store.get().drawerOpen ? '#scheda [data-scroll]' : '.brief-actions [aria-pressed]')?.focus();
     });
   };
 
@@ -203,9 +208,9 @@ export function App() {
     const active = document.activeElement;
     if (isOpen) openers.current[panel] = lastInput.current === 'key' && active instanceof HTMLElement && active !== document.body ? active : null;
     // Il fuoco si sposta solo a DOM aggiornato: prima, il pulsante di partenza è ancora nascosto.
-    flushSync(() => store.set({ [panel]: isOpen }));
+    flushSync(() => store.set(panel === 'drawerOpen' ? { drawerOpen: isOpen, scene: isOpen ? 'still' : 'hub' } : { overlayOpen: isOpen }));
     sfx(isOpen ? 'ui_confirm' : 'ui_back');
-    if (panel === 'drawerOpen') engine.current?.setDrawerOpen(isOpen, drawerCoverage());
+    if (panel === 'drawerOpen') engine.current?.setWorld(isOpen);
     if (isOpen || lastInput.current !== 'key') return;
     const opener = openers.current[panel];
     // Aperto con una scorciatoia: il fuoco torna sulla pagina, così Spazio, Invio e Tab restano scorciatoie.
@@ -219,6 +224,12 @@ export function App() {
     keepFocus();
     store.set({ exploded: isOpen });
     sfx(isOpen ? 'explode_open' : 'explode_close');
+  };
+
+  /** Il 3D riparte. L'oggetto è già arrivato, oppure è quello di prima. */
+  const leaveFlat = (): void => {
+    store.set({ flat: false, isMissing: false, scene: sceneNow() });
+    engine.current?.setPaused(false);
   };
 
   const openRegia = async (): Promise<void> => {
@@ -248,12 +259,6 @@ export function App() {
       case 'mode':
         toggleMode();
         break;
-      case 'filter':
-        if (state.filter === command.model) break;
-        store.set({ filter: command.model });
-        engine.current?.setFilter(command.model);
-        sfx(command.model ? 'ui_click' : 'ui_back');
-        break;
       case 'explode':
         setExploded(command.open ?? !state.exploded, command.amount);
         break;
@@ -276,9 +281,14 @@ export function App() {
         break;
       case 'flat':
         if (state.stage === 'failed') break;
-        store.set({ flat: !state.flat });
-        engine.current?.setPaused(!state.flat);
         sfx('ui_click');
+        if (!state.flat) {
+          store.set({ flat: true, scene: sceneNow() });
+          engine.current?.setPaused(true);
+        } else if (state.isMissing) {
+          // Il download si riprova; finché non riesce resta l'immagine.
+          void engine.current?.setProject(projectById(state.projectId)).then(leaveFlat, onMissingObject);
+        } else leaveFlat();
         break;
       case 'quality':
         store.set({ quality: command.value });
@@ -306,7 +316,6 @@ export function App() {
         if (state.overlayOpen) setPanel('overlayOpen', false);
         else if (state.drawerOpen) setPanel('drawerOpen', false);
         else if (state.exploded) setExploded(false);
-        else if (state.filter) dispatch({ type: 'filter', model: null });
         break;
     }
   };
@@ -326,9 +335,6 @@ export function App() {
       case 'tap':
         pad.current?.rumble(0, event.strength * 0.5, 45);
         break;
-      case 'filter':
-        dispatch({ type: 'filter', model: event.model });
-        break;
       case 'music-filter':
         audio.setMusicFilter(event.openness);
         break;
@@ -344,6 +350,25 @@ export function App() {
     }
   };
 
+  /** L'oggetto 3D non si è scaricato: la sua immagine e i testi ci sono comunque. */
+  const onMissingObject = (error: unknown): void => {
+    console.warn('[cell-break] oggetto 3D non scaricato', error);
+    const { flat, isMissing } = store.get();
+    // Chi ha scelto Flat Mode sta già guardando l'immagine.
+    if (flat && !isMissing) {
+      store.set({ stage: 'ready' });
+      return;
+    }
+    engine.current?.setPaused(true);
+    store.set({
+      stage: 'ready',
+      flat: true,
+      isMissing: true,
+      scene: sceneNow(),
+      notice: 'Non riesco a scaricare questo oggetto 3D. Intanto ecco la sua immagine.',
+    });
+  };
+
   const stageHooks: StageHooks = {
     onArtifactEvent,
     onCallouts: (points, progress, bounds) => callouts.current?.update(points, progress, bounds),
@@ -352,10 +377,13 @@ export function App() {
     onHoverChange(info) {
       if (info?.control) sfx('ui_hover');
     },
-    onControls(next) {
+    onControls(next, isNew) {
       store.set({ controls: next });
-      engine.current?.notifyTrack(audio.isArtifactPlaying);
+      if (isNew) engine.current?.notifyTrack(audio.isArtifactPlaying);
     },
+    onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
+    freeArea,
+    onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
     onSlash: (direction) => dispatch({ type: 'step', direction }),
     onReady(instance) {
       const state = store.get();
@@ -363,10 +391,9 @@ export function App() {
       instance.setAudioSource(bands);
       instance.setQuality(state.quality);
       instance.setThemeOverride(state.palette);
-      instance.setFilter(state.filter);
       if (state.pressure) instance.setParticleBudget(PARTICLE_BUDGET[state.pressure]);
-      instance.setProject(projectById(state.projectId), 1, true);
-      instance.setDrawerOpen(state.drawerOpen, drawerCoverage());
+      const isShown = instance.setProject(projectById(state.projectId), 1, true);
+      instance.setWorld(state.drawerOpen);
       instance.setExplode(state.exploded ? 1 : 0);
       if (state.flat) instance.setPaused(true);
       else instance.start();
@@ -374,13 +401,12 @@ export function App() {
       const reveal = (): void => {
         if (engine.current === instance) store.set({ stage: 'ready' });
       };
-      requestAnimationFrame(() => requestAnimationFrame(reveal));
-      runInBackground(() => void instance.prewarm(PROJECTS));
+      isShown.then(() => requestAnimationFrame(() => requestAnimationFrame(reveal)), onMissingObject);
     },
     onRestart(error) {
       console.warn('[cell-break] WebGPU si è fermato, il palco riparte con WebGL2', error);
       engine.current = null;
-      store.set({ stage: 'loading' });
+      store.set({ stage: 'loading', scene: sceneNow(), controls: [] });
     },
     onFailure(error) {
       const wasRunning = store.get().stage === 'ready';
@@ -389,6 +415,7 @@ export function App() {
       store.set({
         stage: 'failed',
         flat: true,
+        scene: sceneNow(),
         controls: [],
         notice: wasRunning
           ? 'La scheda grafica si è fermata. Il sito continua in 2D: ricarica la pagina per riavere il 3D.'
@@ -396,6 +423,29 @@ export function App() {
       });
     },
   };
+
+  useEffect(() => {
+    if (stage === 'loading') return;
+    // Fermandosi su un progetto, il suo mondo e i due accanto si preparano: aprirli è immediato.
+    let isStale = false;
+    const timer = setTimeout(
+      () =>
+        runInBackground(async () => {
+          const { previous, next } = neighbours(project);
+          for (const entry of new Set(IS_SOLO ? [project] : [project, next, previous])) {
+            if (isStale) return;
+            await preloadPanel(entry.artifact);
+            new Image().src = stillOf(entry, innerWidth <= innerHeight);
+            if (!isStale && !flat) await engine.current?.prepareWorld(entry);
+          }
+        }),
+      SETTLE_MS,
+    );
+    return () => {
+      isStale = true;
+      clearTimeout(timer);
+    };
+  }, [project, stage, flat]);
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
@@ -526,12 +576,11 @@ export function App() {
     if (drawerOpen && ask === null) void builtInAi.availability().then(setAsk);
   }, [drawerOpen, ask]);
 
-  const lastInput = useShortcuts(stableDispatch, { isStage: true });
+  const lastInput = useShortcuts(stableDispatch, { isStage: true, mode });
 
   // ---------------------------------------------------------------- composizione
 
   const hover = (): void => sfx('ui_hover');
-  const brief = mode === 'bsides' && project.mode === 'main' ? project.chaosComment : project.interactiveHint;
 
   return (
     <main
@@ -543,6 +592,7 @@ export function App() {
       data-exploded={exploded}
       data-flat={flat}
       data-regia={regia}
+      data-scene={scene}
     >
       <div className="layer-bg backdrop">
         <div className="slab" />
@@ -553,10 +603,17 @@ export function App() {
           <i />
         </div>
         <HeroBackdropTitle project={project} mode={mode} />
+        {/* Il mondo senza 3D: la sua immagine ferma, in Flat Mode o finché la scena vera non è pronta. */}
+        {scene === 'still' && (
+          <div
+            className="world-still"
+            style={{ '--still': `url("${stillOf(project, false)}")`, '--still-tall': `url("${stillOf(project, true)}")` } as React.CSSProperties}
+          />
+        )}
       </div>
 
       <StageCanvas project={project} flat={flat} ready={stage === 'ready'} hooks={stageHooks} />
-      {(!flat || exploded) && <CalloutLayer ref={callouts} project={project} filter={filter} asGrid={flat} />}
+      {(!flat || exploded) && <CalloutLayer ref={callouts} project={project} asGrid={flat} />}
 
       <div className="layer-hud">
         <header className="hud-top">
@@ -576,9 +633,9 @@ export function App() {
             <button
               type="button"
               className="btn btn-icon"
-              aria-label="Telemetria e impostazioni"
+              aria-label="Impostazioni"
               aria-expanded={overlayOpen}
-              title="Telemetria e impostazioni (Tab)"
+              title="Impostazioni (Tab)"
               {...invokerProps('plancia', '--toggle', () => dispatch({ type: 'overlay' }))}
             >
               <SlidersHorizontal aria-hidden="true" />
@@ -586,30 +643,36 @@ export function App() {
           </div>
         </header>
         <div className="brief">
-          <h2 lang="en">{project.subtitle}</h2>
-          <p>{brief}</p>
+          <h2>{project.kind}</h2>
+          <p>{project.tagline}</p>
           <div className="brief-actions">
             <button type="button" className="btn is-accent" {...invokerProps('scheda', '--toggle', () => dispatch({ type: 'drawer' }))}>
-              Apri scheda <kbd>Invio</kbd>
+              Entra <kbd>Invio</kbd>
             </button>
             <button type="button" className="btn" aria-pressed={exploded} onClick={() => dispatch({ type: 'explode' })}>
-              {exploded ? 'Ricomponi' : 'Esplodi'} <kbd>Spazio</kbd>
+              {exploded ? 'Ricomponi' : 'Smonta'} <kbd>Spazio</kbd>
             </button>
           </div>
         </div>
         <ProjectRail
           projects={rail}
           activeId={project.id}
-          filter={filter}
           onSelect={(id) => dispatch(id === projectId ? { type: 'drawer', open: true } : { type: 'open', id })}
           onHover={hover}
         />
-        <AiSquadBar project={project} filter={filter} onFilter={(model) => dispatch({ type: 'filter', model })} onHover={hover} />
+        <p className="state">
+          <b>{project.status}</b> <span>{project.period}</span>
+        </p>
 
-        <ProjectDrawer open={drawerOpen} project={project} mode={mode} filter={filter} controls={flat ? NO_CONTROLS : controls} dispatch={stableDispatch}>
-          {ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} onReady={() => setAsk('ready')} />}
-          <BuildNotes project={project} />
-        </ProjectDrawer>
+        <WorldPanel
+          open={drawerOpen}
+          project={project}
+          controls={flat ? NO_CONTROLS : controls}
+          isExploded={exploded}
+          dispatch={stableDispatch}
+          onLayout={() => engine.current?.layoutChanged()}
+          ask={ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} onReady={() => setAsk('ready')} />}
+        />
 
         <DeckHost dispatch={stableDispatch} />
         <p className="toast" role="status" hidden={!notice}>

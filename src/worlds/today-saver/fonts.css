@@ -1,0 +1,13 @@
+/* TODAY SAVER: il grottesco dei moduli di stampa e un monospaziato da bordo pellicola */
+@font-face {
+  font-family: 'Libre Franklin';
+  src: url('/fonts/worlds/libre-franklin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fragment Mono';
+  src: url('/fonts/worlds/fragment-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}

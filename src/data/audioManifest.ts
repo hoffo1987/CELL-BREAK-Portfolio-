@@ -13,14 +13,20 @@ export type SfxId =
   | 'explode_open'
   | 'explode_close'
   | 'mode_chaos'
-  | 'crt_switch'
-  | 'crt_hit'
   | 'mic_switch'
-  | 'mic_fader'
-  | 'deck_eject'
-  | 'deck_insert'
-  | 'pcb_relay'
-  | 'tape_clunk';
+  | 'paper_slide'
+  | 'dial_click'
+  | 'crystal_break'
+  | 'wire_spark'
+  | 'bone_crack'
+  | 'lantern_door'
+  | 'plate_slide'
+  | 'medal_ring'
+  | 'bronze_bell'
+  | 'wind_gust'
+  | 'wood_block'
+  | 'glass_clink'
+  | 'press_stamp';
 
 export type BgmId = 'main' | 'bsides';
 
@@ -96,26 +102,27 @@ export const SFX: Record<SfxId, SfxSlot> = {
     cooldownMs: 200,
     expects: 'leva pesante o tape glitch per MAIN // B-SIDES',
   },
-  crt_switch: { ...FOLEY, files: ['/audio/sfx/crt_switch.ogg'], gain: 0.75, expects: 'tasto canale del CRT' },
-  crt_hit: { ...FOLEY, files: ['/audio/sfx/crt_hit.ogg'], gain: 1, expects: 'colpo su lamiera del case' },
-  mic_switch: { ...FOLEY, files: ['/audio/sfx/mic_switch.ogg'], gain: 0.8, expects: 'interruttore ON AIR' },
-  mic_fader: {
+  // Un gesto per progetto: lo slot è quello di `audio.interactSfxId` in projects.json.
+  mic_switch: { ...FOLEY, files: ['/audio/sfx/mic_switch.ogg'], gain: 0.8, expects: 'VOXSHOW: interruttore della spia ON AIR' },
+  paper_slide: {
     ...FOLEY,
-    files: ['/audio/sfx/mic_fader.ogg'],
-    gain: 0.45,
-    cooldownMs: 70,
-    expects: 'scatto di fader del mixer (opzionale)',
+    files: ['/audio/sfx/paper_slide_01.ogg', '/audio/sfx/paper_slide_02.ogg'],
+    gain: 0.55,
+    expects: 'foglio di carta che scivola su un altro, 2 varianti (opzionale)',
   },
-  deck_eject: { ...FOLEY, files: ['/audio/sfx/deck_eject.ogg'], gain: 0.9, expects: 'espulsione a molla della cartuccia' },
-  deck_insert: {
-    ...FOLEY,
-    files: ['/audio/sfx/deck_insert.ogg'],
-    gain: 0.85,
-    fallback: 'deck_eject',
-    expects: 'inserimento della cartuccia (opzionale)',
-  },
-  pcb_relay: { ...FOLEY, files: ['/audio/sfx/pcb_relay.ogg'], gain: 0.8, expects: 'scatto secco di un relè' },
-  tape_clunk: { ...FOLEY, files: ['/audio/sfx/tape_clunk.ogg'], gain: 0.85, expects: 'tasto meccanico del mangianastri' },
+  dial_click: { ...FOLEY, files: ['/audio/sfx/dial_click.ogg'], gain: 0.75, expects: "VERSUS: scatto della ghiera sulla tacca" },
+  crystal_break: { ...FOLEY, files: ['/audio/sfx/crystal_break.ogg'], gain: 0.75, expects: "LAST ONE STANDING: lume di cristallo che si rompe" },
+  wire_spark: { ...FOLEY, files: ['/audio/sfx/wire_spark.ogg'], gain: 0.75, expects: "IL CIRCUITO: scintilla sul filo di rame" },
+  bone_crack: { ...FOLEY, files: ['/audio/sfx/bone_crack.ogg'], gain: 0.75, expects: "BEYOND THE FOG: anello che si spezza" },
+  lantern_door: { ...FOLEY, files: ['/audio/sfx/lantern_door.ogg'], gain: 0.75, expects: "LANTERNARIA: sportello della lanterna" },
+  plate_slide: { ...FOLEY, files: ['/audio/sfx/plate_slide.ogg'], gain: 0.75, expects: "FSR 4: lastra che scorre sulla guida" },
+  medal_ring: { ...FOLEY, files: ['/audio/sfx/medal_ring.ogg'], gain: 0.75, expects: "WII U ACHIEVEMENTS: medaglia colpita" },
+  // Intonata: niente variazione casuale, altrimenti Mi, Sol e La stonano tra loro.
+  bronze_bell: { ...FOLEY, detune: 0, files: ['/audio/sfx/bronze_bell.ogg'], gain: 0.75, expects: "SOLARIS FRACTA: campana di bronzo" },
+  wind_gust: { ...FOLEY, files: ['/audio/sfx/wind_gust.ogg'], gain: 0.75, expects: "L'ALBERO AL TRAMONTO: raffica tra le foglie" },
+  wood_block: { ...FOLEY, files: ['/audio/sfx/wood_block.ogg'], gain: 0.75, expects: "GARDEN ABOVE THE CLOUDS: blocco di legno" },
+  glass_clink: { ...FOLEY, files: ['/audio/sfx/glass_clink.ogg'], gain: 0.75, expects: "PLUS ULTRA: vetro della fiala" },
+  press_stamp: { ...FOLEY, files: ['/audio/sfx/press_stamp.ogg'], gain: 0.75, expects: "TODAY SAVER: pressa che scende" },
 };
 
 export const BGM: Record<BgmId, { file: string; gain: number; expects: string }> = {

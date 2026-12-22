@@ -1,0 +1,17 @@
+/*
+ * Caratteri dei mondi, tutti con licenza libera (testi in public/fonts/worlds/).
+ * Stanno qui e non nei pannelli perché anche l'oggetto della base può scriverci sopra: il browser scarica un file quando qualcosa lo usa davvero.
+ */
+@import '../worlds/voxshow/fonts.css';
+@import '../worlds/versus/fonts.css';
+@import '../worlds/last-one/fonts.css';
+@import '../worlds/circuito/fonts.css';
+@import '../worlds/fog/fonts.css';
+@import '../worlds/lanternaria/fonts.css';
+@import '../worlds/fsr4/fonts.css';
+@import '../worlds/wiiu/fonts.css';
+@import '../worlds/solaris/fonts.css';
+@import '../worlds/albero/fonts.css';
+@import '../worlds/garden/fonts.css';
+@import '../worlds/plus-ultra/fonts.css';
+@import '../worlds/today-saver/fonts.css';

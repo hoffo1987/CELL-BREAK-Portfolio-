@@ -38,7 +38,7 @@ interface MiniPlayerProps {
 }
 
 export function MiniPlayer({ snapshot, dispatch, bands }: MiniPlayerProps) {
-  const { track, muted, levels, audio } = snapshot;
+  const { track, muted, levels } = snapshot;
   const bars = useRef<HTMLDivElement>(null);
   useSpectrum(bars, bands);
   const isPlaying = track?.playing === true;
@@ -52,9 +52,9 @@ export function MiniPlayer({ snapshot, dispatch, bands }: MiniPlayerProps) {
           ))}
         </div>
       )}
-      <h2>{audio.found === 0 ? 'Nessun brano caricato' : (track?.title ?? 'In attesa')}</h2>
+      <h2>{track?.title ?? 'In attesa'}</h2>
       <div className="mini-row">
-        <button type="button" className="btn btn-icon" aria-label={isPlaying ? 'Pausa' : 'Riproduci'} disabled={audio.found === 0} onClick={() => dispatch({ type: 'playback' })}>
+        <button type="button" className="btn btn-icon" aria-label={isPlaying ? 'Pausa' : 'Riproduci'} onClick={() => dispatch({ type: 'playback' })}>
           {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
         </button>
         <button type="button" className="btn btn-icon" aria-label="Muto" aria-pressed={muted} onClick={() => dispatch({ type: 'mute' })}>

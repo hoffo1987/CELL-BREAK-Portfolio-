@@ -43,9 +43,6 @@
   --chalk: #f8f6f0;
   --paper: #f0ece4;
   --paper-line: #c1bdb5;
-  --claude: #e8734a;
-  --gemini: #4c9bff;
-  --gpt: #2fcb9a;
   --on-accent: #000;
 
   --display: Anybody, 'Arial Black', Impact, sans-serif;
@@ -78,9 +75,6 @@
     --chalk: oklch(0.972 0.008 90);
     --paper: oklch(0.945 0.012 88);
     --paper-line: oklch(0.8 0.012 88);
-    --claude: oklch(0.7 0.17 42);
-    --gemini: oklch(0.7 0.17 255);
-    --gpt: oklch(0.76 0.15 165);
   }
 }
 /* Testo leggibile sopra l'accento: nero o bianco secondo la luminosità. Senza colori relativi ci pensa state/theme.ts. */

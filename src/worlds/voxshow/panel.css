@@ -1,0 +1,674 @@
+/* VOXSHOW: colori, carta e metallo sono quelli del gioco (tema "Sala buia"). `--rec` va da 0 a 1 mentre si registra. */
+
+.world[data-world='voxshow'] {
+  --vx-bar: 4.4rem;
+  --vx-paper: #ece4d3;
+  --vx-ink: #1c1915;
+  --vx-pencil: #8a2a1e;
+  --vx-amber: #f0a43a;
+  --vx-red: #e3392c;
+  --vx-brass: #b08a3e;
+  --vx-mist: #a89f91;
+  --vx-chalk: #d7d0c2;
+  --vx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .14 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.34'/%3E%3C/svg%3E");
+  --vx-key: inset 0 1px 0 #ffffff21, 0 3px 0 #0c0a09, 0 4px 6px #0009;
+  --vx-plate: 'Barlow Semi Condensed', 'Bahnschrift', 'DIN Alternate', sans-serif;
+  --vx-type: 'Courier Prime', 'Courier New', monospace;
+  color: var(--vx-chalk);
+  font-family: var(--vx-plate);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ dove stanno le cose */
+
+.vx-window {
+  position: absolute;
+  inset: var(--vx-bar) 50% 7.5rem 0;
+}
+.vx-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--vx-bar);
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 0 var(--edge);
+  background: linear-gradient(#060504e6, #06050499 65%, #06050400);
+  transition: opacity 180ms, transform 180ms;
+}
+.world[data-open='false'] .vx-bar {
+  opacity: 0;
+  transform: translateY(-1rem);
+  transition: opacity 120ms, transform 120ms;
+}
+.vx-bar p {
+  color: var(--vx-mist);
+  font-size: 1rem;
+}
+.vx-desk {
+  position: absolute;
+  /* Un margine a sinistra, dentro la zona che scorre: l'ombra del foglio ci cade intera. */
+  inset: 0 0 0 calc(50% - 3rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5a5248 transparent;
+  padding: calc(var(--vx-bar) + 0.6rem) var(--edge) 3rem 3.6rem;
+  outline: none;
+  /* Il foglio sfuma prima dei bottoni in alto, che devono restare liberi. */
+  mask: linear-gradient(#0000 var(--vx-bar), #000 calc(var(--vx-bar) + 0.6rem));
+  transform: translateX(0);
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 180ms, opacity 220ms 180ms;
+}
+.world[data-open='false'] .vx-desk {
+  transform: translateX(4rem);
+  opacity: 0;
+  transition: transform 180ms, opacity 120ms;
+}
+
+/* ------------------------------------------------------------ il foglio */
+
+.vx-page {
+  position: relative;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem 3.4rem 3.4rem 5.6rem;
+  rotate: 0.45deg;
+  /* Il foglio è lungo: girando attorno al centro la testata scivolerebbe di lato. */
+  transform-origin: 50% 0;
+  color: var(--vx-ink);
+  font: 400 1.06rem/1.55 var(--vx-type);
+  background:
+    radial-gradient(120% 22rem at 38% -4rem, #fffaf0cc, #fffaf000 72%),
+    linear-gradient(90deg, #0000001c, #0000 2.2rem) 0 0 / 100% 100%,
+    var(--vx-grain),
+    var(--vx-paper);
+  box-shadow: 0 0.12rem 0 #b7ab94, 0.35rem 0.5rem 0 #00000073, 0 1.4rem 2.6rem #000000a6;
+}
+/* Registrando, si spegne tutto tranne la riga sotto la lampada. */
+.vx-page::after,
+.vx-desk .ask::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0a0605;
+  opacity: calc(var(--rec, 0) * 0.62);
+  pointer-events: none;
+}
+/* Fermacampioni d'ottone e foro libero, come sul copione del gioco. */
+.vx-page::before {
+  content: '';
+  position: absolute;
+  left: 1.7rem;
+  top: 0;
+  bottom: 0;
+  width: 1.1rem;
+  background:
+    radial-gradient(circle closest-side, #f1d999 0 18%, var(--vx-brass) 46%, #6b5120 90%, #0000 96%) 0 4.2rem / 1.1rem 1.1rem no-repeat,
+    radial-gradient(circle closest-side, #14110d 0 72%, #0000 80%) 0 50% / 1.1rem 1.1rem no-repeat,
+    radial-gradient(circle closest-side, #f1d999 0 18%, var(--vx-brass) 46%, #6b5120 90%, #0000 96%) 0 calc(100% - 4.2rem) / 1.1rem 1.1rem no-repeat;
+}
+.vx-page h3 {
+  font: 700 1.06rem/1.3 var(--vx-type);
+  text-transform: uppercase;
+}
+
+.vx-title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--vx-ink);
+  padding-bottom: 1rem;
+}
+.vx-title h2 {
+  display: flex;
+  align-items: center;
+  font: 600 4.6rem/0.8 var(--vx-plate);
+  letter-spacing: -0.01em;
+}
+.vx-title h2 small {
+  align-self: end;
+  margin-left: 0.9rem;
+  font: 600 1.9rem/0.9 var(--vx-plate);
+  letter-spacing: 0.22em;
+  color: var(--vx-pencil);
+}
+.vx-rec {
+  width: 0.82em;
+  height: 0.82em;
+  margin: 0 0.02em;
+  fill: var(--vx-red);
+  stroke: var(--vx-red);
+}
+.vx-dot {
+  transform-origin: center;
+  animation: vx-breathe 3.2s ease-in-out infinite;
+}
+@keyframes vx-breathe {
+  50% {
+    transform: scale(0.72);
+  }
+}
+.vx-title p {
+  font-weight: 700;
+}
+.vx-title .vx-date {
+  flex-basis: 100%;
+  margin-top: -0.7rem;
+  font-weight: 400;
+}
+.vx-lede {
+  margin-top: 1.5rem;
+  max-width: 62ch;
+}
+
+/* Elenco dei personaggi: nome, puntini, valore. */
+.vx-cast {
+  margin-top: 1.6rem;
+}
+.vx-cast div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.28rem 0;
+}
+.vx-cast dt {
+  display: contents;
+  font-weight: 700;
+}
+.vx-cast div::before {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-bottom: 2px dotted #1c191573;
+  translate: 0 -0.25em;
+}
+.vx-cast dd {
+  order: 2;
+  text-align: end;
+}
+
+/* I fotogrammi veri su un pezzo di pellicola, uno sotto l'altro come scorrono nel proiettore. Le didascalie stanno sotto, da sottotitoli. */
+.vx-film {
+  position: relative;
+  margin: 2.2rem -1.2rem 2.4rem -2.6rem;
+  padding: 1.5rem 2rem 1.4rem;
+  display: grid;
+  gap: 1.5rem;
+  rotate: -0.6deg;
+  color: var(--vx-chalk);
+  background: #14100d;
+  box-shadow: 0.2rem 0.3rem 0 #0000004d;
+}
+.vx-film::before,
+.vx-film::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0.55rem;
+  width: 0.8rem;
+  /* `round` aggiusta il passo: ai due capi la pellicola è tagliata tra un foro e l'altro. */
+  background: linear-gradient(#0000 0.45rem, var(--vx-paper) 0 1rem, #0000 0) 0 0 / 100% 1.45rem round;
+}
+.vx-film::after {
+  inset-inline: auto 0.55rem;
+}
+.vx-film img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vx-film figcaption {
+  margin-top: 0.6rem;
+  padding-inline: 0.5rem;
+  font: 600 1.06rem/1.35 var(--vx-plate);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Le funzioni come battute numerate. */
+.vx-lines {
+  counter-reset: battuta;
+  display: grid;
+  gap: 1.35rem;
+}
+.vx-lines li {
+  counter-increment: battuta;
+  position: relative;
+}
+.vx-lines li::before {
+  content: counter(battuta);
+  position: absolute;
+  right: calc(100% + 0.9rem);
+  font-weight: 700;
+  color: var(--vx-pencil);
+}
+.vx-lines h3 {
+  display: inline;
+  padding: 0.05em 0.5em 0.05em 0.35em;
+  margin-left: -0.35em;
+  background: linear-gradient(175deg, #0000 12%, #f2cf74 12% 88%, #0000 88%);
+}
+.vx-lines li:nth-child(3n + 2) h3 {
+  background: linear-gradient(174deg, #0000 12%, #a9cfd0 12% 88%, #0000 88%);
+}
+.vx-lines li:nth-child(3n) h3 {
+  background: linear-gradient(176deg, #0000 12%, #e5a99a 12% 88%, #0000 88%);
+}
+.vx-lines p {
+  margin-top: 0.3rem;
+}
+
+.vx-notes,
+.vx-credits,
+.vx-todo {
+  margin-top: 2.4rem;
+}
+.vx-notes p {
+  margin-top: 0.8rem;
+}
+.vx-page .vx-hand {
+  font: 400 2.05rem/1.02 'Reenie Beanie', 'Segoe Print', cursive;
+  color: var(--vx-pencil);
+  rotate: -1.6deg;
+  max-width: 22ch;
+  margin: 1.5rem 0 0 auto;
+}
+.vx-credits dl {
+  margin-top: 0.8rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.vx-credits dl div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 1.4rem;
+}
+.vx-credits dt {
+  text-align: end;
+  font-weight: 700;
+}
+.vx-tools {
+  margin-top: 1.2rem;
+}
+.vx-todo ul {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.vx-todo li {
+  padding-left: 1.8rem;
+  text-indent: -1.8rem;
+}
+.vx-todo li::before {
+  content: '';
+  display: inline-block;
+  width: 0.72rem;
+  height: 0.72rem;
+  margin-right: 1.08rem;
+  border: 2px solid var(--vx-ink);
+}
+.vx-page .w-links {
+  margin-top: 1.8rem;
+}
+.vx-page .w-links a {
+  color: var(--vx-pencil);
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+}
+
+/* ------------------------------------------------------------ domande al modello del browser */
+
+/* Un foglio aggiunto al copione, celeste come le pagine riviste: domande e risposte sono battute, con il nome sopra. */
+.vx-desk .ask {
+  position: relative;
+  max-width: 46rem;
+  margin: 1.8rem auto 0;
+  padding: 2rem 3.4rem 2.3rem 5.6rem;
+  rotate: -0.35deg;
+  color: var(--vx-ink);
+  color-scheme: light;
+  font: 400 1.06rem/1.5 var(--vx-type);
+  background:
+    radial-gradient(circle closest-side, #14110d 0 72%, #0000 80%) 1.7rem 2.1rem / 1.1rem 1.1rem no-repeat,
+    radial-gradient(circle closest-side, #14110d 0 72%, #0000 80%) 1.7rem calc(100% - 2.1rem) / 1.1rem 1.1rem no-repeat,
+    linear-gradient(90deg, #0000001c, #0000 2.2rem),
+    var(--vx-grain),
+    #cfdcd8;
+  box-shadow: 0 0.12rem 0 #93a5a1, 0.35rem 0.5rem 0 #00000073, 0 1.4rem 2.6rem #000000a6;
+}
+.vx-desk .ask h3 {
+  display: inline-block;
+  padding: 0.05em 0.5em 0.05em 0.35em;
+  margin: 0 0 0.6rem -0.35em;
+  font: 700 1.06rem/1.3 var(--vx-type);
+  text-transform: uppercase;
+  background: linear-gradient(175deg, #0000 12%, #f2cf74 12% 88%, #0000 88%);
+}
+.vx-desk .ask-log p,
+.vx-desk .ask-log p[data-from='user'] {
+  justify-self: stretch;
+  max-width: none;
+  padding: 0 2.4rem;
+  color: inherit;
+  font-weight: 400;
+  background: none;
+}
+.vx-desk .ask-log p::before {
+  content: 'Risposta';
+  display: block;
+  padding-left: 4rem;
+  color: var(--vx-pencil);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.vx-desk .ask-log p[data-from='user']::before {
+  content: 'Tu';
+}
+.vx-desk .ask-ideas {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+}
+.vx-desk .ask-ideas button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  border: 0;
+  color: var(--vx-pencil);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (hover: hover) {
+  .vx-desk .ask-ideas button:hover {
+    color: var(--vx-pencil);
+    background: linear-gradient(#0000 18%, #f2cf74 0 82%, #0000 0);
+  }
+}
+.vx-desk .ask input {
+  min-height: 2.9rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  border-bottom: 2px solid var(--vx-ink);
+  background: none;
+}
+.vx-desk .ask input::placeholder {
+  color: #4f4a41;
+  opacity: 1;
+}
+/* Il bottone della base si solleva sotto il puntatore, i tasti di metallo stanno fermi. */
+.vx-desk .ask .btn:hover:not(:active) {
+  transform: none;
+  box-shadow: var(--vx-key);
+}
+.vx-desk .ask .btn:disabled {
+  opacity: 1;
+  color: var(--vx-mist);
+}
+
+/* ------------------------------------------------------------ elenco dei pezzi, con la postazione smontata */
+
+/* Un foglietto appoggiato sul copione. Sta dentro la zona che scorre: in fondo ha il suo posto e non copre niente. */
+.vx-parts {
+  position: sticky;
+  bottom: 0;
+  max-width: 46rem;
+  margin: 2rem auto 0;
+  padding: 1rem 1.8rem 1.1rem;
+  color: var(--vx-ink);
+  font: 400 1.02rem/1.35 var(--vx-type);
+  background: linear-gradient(#fffaf0, var(--vx-paper) 60%);
+  box-shadow: 0 -0.1rem 0 #b7ab94, 0 -0.8rem 1.8rem #0a0605a6;
+  animation: vx-slip 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.vx-desk:has(.vx-parts) {
+  padding-bottom: 0;
+  /* Quanto occupa il foglietto: ciò che prende il fuoco non ci finisce sotto. */
+  scroll-padding-bottom: 18rem;
+}
+@keyframes vx-slip {
+  from {
+    transform: translateY(100%);
+  }
+}
+.vx-parts h3 {
+  display: inline-block;
+  padding: 0.05em 0.5em 0.05em 0.35em;
+  margin: 0 0 0.45rem -0.35em;
+  font: 700 1.06rem/1.3 var(--vx-type);
+  text-transform: uppercase;
+  background: linear-gradient(175deg, #0000 12%, #f2cf74 12% 88%, #0000 88%);
+}
+.vx-parts dl div {
+  display: grid;
+  grid-template-columns: 11.2rem 1fr;
+  gap: 1rem;
+  padding: 0.28rem 0;
+}
+.vx-parts dl div + div {
+  border-top: 1px solid #1c191540;
+}
+.vx-parts dt {
+  font-weight: 700;
+  color: var(--vx-pencil);
+}
+
+/* ------------------------------------------------------------ consolle e tasti */
+
+.vx-console {
+  position: absolute;
+  inset: auto 50% 1.6rem var(--edge);
+  padding: 0.75rem 1.6rem;
+  background:
+    radial-gradient(circle, #8d867b 0 0.14rem, #1a1714 0.16rem 0.22rem, #0000 0.24rem) 0.55rem 50% / 0.5rem 0.5rem no-repeat,
+    radial-gradient(circle, #8d867b 0 0.14rem, #1a1714 0.16rem 0.22rem, #0000 0.24rem) calc(100% - 0.55rem) 50% / 0.5rem 0.5rem no-repeat,
+    repeating-linear-gradient(90deg, #ffffff05 0 1px, #0000 1px 3px),
+    linear-gradient(#4b443c, #2a2622 14%, #1b1815);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #ffffff24, 0 0.5rem 1.4rem #000000a6;
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms, opacity 180ms;
+}
+.world[data-open='false'] .vx-console {
+  transform: translateY(6rem);
+  opacity: 0;
+  transition-delay: 0ms;
+}
+.vx-console .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+:is(.vx-console .w-key, .vx-exit, .vx-desk .w-pager button, .vx-desk .btn) {
+  min-height: 2.9rem;
+  padding: 0.4rem 1.15rem;
+  border: 0;
+  border-radius: 2px;
+  color: var(--vx-chalk);
+  font: 600 1.05rem/1.1 var(--vx-plate);
+  background: linear-gradient(#3a352f, #221f1b);
+  box-shadow: var(--vx-key);
+  transition: transform 90ms cubic-bezier(0.2, 0.9, 0.25, 1.2), box-shadow 90ms;
+}
+:is(.vx-console .w-key, .vx-exit, .vx-desk .w-pager button, .vx-desk .btn):active,
+.vx-console .w-key[aria-pressed='true'] {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 #0c0a09;
+}
+:is(.vx-console .w-key, .vx-exit, .vx-desk .w-pager button, .vx-desk .btn):focus-visible {
+  outline: 3px solid var(--vx-amber);
+  outline-offset: 3px;
+}
+/* Sulla carta l'ambra non si vede: lì il segno è rosso matita. */
+.vx-desk :is(.vx-page a, .ask .btn, .ask input, .ask-ideas button):focus-visible {
+  outline: 3px solid var(--vx-pencil);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  :is(.vx-console .w-key, .vx-exit, .vx-desk .w-pager button, .vx-desk .btn):hover {
+    color: #ffd287;
+  }
+}
+/* Un solo tasto ambra per schermata: è una regola del gioco. */
+.vx-console .w-key:first-child:not(:only-child) {
+  flex: 1 1 9rem;
+  color: #1b1106;
+  background: linear-gradient(#ffc873, var(--vx-amber) 45%, #d98a22);
+}
+/* Registrando è rosso, come lo STOP del leggio. */
+.vx-console[data-on-air='true'] .w-key:first-child:not(:only-child) {
+  color: #fff;
+  background: linear-gradient(#dd4136, #c62d22 45%, #a3211a);
+}
+.vx-desk .w-pager {
+  max-width: 46rem;
+  margin: 2rem auto 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.vx-desk .w-pager button {
+  padding-block: 0.7rem;
+}
+.vx-desk .w-pager small {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--vx-mist);
+  margin-bottom: 0.2rem;
+}
+.vx-desk .w-pager button:last-child {
+  text-align: end;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .vx-page {
+    padding: 2.2rem 1.8rem 2.4rem 4rem;
+    font-size: 1rem;
+  }
+  .vx-title h2 {
+    font-size: 3.4rem;
+  }
+  .vx-film {
+    margin-left: -1rem;
+  }
+  .vx-desk .ask {
+    padding: 1.7rem 1.8rem 1.9rem 4rem;
+    font-size: 1rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .vx-window {
+    inset: var(--vx-bar) 0 57% 0;
+  }
+  .vx-bar p {
+    display: none;
+  }
+  .vx-console {
+    inset: auto 0 0;
+    padding: 0.6rem 1.3rem calc(0.6rem + env(safe-area-inset-bottom));
+  }
+  .vx-console .w-controls {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    padding-bottom: 3px;
+  }
+  /* I quattro tasti stanno sempre tutti in vista: sui telefoni stretti l'etichetta va a capo. */
+  .vx-console .w-key,
+  .vx-console .w-key:first-child:not(:only-child) {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+    text-wrap: balance;
+  }
+  .vx-desk {
+    inset: 43% 0 4.6rem;
+    padding: 0.6rem 0.7rem 2rem;
+    mask: linear-gradient(#0000, #000 0.6rem);
+  }
+  .vx-parts {
+    margin-inline: -0.7rem;
+    padding: 0.7rem 1rem 0.8rem;
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .vx-parts h3 {
+    display: none;
+  }
+  .vx-parts dl div {
+    display: block;
+  }
+  .vx-parts dt {
+    display: inline;
+  }
+  .vx-parts dt::after {
+    content: ': ';
+  }
+  .vx-parts dd {
+    display: inline;
+  }
+  .vx-page {
+    rotate: none;
+    padding: 1.8rem 1.2rem 2rem 3.1rem;
+    font-size: 1rem;
+  }
+  .vx-page::before {
+    left: 0.7rem;
+  }
+  .vx-title h2 {
+    font-size: 3.2rem;
+  }
+  .vx-title h2 small {
+    font-size: 1.3rem;
+  }
+  .vx-lines li::before {
+    right: calc(100% + 0.35rem);
+  }
+  .vx-film {
+    margin-inline: -0.8rem -0.6rem;
+    padding-inline: 1.7rem;
+  }
+  .vx-film::before,
+  .vx-film::after {
+    inset-inline: 0.45rem auto;
+  }
+  .vx-film::after {
+    inset-inline: auto 0.45rem;
+  }
+  .vx-desk .ask {
+    rotate: none;
+    padding: 1.5rem 1.2rem 1.7rem 3.1rem;
+    font-size: 1rem;
+    background-position: 0.7rem 1.7rem, 0.7rem calc(100% - 1.7rem), 0 0, 0 0;
+  }
+  .vx-desk .ask form {
+    flex-wrap: wrap;
+  }
+  .vx-desk .ask input {
+    flex: 1 0 100%;
+  }
+  .vx-desk .ask-log p,
+  .vx-desk .ask-log p[data-from='user'] {
+    padding-inline: 0;
+  }
+  .vx-credits dl div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .vx-credits dt {
+    text-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-desk,
+  .vx-console {
+    transition: none;
+  }
+  .vx-parts {
+    animation: none;
+  }
+  .vx-dot {
+    animation: none;
+  }
+}

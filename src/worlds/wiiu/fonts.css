@@ -1,0 +1,13 @@
+/* WII U ACHIEVEMENTS: Nunito è il carattere del programma, Cinzel quello dei titoli incisi. */
+@font-face {
+  font-family: 'Nunito';
+  src: url('/fonts/worlds/nunito-latin.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/worlds/cinzel-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

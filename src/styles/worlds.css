@@ -1,0 +1,199 @@
+/* Cornice comune dei mondi. Qui solo posizione e puntatore: colori, caratteri e materia stanno nel CSS di ogni mondo. */
+
+.world {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: clip;
+  pointer-events: none;
+}
+/* Solo ciò che c'è scritto si prende il puntatore: il resto dello schermo afferra l'oggetto. */
+.world[data-open='true'] :is([data-scroll], button, a, input, textarea) {
+  pointer-events: auto;
+}
+.world[data-window],
+.world [data-window] {
+  pointer-events: none;
+}
+
+/* Il foglio prende il fuoco da solo quando si apre: il contorno serve ai comandi, non a lui. */
+.world [data-scroll]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- la base si ritira */
+
+.app[data-drawer='open'] :is(.brand, .mode-switch, .rail, .brief, .state) {
+  visibility: hidden;
+}
+.app[data-drawer='open'] .hud-top {
+  z-index: 4;
+  pointer-events: none;
+}
+.app[data-drawer='open'] .hud-top button {
+  pointer-events: auto;
+}
+/* Muto e impostazioni restano, senza la china della base. Ogni mondo può ridisegnarli. */
+.app[data-drawer='open'] .hud-top .btn {
+  --face: #0a0a0acc;
+  --label: #f4f1ea;
+  border: 1px solid #ffffff40;
+  border-radius: 2px;
+  box-shadow: none;
+}
+/* Il nome del comando sotto il puntatore sta fuori dalla scheda: qui prende carta e carattere del suo mondo (Lanternaria lo fa nel suo foglio). */
+.app[data-drawer='open'][data-artifact='voxshow'] .stage-tip {
+  background: #1c1915;
+  color: #f0a43a;
+  border: 1px solid #b08a3e;
+  border-radius: 2px;
+  font: 600 1rem/1.4 'Barlow Semi Condensed', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='versus'] .stage-tip {
+  background: #17181c;
+  color: #f4efe6;
+  border: 1px solid #a68b5b;
+  border-radius: 3px;
+  font: 600 0.95rem/1.4 Archivo, sans-serif;
+}
+.app[data-drawer='open'][data-artifact='last-one'] .stage-tip {
+  background: #0a0a0a;
+  color: #f4f1ea;
+  border: 1px solid #0a0a0a;
+  border-radius: 0px;
+  font: 700 1rem/1.4 Figtree, sans-serif;
+}
+.app[data-drawer='open'][data-artifact='circuito'] .stage-tip {
+  background: #f6f3e9;
+  color: #0c1d1a;
+  border: 1px solid #c77a3e;
+  border-radius: 2px;
+  font: 600 1rem/1.4 'Instrument Sans', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='fog'] .stage-tip {
+  background: #231e1b;
+  color: #efe9dc;
+  border: 1px solid #4a3c31;
+  border-radius: 0px;
+  font: 400 1.05rem/1.4 'Redaction', Georgia, serif;
+}
+.app[data-drawer='open'][data-artifact='fsr4'] .stage-tip {
+  background: #15191e;
+  color: #d5dce2;
+  border: 1px solid #02fe87;
+  border-radius: 0px;
+  font: 500 0.95rem/1.4 'Sometype Mono', monospace;
+}
+.app[data-drawer='open'][data-artifact='wiiu'] .stage-tip {
+  background: #fffdf6;
+  color: #343a40;
+  border: 1px solid #8c5a1c;
+  border-radius: 99px;
+  font: 700 1rem/1.4 'Nunito', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='solaris'] .stage-tip {
+  background: #141f4a;
+  color: #f7f4ea;
+  border: 1px solid #dcb94e;
+  border-radius: 2px;
+  font: 500 1rem/1.4 'Solaris Barlow', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='albero'] .stage-tip {
+  background: #0b0a09cc;
+  color: #e9e4d8;
+  border: 1px solid #e9e4d82e;
+  border-radius: 0px;
+  font: 400 0.95rem/1.4 'Albert Sans', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='garden'] .stage-tip {
+  background: #f3f8fe;
+  color: #1b2a41;
+  border: 1px solid #c3d3e8;
+  border-radius: 0px;
+  font: 500 1rem/1.4 'Zen Kaku Gothic New', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='plus-ultra'] .stage-tip {
+  background: #fcfbf7;
+  color: #0b0c10;
+  border: 1px solid #0b0c10;
+  border-radius: 99px;
+  font: 700 1rem/1.4 'Zen Kaku Gothic New', sans-serif;
+}
+.app[data-drawer='open'][data-artifact='today-saver'] .stage-tip {
+  background: #f2f7f8;
+  color: #173d52;
+  border: 1px solid #173d52;
+  border-radius: 0px;
+  font: 600 1rem/1.4 'Libre Franklin', sans-serif;
+}
+/* Durante il passaggio dalla base la maschera la sta ancora consumando: lo sfondo se ne va a passaggio finito. */
+.app[data-scene='live'] .backdrop > * {
+  visibility: hidden;
+  transition: visibility 0s 0.85s;
+}
+
+/* ---------------------------------------------------------------- senza 3D: il mondo è un'immagine ferma */
+
+.world-still {
+  position: absolute;
+  inset: 0;
+  background: var(--still) 0 50% / cover no-repeat;
+}
+/* Verso il quadrato l'immagine perde un lato: qui l'oggetto sta a destra del centro. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .app:is([data-artifact='solaris'], [data-artifact='garden']) .world-still {
+    background-position: 74% 50%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .world-still {
+    background: var(--still-tall) 50% 0 / cover no-repeat;
+  }
+}
+.app[data-scene='still'] :is(.slab, .slab-dots, .hero-title, .stage-poster),
+.app[data-scene='still'] .stage canvas {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- targhetta di stato della base */
+
+.state {
+  position: absolute;
+  left: var(--edge);
+  bottom: 3.4vh;
+  color: var(--chalk);
+  font-weight: 700;
+  font-stretch: 105%;
+  background: var(--ink);
+  padding: 0.55rem 0.9rem;
+}
+.state span {
+  margin-left: 0.8rem;
+  opacity: 0.8;
+  font-weight: 500;
+}
+/* In verticale lo spazio in basso è della presentazione e dei bottoni: lo stato si legge dentro il progetto. */
+@media (max-aspect-ratio: 1/1) {
+  .state {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- scheda semplice, se un mondo non si scarica */
+
+.plain {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 42rem);
+  overflow: hidden auto;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 5rem 2rem 3rem;
+  display: grid;
+  align-content: start;
+  gap: 1.2rem;
+}
+.plain h2 {
+  font: 900 3rem/1 var(--display);
+}

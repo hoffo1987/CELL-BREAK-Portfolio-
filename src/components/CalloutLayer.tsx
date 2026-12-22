@@ -1,7 +1,6 @@
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { CalloutBounds, CalloutPoint } from '../engine/CellBreakEngine';
-import { modelName } from '../state/projects';
-import type { AiModelId, ProjectEntry } from '../types/project';
+import type { ProjectEntry } from '../types/project';
 
 export interface CalloutHandle {
   /** Chiamata dal motore a ogni frame mentre l'oggetto è aperto; lista vuota = chiuso. */
@@ -11,7 +10,6 @@ export interface CalloutHandle {
 interface CalloutLayerProps {
   ref: Ref<CalloutHandle>;
   project: ProjectEntry;
-  filter: AiModelId | null;
   /** In Flat Mode non ci sono coordinate 3D: le schede si dispongono da sole in griglia. */
   asGrid: boolean;
 }
@@ -103,11 +101,12 @@ function untangle(entries: readonly Entry[], slots: readonly Slot[]): void {
   }
 }
 
-/** Callout tecnici: una scheda per pezzo, colorata con il modello che lo ha curato. */
-export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps) {
+/** Callout tecnici: una scheda per pezzo, legata da un filo. */
+export function CalloutLayer({ ref, project, asGrid }: CalloutLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, Card>());
   const size = useRef({ width: 0, height: 0, card: 0, top: 0, bottom: 0 });
+  const lastUpdate = useRef(0);
 
   useLayoutEffect(() => {
     const root = layer.current!;
@@ -124,7 +123,7 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
       const isPortrait = clientWidth < clientHeight;
       // offsetTop ignora le trasformazioni: vale anche mentre la barra è fuori campo per la scheda aperta.
       const header = root.parentElement!.querySelector<HTMLElement>('.hud-top')!;
-      const footer = root.parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.squad')!;
+      const footer = root.parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.state')!;
       size.current = {
         width: clientWidth,
         height: clientHeight,
@@ -181,6 +180,11 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         // Aria tra schede e sagoma: comprende il contorno chiaro, che cresce con l'altezza dello schermo.
         const air = Math.max(22, height * 0.028);
 
+        // Passo legato al tempo: su uno schermo lento le schede arrivano nello stesso momento.
+        const now = performance.now();
+        const follow = 1 - Math.exp(-(now - lastUpdate.current) * 0.015);
+        lastUpdate.current = now;
+
         const place = ({ card, point }: Entry, x: number, y: number, slot?: Slot): void => {
           // Le schede seguono l'oggetto con calma; piccole oscillazioni non le spostano.
           if (!card.placed) {
@@ -188,8 +192,8 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
             card.y = y;
             card.placed = true;
           } else {
-            if (Math.abs(x - card.x) > SLACK) card.x += (x - card.x) * 0.22;
-            if (Math.abs(y - card.y) > SLACK) card.y += (y - card.y) * 0.22;
+            if (Math.abs(x - card.x) > SLACK) card.x += (x - card.x) * follow;
+            if (Math.abs(y - card.y) > SLACK) card.y += (y - card.y) * follow;
           }
           card.element.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`;
           const isLeft = card.x + cardWidth / 2 < point.x;
@@ -211,10 +215,10 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         };
 
         if (width < height) {
-          // Schermo verticale: tre schede sopra e due sotto. Quella in cima è sola e il suo filo passa tra le due che ha sotto.
+          // Schermo verticale: tre schede sopra e tre sotto. Quella esterna è sola e il suo filo passa tra le due che ha accanto.
           const tall = Math.max(...entries.map((entry) => entry.card.height));
           const above = Math.max(top + tall + GAP, bounds.minY - air - tall);
-          const below = Math.min(bottom - tall, bounds.maxY + air);
+          const below = Math.min(bottom - tall - (entries.length > 5 ? GAP + tall : 0), bounds.maxY + air);
           const right = width - edge - cardWidth;
           const seat = (x: number, y: number, bendY: number): Slot => ({ x, y, from: x + 18, to: x + cardWidth - 28, bendY });
           const slots = [
@@ -223,7 +227,10 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
             { x: (width - cardWidth) / 2, y: above - GAP - tall, from: width / 2, to: width / 2, bendY: above + tall + STUB },
             seat(edge, below, below - STUB),
             seat(right, below, below - STUB),
+            { x: (width - cardWidth) / 2, y: below + tall + GAP, from: width / 2, to: width / 2, bendY: below - STUB },
           ];
+          // I posti sono sei: un pezzo in più resta senza scheda, non senza disegno.
+          entries.length = Math.min(entries.length, slots.length);
           if (entries.some((entry) => !entry.card.placed)) {
             entries.sort((a, b) => a.point.y - b.point.y).forEach((entry, i) => (entry.card.slot = i));
           }
@@ -266,7 +273,7 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
       {!asGrid && (
         <svg aria-hidden="true">
           {project.explodedCallouts.map((callout) => (
-            <g key={callout.partId} data-line={callout.partId} data-model={callout.owner} data-dim={filter !== null && filter !== callout.owner}>
+            <g key={callout.partId} data-line={callout.partId}>
               <polyline />
               <polyline />
               <circle r="6" />
@@ -279,13 +286,10 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
           key={callout.partId}
           className="callout"
           data-card={callout.partId}
-          data-model={callout.owner}
-          data-dim={filter !== null && filter !== callout.owner}
           style={{ '--i': i } as React.CSSProperties}
         >
           <h3>{callout.label}</h3>
           <p>{callout.detail}</p>
-          <b>{modelName(callout.owner)}</b>
         </article>
       ))}
     </div>

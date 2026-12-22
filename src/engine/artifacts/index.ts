@@ -1,19 +1,30 @@
 import type { ArtifactType } from '../../types/project';
-import { createCrtMonitor } from './createCrtMonitor';
-import { createDeckPlayer } from './createDeckPlayer';
-import { createModchipBoard } from './createModchipBoard';
-import { createTapeSynth } from './createTapeSynth';
-import { createVoxShowMic } from './createVoxShowMic';
-import type { ArtifactContext, ArtifactFactory, ArtifactRig } from './types';
+import type { ArtifactFactory } from './types';
 
-const FACTORIES: Record<ArtifactType, ArtifactFactory> = {
-  'voxshow-mic': createVoxShowMic,
-  'crt-monitor': createCrtMonitor,
-  'deck-player': createDeckPlayer,
-  'tape-synth': createTapeSynth,
-  'modchip-board': createModchipBoard,
+/** Ogni oggetto si scarica quando serve, insieme ai suoi modelli se ne ha. */
+const LOADERS: Record<ArtifactType, () => Promise<ArtifactFactory>> = {
+  voxshow: async () => (await import('./createVoxShow')).load(),
+  versus: async () => (await import('./createVersus')).load(),
+  'last-one': async () => (await import('./createLastOne')).load(),
+  circuito: async () => (await import('./createCircuito')).load(),
+  fog: async () => (await import('./createFog')).load(),
+  lanternaria: async () => (await import('./createLanternaria')).load(),
+  fsr4: async () => (await import('./createFsr4')).load(),
+  wiiu: async () => (await import('./createWiiU')).load(),
+  solaris: async () => (await import('./createSolaris')).load(),
+  albero: async () => (await import('./createAlbero')).load(),
+  garden: async () => (await import('./createGarden')).load(),
+  'plus-ultra': async () => (await import('./createPlusUltra')).load(),
+  'today-saver': async () => (await import('./createTodaySaver')).load(),
 };
 
-export function createArtifact(type: ArtifactType, context: ArtifactContext): ArtifactRig {
-  return FACTORIES[type](context);
+const loading = new Map<ArtifactType, Promise<ArtifactFactory>>();
+
+export function loadArtifact(type: ArtifactType): Promise<ArtifactFactory> {
+  const known = loading.get(type);
+  if (known) return known;
+  const promise = LOADERS[type]();
+  loading.set(type, promise);
+  promise.catch(() => loading.delete(type));
+  return promise;
 }

@@ -54,27 +54,6 @@
   --n: 3;
   --r: 0.12rem;
 }
-
-.app[data-artifact='voxshow-mic'] {
-  --slab-a: 29%;
-  --slab-b: 68%;
-}
-.app[data-artifact='crt-monitor'] {
-  --slab-a: 27%;
-  --slab-b: 66%;
-}
-.app[data-artifact='deck-player'] {
-  --slab-a: 32%;
-  --slab-b: 67%;
-}
-.app[data-artifact='modchip-board'] {
-  --slab-a: 25%;
-  --slab-b: 69%;
-}
-.app[data-artifact='tape-synth'] {
-  --slab-a: -20%;
-  --slab-b: 61%;
-}
 /* Lato B: l'ordine si rovescia, il taglio invade tutto lo schermo a sinistra. */
 .app[data-mode='bsides'] .slab-dots {
   --step: 1.7rem;
@@ -125,6 +104,8 @@
 }
 .app[data-mode='bsides'] .hero-line span:nth-child(3n + 2) {
   color: var(--secondary);
+  /* Una tinta scura sparirebbe nel fondo. */
+  color: oklch(from var(--secondary) max(l, 0.6) c h);
 }
 
 /* ================================================================== palco */
@@ -361,88 +342,7 @@
 .rail-item[aria-current='true']::before {
   display: none;
 }
-.rail-share {
-  font: 800 1rem/1 var(--text);
-  font-stretch: 100%;
-  background: var(--c, var(--chalk));
-  color: var(--ink);
-  -webkit-text-stroke: 0;
-  padding: 0.22rem 0.45rem;
-  align-self: center;
-}
 /* Con un filtro attivo restano pieni solo i progetti guidati da quel modello. */
-.rail-item[data-dim='true']:not([aria-current='true']) {
-  opacity: 0.5;
-}
-
-.squad {
-  position: absolute;
-  left: var(--edge);
-  bottom: 3.4vh;
-  display: flex;
-  gap: 0.7rem;
-  transition: transform var(--t-in) var(--ease-snap-out), visibility 0s;
-}
-.squad-chip {
-  --c: var(--chalk);
-  position: relative;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 0.35rem 1.1rem;
-  min-height: 3rem;
-  padding: 0.55rem 0.85rem 0.6rem;
-  background: var(--ink);
-  color: var(--chalk);
-  border: 3px solid var(--ink);
-  outline: 2px solid var(--c);
-  outline-offset: -5px;
-  box-shadow: var(--shadow);
-  font-weight: 750;
-  text-align: start;
-  transition: transform var(--t-out) var(--ease-snap-out), box-shadow var(--t-out) var(--ease-snap-out);
-}
-.squad-chip b {
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-  justify-self: end;
-}
-.squad-chip i {
-  grid-column: 1 / -1;
-  height: 0.38rem;
-  background: linear-gradient(var(--c) 0 0) 0 0 / var(--share) 100% no-repeat, rgb(255 255 255 / 0.16);
-}
-.squad-chip:active {
-  transform: translate(4px, 4px);
-  box-shadow: var(--shadow-active);
-  transition-duration: var(--t-press);
-}
-@media (hover: hover) {
-  .squad-chip:hover:not(:active) {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-hover);
-  }
-}
-.squad-chip:focus-visible {
-  outline: 4px solid var(--chalk);
-  outline-offset: 3px;
-}
-.squad-chip[aria-pressed='true'] {
-  background: var(--c);
-  color: var(--ink);
-}
-.squad-chip[aria-pressed='true'] i {
-  background: linear-gradient(var(--ink) 0 0) 0 0 / var(--share) 100% no-repeat, rgb(0 0 0 / 0.2);
-}
-[data-model='claude'] {
-  --c: var(--claude);
-}
-[data-model='gemini'] {
-  --c: var(--gemini);
-}
-[data-model='gpt'] {
-  --c: var(--gpt);
-}
 
 .brief {
   position: absolute;
@@ -480,7 +380,7 @@
 }
 
 /* Con la scheda aperta il palco si libera: menu e squadra escono a sinistra. */
-.app[data-drawer='open'] :is(.rail, .squad) {
+.app[data-drawer='open'] .rail {
   transform: translateX(calc(-100% - 2 * var(--edge)));
   visibility: hidden;
   transition: transform var(--t-out) var(--ease-snap-in), visibility 0s var(--t-out);
@@ -495,10 +395,10 @@
 }
 
 /* Solo i comandi ricevono il puntatore: tra una scritta e l'altra si può afferrare l'oggetto o tagliare lo sfondo. */
-:is(.hud-top, .rail, .squad, .brief) {
+:is(.hud-top, .rail, .brief) {
   pointer-events: none;
 }
-:is(.hud-top, .rail, .squad, .brief) button {
+:is(.hud-top, .rail, .brief) button {
   pointer-events: auto;
 }
 
@@ -657,213 +557,11 @@
   color: var(--ink);
   padding: 0.1rem 0.45rem;
 }
-.callouts [data-dim='true'] {
-  opacity: 0.28;
-}
 
 /* ================================================================== scheda progetto */
-
-.drawer {
-  --cut: 5.5rem;
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(54vw, 58rem);
-  padding-left: var(--cut);
-  color: var(--ink);
-  color-scheme: light;
-  transform: none;
-  transition: transform 220ms var(--ease-snap-out), visibility 0s;
-  /* L'ombra netta è un secondo foglio sfalsato: clip-path taglierebbe un box-shadow. */
-}
-.drawer::before,
-.drawer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--paper);
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
-}
-.drawer::before {
-  background: var(--ink);
-  transform: translateX(-0.8rem);
-}
-.drawer[inert] {
-  transform: translateX(calc(100% + 1rem));
-  visibility: hidden;
-  transition: transform var(--t-out) var(--ease-snap-in), visibility 0s var(--t-out);
-}
-.drawer-scroll:focus-visible,
 .ultra:focus-visible {
   outline: none;
   box-shadow: none;
-}
-.drawer-scroll {
-  /* La fascia in alto resta libera: ci vivono la chiusura e i comandi del sito. */
-  height: calc(100% - var(--bar));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ink) transparent;
-  padding: 1.6rem var(--edge) 4rem 0.6rem;
-  display: grid;
-  align-content: start;
-  gap: 1.9rem;
-}
-.drawer {
-  --bar: calc(2.3vh + 3.9rem);
-}
-.drawer-bar {
-  height: var(--bar);
-  padding: 2.3vh 0 0 0.6rem;
-  display: flex;
-  align-items: start;
-  gap: 1rem;
-}
-.drawer-status {
-  display: grid;
-  justify-items: start;
-  gap: 0.2rem;
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.drawer-status b {
-  background: var(--ink);
-  color: var(--paper);
-  padding: 0.12rem 0.5rem;
-}
-.drawer h2 {
-  font-size: clamp(2.6rem, 5.4vw, 5.6rem);
-  font-stretch: 88%;
-  line-height: 0.86;
-  overflow-wrap: anywhere;
-}
-.drawer h2 + p {
-  font: italic 800 1.25rem/1.2 var(--text);
-  margin-top: 0.7rem;
-}
-.drawer h3 {
-  font-size: 1.5rem;
-  font-stretch: 100%;
-  margin-bottom: 0.8rem;
-}
-.drawer-lede {
-  font-size: 1.12rem;
-  line-height: 1.5;
-  max-width: 62ch;
-}
-.chaos-quote {
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 900 1.5rem/1.12 var(--display);
-  font-stretch: 90%;
-  padding: 1.1rem 1.3rem 1rem;
-  rotate: -1.2deg;
-  box-shadow: var(--shadow);
-  max-width: 34rem;
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 4px solid var(--ink);
-}
-.metrics div {
-  padding: 0.75rem 0 0.7rem;
-  border-bottom: 2px solid var(--ink);
-}
-.metrics div:nth-child(odd) {
-  padding-right: 1.2rem;
-}
-.metrics dt {
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-.metrics dd {
-  font: 900 1.55rem/1.05 var(--display);
-  font-stretch: 84%;
-}
-
-.loadout {
-  display: grid;
-  gap: 1.1rem;
-}
-.loadout li {
-  display: grid;
-  grid-template-columns: 5.4rem minmax(0, 1fr);
-  gap: 0 1.1rem;
-}
-.loadout-share {
-  grid-row: span 3;
-  align-self: start;
-  background: var(--c);
-  border: 3px solid var(--ink);
-  font: 900 1.9rem/1 var(--display);
-  font-stretch: 80%;
-  text-align: center;
-  padding: 0.85rem 0 0.7rem;
-  box-shadow: 4px 4px 0 var(--ink);
-}
-.loadout h4 {
-  font: 850 1.12rem/1.2 var(--text);
-  font-stretch: 106%;
-}
-.loadout h4 span {
-  font-weight: 600;
-  font-stretch: 100%;
-}
-.loadout-bar {
-  display: grid;
-  grid-template-columns: repeat(20, 1fr);
-  gap: 3px;
-  margin: 0.4rem 0 0.45rem;
-}
-.loadout-bar i {
-  height: 0.6rem;
-  background: var(--paper-line);
-}
-.loadout-bar i[data-on='true'] {
-  background: var(--ink);
-}
-.loadout p {
-  grid-column: 2;
-  max-width: 54ch;
-}
-.loadout li[data-dim='true'] {
-  opacity: 0.35;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.tags li {
-  border: 3px solid var(--ink);
-  padding: 0.3rem 0.7rem;
-  font-weight: 750;
-}
-.drawer-note {
-  margin: -0.3rem 0 0.9rem;
-}
-.drawer-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-}
-.drawer .btn {
-  --face: #fff;
-}
-.drawer .btn.is-accent,
-.drawer .btn[aria-pressed='true'] {
-  --face: var(--accent);
-}
-.drawer video {
-  width: 100%;
-  display: block;
-  border: 4px solid var(--ink);
-  box-shadow: var(--shadow);
 }
 
 .ask {
@@ -929,23 +627,6 @@
   --face: var(--accent);
   --label: var(--on-accent);
   box-shadow: none;
-}
-.build-notes div {
-  display: grid;
-  grid-template-columns: 0.6rem 1fr;
-  gap: 0 0.9rem;
-  padding: 0.55rem 0;
-}
-.build-notes div::before {
-  content: '';
-  grid-row: span 2;
-  background: var(--c);
-}
-.build-notes dt {
-  font-weight: 850;
-}
-.build-notes dt span {
-  font-weight: 600;
 }
 
 /* ================================================================== overlay stile Ultrahand */
@@ -1344,7 +1025,7 @@ label.deck-row:focus-within {
 }
 
 /* Con la regia collegata il palco resta pulito: spariscono menu e comandi, restano muto e impostazioni. */
-.app[data-regia='true'] :is(.rail, .squad, .brief, .mode-switch) {
+.app[data-regia='true'] :is(.rail, .brief, .mode-switch) {
   visibility: hidden;
 }
 
@@ -1433,10 +1114,6 @@ label.deck-row:focus-within {
   .brief-actions .btn:last-child {
     min-width: 7rem;
   }
-  .drawer {
-    --cut: 3.5rem;
-    width: 58vw;
-  }
 }
 
 /* Schermi stretti o molto bassi: accanto all'oggetto c'è posto solo per titolo e modello. */
@@ -1485,7 +1162,7 @@ label.deck-row:focus-within {
   .rail {
     left: 0;
     right: 0;
-    bottom: calc(env(safe-area-inset-bottom) + 10.6rem);
+    bottom: calc(env(safe-area-inset-bottom) + 11.4rem);
   }
   .rail ul {
     display: flex;
@@ -1515,11 +1192,20 @@ label.deck-row:focus-within {
     left: var(--edge);
     right: var(--edge);
     width: auto;
-    bottom: calc(env(safe-area-inset-bottom) + 5.6rem);
+    bottom: calc(env(safe-area-inset-bottom) + 1.3rem);
+    gap: 0.35rem;
   }
-  .brief h2,
+  .brief h2 {
+    font-size: 1.2rem;
+  }
   .brief p {
-    display: none;
+    max-width: none;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+  .brief-actions {
+    margin-top: 0.55rem;
   }
   .brief-actions .btn,
   .brief-actions .btn:last-child {
@@ -1531,56 +1217,22 @@ label.deck-row:focus-within {
     display: none;
   }
   .stage-poster {
-    width: 125.4vw;
-    height: 125.4vw;
-    translate: -50% calc(-50% - 5vh);
+    /* Stessa posa della camera sui telefoni: tra la testata e il menu, mai sotto. */
+    --poster: min(125.4vw, 1.254 * (100vh - 310px));
+    width: var(--poster);
+    height: var(--poster);
+    translate: calc(-50% + var(--poster-x, 0px)) calc(-50% - max(5vh, var(--poster) / 2.508 + 240px - 50vh));
+  }
+  /* Il braccio del microfono pende tutto da una parte. */
+  .app[data-artifact='voxshow'] {
+    --poster-x: -7vw;
   }
   .app[data-drawer='open'] .stage-poster {
     top: calc(19vh + 2rem);
     translate: -50% -50%;
     scale: 0.5;
   }
-  .squad {
-    right: var(--edge);
-    bottom: calc(env(safe-area-inset-bottom) + 1rem);
-    gap: 0.5rem;
-  }
-  .squad-chip {
-    flex: 1;
-    padding: 0.5rem 0.6rem;
-    column-gap: 0.3rem;
-    font-size: 0.93rem;
-  }
-
-  .drawer {
-    --cut: 0rem;
-    inset: 38vh 0 0;
-    width: auto;
-    padding-left: 0;
-  }
-  .drawer::before,
-  .drawer::after {
-    clip-path: polygon(0 2.4rem, 100% 0, 100% 100%, 0 100%);
-  }
-  .drawer::before {
-    transform: translateY(-0.6rem);
-  }
-  .drawer[inert] {
-    transform: translateY(calc(100% + 1rem));
-  }
-  .drawer {
-    --bar: 5.7rem;
-  }
-  .drawer-bar {
-    padding: 2.6rem var(--edge) 0;
-    flex-direction: row-reverse;
-    justify-content: space-between;
-  }
-  .drawer-scroll {
-    padding: 0.4rem var(--edge) 3rem;
-    gap: 1.5rem;
-  }
-  .app[data-drawer='open'] :is(.rail, .squad, .brief) {
+  .app[data-drawer='open'] :is(.rail, .brief) {
     transform: translateY(60vh);
   }
 
@@ -1626,24 +1278,5 @@ label.deck-row:focus-within {
     font-size: 1.7rem;
     /* Qui la targhetta passa sul titolo, bianco su bianco: la stacca un bordo di china. */
     box-shadow: 0 0 0 4px var(--ink), 8px 8px 0 var(--ink);
-  }
-  .squad {
-    gap: 0.5rem;
-  }
-  .squad-chip {
-    grid-template-columns: auto;
-    gap: 0.1rem;
-    padding: 0.45rem 0.65rem;
-    font-size: 0.86rem;
-    line-height: 1.15;
-  }
-  .squad-chip b {
-    justify-self: start;
-  }
-  .squad-chip i {
-    display: none;
-  }
-  .drawer {
-    width: 62vw;
   }
 }

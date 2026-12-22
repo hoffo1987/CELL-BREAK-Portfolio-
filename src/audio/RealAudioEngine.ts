@@ -9,6 +9,8 @@ export interface AudioReport {
   /** Slot con almeno un sample vero sul disco. */
   found: number;
   total: number;
+  /** C'è almeno un brano: senza, i comandi della musica non compaiono. */
+  hasMusic: boolean;
 }
 
 export interface TrackInfo {
@@ -140,7 +142,8 @@ export class RealAudioEngine {
         check(file.replace('/audio/', '').replace(/\.\w+$/, ''), [file], `${role} di ${title} (opzionale)`);
       }
     }
-    this.report = { found, total };
+    const hasMusic = [...themes.map((theme) => theme.file), ...projects.map(({ audio }) => audio.bgmUrl)].some((file) => resolveFile(file) !== null);
+    this.report = { found, total, hasMusic };
     if (import.meta.env.DEV && missing.length > 0) {
       console.groupCollapsed(`[cell-break] audio: ${found} slot su ${total} hanno un sample, gli altri restano muti`);
       console.info(`Elenco completo in public/audio/README.md\n\n${missing.join('\n')}`);
@@ -370,19 +373,14 @@ export class RealAudioEngine {
     if (this.wanted !== null) this.paused = true;
     else {
       this.paused = false;
-      if (this.track === false && !this.waitsForPlay) this.track = true;
+      if (this.track === false) this.track = true;
     }
     this.syncMusic();
   }
 
   /** Come deve apparire il tasto PLAY dell'artefatto in scena. */
   get isArtifactPlaying(): boolean {
-    return !this.paused && (this.track ?? !this.waitsForPlay);
-  }
-
-  /** ROSTER DECK resta fermo finché non si preme PLAY: nel frattempo suona il tema del sito. */
-  private get waitsForPlay(): boolean {
-    return this.project?.artifact === 'deck-player';
+    return !this.paused && (this.track ?? true);
   }
 
   setMusicRate(rate: number): void {
@@ -416,7 +414,7 @@ export class RealAudioEngine {
   get trackInfo(): TrackInfo | null {
     if (!this.project) return null;
     const ownFile = resolveFile(this.project.audio.bgmUrl);
-    const isOwn = ownFile !== null && (this.wanted === ownFile || (this.wanted === null && !this.waitsForPlay));
+    const isOwn = ownFile !== null && (this.wanted === ownFile || this.wanted === null);
     const theme = this.mode === 'main' ? 'Tema MAIN' : 'Tema B-SIDES';
     return { title: isOwn ? this.project.title : theme, playing: this.wanted !== null };
   }
@@ -434,7 +432,6 @@ export class RealAudioEngine {
     const own = resolveFile(project.audio.bgmUrl);
     let next: string | null = null;
     if (this.isArtifactPlaying) next = own ?? theme;
-    else if (this.waitsForPlay && !this.paused) next = theme;
 
     const ambience = resolveFile(project.audio.ambienceUrl);
     if (ambience !== this.wantedAmbience) {

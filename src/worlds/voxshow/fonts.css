@@ -1,0 +1,32 @@
+/* VOXSHOW: il copione, le targhe, la mano di chi dirige */
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/fonts/worlds/courier-prime-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/fonts/worlds/courier-prime-400i.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('/fonts/worlds/courier-prime-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('/fonts/worlds/barlow-semi-condensed-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Reenie Beanie';
+  src: url('/fonts/worlds/reenie-beanie-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}

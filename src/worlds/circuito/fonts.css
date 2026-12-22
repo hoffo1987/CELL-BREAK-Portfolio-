@@ -1,0 +1,19 @@
+/* IL CIRCUITO: i tre caratteri del sito, licenza OFL. Di Unbounded ci sono solo le lettere del marchio. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/worlds/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/worlds/instrument-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Unbounded Circuito';
+  src: url('/fonts/worlds/unbounded-circuito-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}

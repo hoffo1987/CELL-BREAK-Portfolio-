@@ -8,7 +8,7 @@ interface Line {
 }
 
 const SUGGESTIONS = ['Chi ha fatto cosa?', 'Perché questi strumenti?', 'Qual è il pezzo più difficile?'];
-const FAILED = 'Il modello di questo browser non ha risposto. Qui sotto trovi le note di costruzione.';
+const FAILED = 'Il modello di questo browser non ha risposto. Riprova tra poco.';
 
 interface AskTheBuildProps {
   project: ProjectEntry;
@@ -80,10 +80,8 @@ export function AskTheBuild({ project, mode, availability, onReady }: AskTheBuil
 
   return (
     <section className="ask" aria-labelledby="scheda-ask">
-      <h3 id="scheda-ask" lang="en">
-        Ask the Build
-      </h3>
-      <p className="ask-note">Risponde il modello AI del tuo browser. Le domande restano su questo computer.</p>
+      <h3 id="scheda-ask">Chiedi del progetto</h3>
+      <p className="ask-note">Fai una domanda su com'è fatto. Risponde il modello AI del tuo browser e niente esce da questo computer.</p>
       <div ref={log} className="ask-log" role="log" aria-label="Conversazione">
         {lines.map((line, i) => (
           <p key={i} data-from={line.from}>
@@ -93,7 +91,7 @@ export function AskTheBuild({ project, mode, availability, onReady }: AskTheBuil
       </div>
       {availability === 'download' ? (
         <button type="button" className="btn" disabled={isBusy} onClick={() => void download()}>
-          {progress === null ? 'Scarica il modello (qualche GB, una volta sola)' : `Scarico il modello: ${Math.round(progress * 100)}%`}
+          {progress === null ? 'Attiva il modello AI (il browser lo scarica una volta, qualche GB)' : `Il browser scarica il modello AI: ${Math.round(progress * 100)}%`}
         </button>
       ) : (
         <>

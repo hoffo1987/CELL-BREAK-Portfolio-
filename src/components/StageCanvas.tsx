@@ -1,18 +1,22 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
-import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type HoverInfo } from '../engine/CellBreakEngine';
+import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type FreeArea, type HoverInfo } from '../engine/CellBreakEngine';
 import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
 import type { ProjectEntry } from '../types/project';
 import { InkSlash } from './inkSlash';
 
 export interface StageHooks {
+  /** Si è entrati nel mondo di un progetto (true) o se ne sta uscendo (false). */
+  onWorld(isLive: boolean): void;
+  freeArea(): FreeArea;
+  onWorldSignal(name: string, value: number): void;
   onArtifactEvent(event: ArtifactEvent): void;
   onCallouts(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
   onHitstop(ms: number): void;
   /** Il puntatore è entrato su un pezzo o un comando dell'oggetto. */
   onHoverChange(info: HoverInfo | null): void;
   /** L'oggetto in scena è cambiato: questi sono i suoi comandi. */
-  onControls(controls: readonly ArtifactControl[]): void;
+  onControls(controls: readonly ArtifactControl[], isNew: boolean): void;
   /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. */
   onSlash(direction: 1 | -1): void;
   onReady(engine: CellBreakEngine): void;
@@ -95,9 +99,16 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
       instance = new CellBreakEngine(
         canvas.current!,
         {
+          onWorld: (isLive) => {
+            // Cambia il posto: il nome del comando torna quando il puntatore si muove di nuovo su un pezzo.
+            setHover(null);
+            latest.current.onWorld(isLive);
+          },
+          freeArea: () => latest.current.freeArea(),
+          onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
           onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
           onCallouts: (points, progress, bounds) => latest.current.onCallouts(points, progress, bounds),
-          onControls: (controls) => latest.current.onControls(controls),
+          onControls: (controls, isNew) => latest.current.onControls(controls, isNew),
           onHitstop: (ms) => latest.current.onHitstop(ms),
           onLost: fail,
           onHover: (info) => {
@@ -181,7 +192,12 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
 
   const onPointerMove = (event: ReactPointerEvent): void => {
     const [x, y] = point(event);
-    if (tip.current) tip.current.style.transform = `translate(${x + 20}px, ${y + 22}px)`;
+    const label = tip.current;
+    if (label) {
+      // Vicino al bordo destro il nome passa dall'altra parte del puntatore.
+      const fits = x + 28 + label.offsetWidth < stage.current!.clientWidth;
+      label.style.transform = `translate(${fits ? x + 20 : Math.max(8, x - 12 - label.offsetWidth)}px, ${y + 22}px)`;
+    }
     const s = session.current;
     if (!s) {
       if (!flat) engine.current?.pointerMove(x, y, 0, 0);

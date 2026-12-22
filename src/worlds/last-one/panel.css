@@ -1,0 +1,787 @@
+/* LAST ONE STANDING: un manifesto stampato a due inchiostri, nero e la tinta dell'arena (`--tinta`, 0-1 sul cerchio dei colori).
+   Tutto sta dritto sul foglio: campi pieni, filetti, caratteri grossi. L'inchiostro non copre mai del tutto. */
+
+.world[data-world='last-one'] {
+  --lo-fuori: cubic-bezier(0.16, 1, 0.3, 1);
+  --lo-colpo: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lo-foglio: 46vw;
+  --lo-margine: 3.4vw;
+  --lo-corpo: clamp(1.0625rem, 1.12vw, 1.4rem);
+  font: 400 var(--lo-corpo)/1.5 Figtree, 'Segoe UI', sans-serif;
+}
+.lo {
+  /* Di partenza la tinta di `PRIMA_ARENA`. */
+  --lo-tinta: hsl(calc(var(--tinta, 0.1056) * 360) 92% 54%);
+  --lo-nero: #0a0a0c;
+  --lo-carta: #f7f5f0;
+  --lo-su: #0a0a0c;
+  /* Dove l'inchiostro non ha preso si vede la carta. Solo su campi e caratteri grossi: il testo resta pieno. */
+  --lo-inchiostro: url('/models/last-one/inchiostro.webp') 0 0 / 512px;
+  /* Sotto il testo piccolo i punti scoperti restano solo ai margini. */
+  --lo-inchiostro-orli: linear-gradient(90deg, #0000 0.5rem, #000 var(--lo-margine), #000 calc(100% - 2.4rem), #0000), var(--lo-inchiostro);
+  /* Un campo pieno tagliato a mano: dritto, ma mai del tutto. */
+  --lo-rozzo: polygon(
+    0 2px, 9% 0, 21% 3px, 38% 1px, 55% 3px, 71% 0, 86% 2px, 100% 0,
+    calc(100% - 2px) 22%, 100% 47%, calc(100% - 3px) 74%, 100% 100%,
+    88% calc(100% - 2px), 69% 100%, 52% calc(100% - 3px), 33% 100%, 16% calc(100% - 2px), 0 100%,
+    2px 63%, 0 31%
+  );
+  /* Anche i pezzi in comune con la base prendono la tinta dell'arena. */
+  --accent: var(--lo-tinta);
+  --on-accent: var(--lo-su);
+  color: var(--lo-nero);
+}
+.lo[data-ferma='true'] {
+  --tinta: 0.1056;
+  --smontato: 0;
+}
+/* L'ultimo in piedi: lo stesso manifesto, stampato di notte. */
+.lo[data-notte='true'] {
+  --lo-nero: #f7f5f0;
+  --lo-carta: #0a0a0c;
+}
+.lo[data-viola='true'] {
+  --lo-su: #f7f5f0;
+}
+.lo :is(h2, h3, summary, dd, button, .lo-genere, .lo-regola, .lo-arena, .lo-conto, .lo-linguette, .lo-cast dt, .w-links a, .w-pager button) {
+  font-family: Archivo, 'Arial Narrow', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 62%;
+  /* Così stretto e nero, lo spazio tra le parole sparirebbe. */
+  word-spacing: 0.12em;
+}
+.lo :focus-visible {
+  outline: 4px solid var(--lo-nero);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--lo-carta);
+}
+/* Questi sono ritagliati: il segno del fuoco sta dentro. */
+.lo :is(button, .w-links a):focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: -8px;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------ dove stanno le cose */
+
+.lo-finestra {
+  position: absolute;
+  /* Sopra si salva l'anello da Esci, sotto gli scogli dal contatore. */
+  inset: 6.5vh 2vw 24vh 49vw;
+}
+.lo-carta {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--lo-foglio);
+  background: var(--lo-carta) url('/models/last-one/carta.webp') 0 0 / 320px;
+  transition: translate 560ms var(--lo-fuori) 60ms;
+}
+.lo-carta svg {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 1px);
+  width: 6.5vw;
+  height: 100%;
+  fill: var(--lo-carta);
+}
+.lo-rotolo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--lo-foglio) + 2vw);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  transition: translate 560ms var(--lo-fuori) 60ms;
+}
+.lo-foglio {
+  width: var(--lo-foglio);
+  min-height: 100%;
+  padding: 3.4vh var(--lo-margine) 9vh;
+}
+.lo-foglio p {
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------ titolo: prima riga nel nero, seconda sopra una banda di tinta */
+
+.lo-foglio h2 {
+  width: max-content;
+  font-size: min(11.5vw, 26vh);
+  line-height: 0.8;
+  letter-spacing: -0.028em;
+}
+.lo-foglio h2 span {
+  display: block;
+  position: relative;
+  width: max-content;
+  /* La maschera taglia al bordo: la riga parte dal margine del foglio, con la sua banda. */
+  margin-left: calc(-1 * var(--lo-margine));
+  padding: 0.02em 0.06em 0 calc(var(--lo-margine) - 0.03em);
+  mask: var(--lo-inchiostro);
+  transition: clip-path 480ms var(--lo-fuori) 240ms;
+  clip-path: inset(0);
+}
+.lo-foglio h2 span + span {
+  min-width: calc(var(--lo-foglio) - 0.9vw);
+  margin-top: -0.035em;
+  padding-block: 0.075em 0.085em;
+  color: var(--lo-su);
+  transition-delay: 320ms;
+}
+.lo-foglio h2 span + span::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--lo-tinta);
+  clip-path: var(--lo-rozzo);
+}
+
+/* ------------------------------------------------------------ apertura */
+
+.lo-genere {
+  margin-top: 1.5rem;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.lo-testo {
+  margin-top: 0.7rem;
+  font-size: 1.08em;
+}
+.lo-stato {
+  margin-top: 0.9rem;
+  font-weight: 700;
+}
+
+/* I numeri contati, come le righe di un cartellone: un filetto grosso, poi cifre enormi. */
+.lo-conti {
+  margin-top: 1.8rem;
+  padding-top: 0.7rem;
+  border-top: 0.6rem solid var(--lo-nero);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.lo-conti dt {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.lo-conti dd {
+  font-size: clamp(5.4rem, 8.6vw, 9.4rem);
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  /* Il corsivo sporge a destra: la maschera deve arrivarci. */
+  margin-right: -0.12em;
+  padding-right: 0.12em;
+  mask: var(--lo-inchiostro);
+}
+
+/* ------------------------------------------------------------ le voci: il menu del gioco, quella aperta è stampata nella tinta */
+
+.lo-voci {
+  margin: 2.2rem calc(-1 * var(--lo-margine)) 0;
+}
+.lo-voci details:last-child {
+  padding-bottom: 0.4rem;
+}
+.lo-voci details {
+  position: relative;
+  z-index: 0;
+  margin-right: 0.9vw;
+  padding: 0 calc(var(--lo-margine) - 0.9vw) 0 var(--lo-margine);
+}
+.lo-voci details::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--lo-margine) - 0.9vw) auto var(--lo-margine);
+  height: 3px;
+  background: var(--lo-nero);
+}
+.lo-voci [open] {
+  color: var(--lo-su);
+}
+.lo-voci [open]::before {
+  z-index: -1;
+  inset: 0;
+  height: auto;
+  background: var(--lo-tinta);
+  clip-path: var(--lo-rozzo);
+  mask: var(--lo-inchiostro-orli);
+}
+.lo-voci summary {
+  position: relative;
+  min-height: 3.9rem;
+  padding: 0.75rem 3rem 0.5rem 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 2.7rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.lo-voci summary::-webkit-details-marker {
+  display: none;
+}
+.lo-voci summary:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+/* Due colpi di sgorbia in croce; aperta, ne resta uno. */
+.lo-voci summary::before,
+.lo-voci summary::after {
+  content: '';
+  position: absolute;
+  right: 0.1rem;
+  top: 50%;
+  width: 1.8rem;
+  height: 0.42rem;
+  margin-top: -0.2rem;
+  background: currentcolor;
+  clip-path: polygon(0 40%, 12% 5%, 70% 0, 100% 45%, 90% 95%, 20% 100%);
+  transition: rotate 200ms var(--lo-fuori);
+}
+.lo-voci details:not([open]) > summary::after {
+  rotate: 90deg;
+}
+.lo-voci details:not([open]) > summary:hover {
+  text-decoration: underline 0.09em;
+  text-underline-offset: 0.12em;
+}
+.lo-voci p {
+  padding: 0 0 1.5rem;
+  max-width: calc(var(--lo-corpo) * 34);
+}
+
+/* ------------------------------------------------------------ schermate: intere, il taglio a mano si mangia solo due pixel di bordo */
+
+.lo-stampe {
+  margin-top: 2.6rem;
+  display: grid;
+  gap: 1.9rem;
+}
+.lo-stampe img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* In alto arriva testo fino al bordo: lì il taglio è dritto. */
+  clip-path: polygon(
+    0 0, 100% 0, calc(100% - 2px) 22%, 100% 47%, calc(100% - 3px) 74%, 100% 100%,
+    88% calc(100% - 2px), 69% 100%, 52% calc(100% - 3px), 33% 100%, 16% calc(100% - 2px), 0 100%
+  );
+}
+/* La scelta dell'arena è una stampa stretta: la didascalia le sta di fianco. */
+.lo-stampe figure:nth-child(3) {
+  display: grid;
+  grid-template-columns: 64% 1fr;
+  gap: 1.1rem;
+  align-items: end;
+}
+.lo-stampe figcaption {
+  margin-top: 0.6rem;
+  max-width: 30rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------ storie: un campo di nero */
+
+.lo-foglio h3 {
+  font-size: 2.7rem;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+.lo-storie,
+.lo-regola {
+  position: relative;
+  z-index: 0;
+  margin-left: calc(-1 * var(--lo-margine));
+  width: calc(var(--lo-foglio) - 0.9vw);
+  padding-inline: var(--lo-margine);
+}
+:is(.lo-storie, .lo-regola)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--lo-nero);
+  clip-path: var(--lo-rozzo);
+  mask: var(--lo-inchiostro-orli);
+}
+.lo-storie {
+  margin-top: 2.8rem;
+  padding-block: 2.4rem 2.6rem;
+  color: var(--lo-carta);
+}
+.lo-storie p {
+  margin-top: 1.1rem;
+  max-width: calc(var(--lo-corpo) * 35);
+}
+.lo-storie p + p {
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--lo-carta);
+}
+.lo-regola {
+  margin-top: -0.35rem;
+  padding-block: 1.5rem 1.6rem;
+  color: var(--lo-su);
+  font-size: 2.2rem;
+  line-height: 1.02;
+}
+.lo-regola::before {
+  background: var(--lo-tinta);
+  mask: var(--lo-inchiostro);
+}
+
+/* ------------------------------------------------------------ coda */
+
+.lo-cast,
+.lo-manca {
+  margin-top: 2.4rem;
+}
+.lo-regola + .lo-cast {
+  margin-top: 2.2rem;
+}
+.lo-cast dl {
+  margin: 0.9rem 0 1.3rem;
+  border-bottom: 3px solid var(--lo-nero);
+}
+.lo-cast dl div {
+  display: grid;
+  grid-template-columns: 8.4rem 1fr;
+  align-items: baseline;
+  padding: 0.65rem 0 0.7rem;
+  border-top: 3px solid var(--lo-nero);
+}
+.lo-pezzi dl div {
+  grid-template-columns: 10.6rem 1fr;
+}
+.lo-cast dt {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.lo .lo-cast dl dd {
+  font: 400 var(--lo-corpo)/1.45 Figtree, sans-serif;
+  word-spacing: normal;
+}
+.lo-manca p {
+  margin-top: 0.8rem;
+}
+.lo .w-links {
+  margin-top: 2rem;
+}
+.lo .w-links a,
+.lo .w-pager button {
+  display: inline-block;
+  padding: 0.85rem 1.4rem 0.9rem;
+  background: var(--lo-nero);
+  color: var(--lo-carta);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-decoration: none;
+  clip-path: var(--lo-rozzo);
+}
+.lo :is(.w-links a, .w-pager button):is(:hover, :focus-visible) {
+  background: var(--lo-tinta);
+  color: var(--lo-su);
+}
+.lo .ask {
+  --ink: var(--lo-nero);
+  --chalk: var(--lo-carta);
+  margin-top: 2.4rem;
+  padding: 1.7rem 1.5rem 1.8rem;
+  background: var(--lo-nero);
+  color: var(--lo-carta);
+  clip-path: var(--lo-rozzo);
+}
+.lo .ask-note {
+  margin-top: 0.6rem;
+}
+.lo .ask input {
+  background: var(--lo-carta);
+  color: var(--lo-nero);
+  border: 0;
+  border-radius: 0;
+}
+.lo .ask input:focus-visible {
+  outline: 4px solid var(--lo-tinta);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.lo .ask input::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+.lo .ask .btn {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--lo-rozzo);
+}
+.lo .w-pager {
+  margin-top: 2.2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.lo .w-pager button {
+  text-align: start;
+}
+.lo .w-pager small {
+  display: block;
+  font: 700 1rem/1.3 Figtree, sans-serif;
+}
+
+/* ------------------------------------------------------------ in fondo alla stampa: contatore e comandi su una banda di nero */
+
+.lo-esci,
+.app[data-drawer='open']:has(.lo) .hud-top .btn {
+  --face: #f7f5f0;
+  --label: #0a0a0c;
+  background: var(--face);
+  color: var(--label);
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(0 2px, 46% 0, 100% 1px, calc(100% - 2px) 52%, 100% 100%, 57% calc(100% - 2px), 0 100%, 1px 48%);
+}
+.lo-esci {
+  position: absolute;
+  z-index: 2;
+  top: 2.3vh;
+  right: calc(var(--edge) + 7.8rem);
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  font-size: 1.6rem;
+  transition: translate 360ms var(--lo-fuori) 300ms;
+}
+.lo-esci:is(:hover, :focus-visible) {
+  background: var(--lo-tinta);
+  color: var(--lo-su);
+}
+.lo-molo {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0 var(--lo-foglio);
+  padding: 1.35rem 2.2vw 1.2rem 7vw;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.2rem;
+  color: var(--lo-carta);
+  transition: translate 460ms var(--lo-fuori) 260ms;
+}
+.lo-molo::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--lo-nero);
+  clip-path: polygon(0 5px, 7% 2px, 15% 6px, 27% 3px, 38% 0, 49% 4px, 63% 1px, 74% 5px, 88% 2px, 100% 4px, 100% 100%, 0 100%);
+  mask: var(--lo-inchiostro);
+}
+.lo-conto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto auto;
+  column-gap: 0.7rem;
+  justify-items: start;
+}
+.lo-conto output {
+  display: contents;
+}
+.lo-conto b {
+  grid-row: 1 / 3;
+  min-width: 0.92em;
+  font-size: clamp(5.4rem, 8vw, 8.4rem);
+  line-height: 0.76;
+  letter-spacing: -0.05em;
+  animation: lo-cifra 260ms var(--lo-colpo);
+}
+@keyframes lo-cifra {
+  from {
+    scale: 1.18;
+  }
+}
+/* Il numero cambia larghezza solo alla fine: prima la scritta accanto sta ferma. */
+.lo[data-notte='true'] .lo-conto b {
+  min-width: 0.6em;
+}
+.lo-conto span {
+  grid-area: 2 / 2;
+  font-size: 1.6rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Una tacca per concorrente, scavata nel nero: quando uno cade ne resta un graffio. */
+.lo-tacche {
+  grid-area: 3 / 1 / auto / -1;
+  display: flex;
+  gap: 3px;
+  margin-top: 0.75rem;
+}
+.lo-tacche i {
+  width: 6px;
+  height: 15px;
+  background: currentcolor;
+  clip-path: polygon(62% 0, 100% 34%, 78% 100%, 30% 88%, 0 40%);
+  transition: scale 200ms;
+}
+.lo-tacche i[data-su='false'] {
+  scale: 0.45 0.3;
+}
+.lo .w-controls {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.35rem;
+}
+.lo .w-key {
+  min-height: 3.1rem;
+  padding: 0 1.1rem;
+  background: var(--lo-carta);
+  color: var(--lo-nero);
+  font-size: 1.35rem;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: none;
+  clip-path: polygon(0 2px, 34% 0, 68% 2px, 100% 0, calc(100% - 2px) 45%, 100% 100%, 61% calc(100% - 2px), 28% 100%, 0 calc(100% - 1px), 2px 52%);
+}
+.lo .w-key:is(:first-child, [aria-pressed='true']) {
+  background: var(--lo-tinta);
+  color: var(--lo-su);
+}
+.lo .w-key:is(:hover, :focus-visible) {
+  background: var(--lo-tinta);
+  color: var(--lo-su);
+}
+.lo .w-key:first-child:is(:hover, :focus-visible) {
+  background: var(--lo-carta);
+  color: var(--lo-nero);
+}
+.lo .w-key:active {
+  scale: 0.97;
+}
+/* Oggetto smontato: `--smontato` e le due coordinate di ogni pezzo arrivano dalla scena, la punta tocca il pezzo. */
+.lo-linguette {
+  position: absolute;
+  inset: 0;
+  opacity: var(--smontato, 0);
+  pointer-events: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.lo-linguette li {
+  position: absolute;
+  left: calc(var(--x, 0) * 100vw);
+  top: calc(var(--y, 0) * 100vh);
+  padding: 0.5rem 0.8rem 0.55rem 1.9rem;
+  background: #f7f5f0;
+  color: #0a0a0c;
+  white-space: nowrap;
+  translate: 0 -50%;
+  clip-path: polygon(0 50%, 1.2rem 40%, 1.25rem 2px, 60% 0, 100% 2px, calc(100% - 2px) 54%, 100% 100%, 55% calc(100% - 2px), 1.2rem 100%, 1.25rem 62%);
+}
+/* A sinistra c'è posto a sinistra: la punta guarda dall'altra parte. */
+.lo-linguette :is([data-pezzo='lumi'], [data-pezzo='sciarpa']) {
+  padding: 0.5rem 1.9rem 0.55rem 0.8rem;
+  translate: -100% -50%;
+  clip-path: polygon(0 2px, 40% 0, calc(100% - 1.25rem) 2px, calc(100% - 1.2rem) 40%, 100% 50%, calc(100% - 1.25rem) 62%, calc(100% - 1.2rem) 100%, 45% calc(100% - 2px), 0 100%, 2px 46%);
+}
+/* Il nome dell'arena si stampa grande sopra la scena, poi va a stare accanto al contatore e lascia libera l'isola. */
+.lo-arena {
+  grid-area: 1 / 2;
+  align-self: end;
+  margin-bottom: 0.15rem;
+  background: var(--lo-nero);
+  font-size: 1.6rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  pointer-events: none;
+  animation: lo-stampa 1500ms backwards;
+}
+@keyframes lo-stampa {
+  from {
+    translate: 0 -3.6rem;
+    scale: 2.3;
+    clip-path: inset(0 100% 0 0);
+    animation-timing-function: var(--lo-fuori);
+  }
+  28%,
+  74% {
+    translate: 0 -3.6rem;
+    scale: 2.3;
+    clip-path: inset(0 -0.3em 0 -0.3em);
+    animation-timing-function: var(--lo-fuori);
+  }
+}
+
+/* ------------------------------------------------------------ entrata e uscita: il foglio scorre sotto, poi le due righe si inchiostrano */
+
+.world[data-open='false'] :is(.lo-carta, .lo-rotolo) {
+  translate: -56vw 0;
+  transition: translate 300ms cubic-bezier(0.7, 0, 0.84, 0);
+}
+.world[data-open='false'] .lo-foglio h2 span {
+  clip-path: inset(0 100% 0 0);
+  /* Si cancella solo a foglio uscito. */
+  transition: clip-path 0s 300ms;
+}
+.world[data-open='false'] .lo-molo {
+  translate: 0 18rem;
+  transition: translate 240ms cubic-bezier(0.7, 0, 0.84, 0);
+}
+.world[data-open='false'] .lo-esci {
+  translate: 0 -6rem;
+  transition: translate 200ms;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1180px) {
+  .lo-conti dd {
+    font-size: 4.9rem;
+  }
+  .lo-molo {
+    gap: 0.8rem;
+    padding-right: 1.4vw;
+  }
+  .lo .w-key {
+    padding: 0 0.7rem;
+    font-size: 1.2rem;
+  }
+  .lo-conto span,
+  .lo-arena {
+    font-size: 1.3rem;
+  }
+}
+/* Verso il quadrato conta la larghezza: il riquadro si stringe perché gli scogli stiano dentro. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .lo-finestra {
+    inset-inline: 50vw 5vw;
+  }
+  .app[data-artifact='last-one'] .world-still {
+    background-position: 74% 50%;
+  }
+}
+
+/* In verticale: la stampa sopra, il foglio sale da sotto, i comandi restano a portata di pollice. */
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='last-one'] {
+    --lo-foglio: 100vw;
+    --lo-margine: 1.3rem;
+  }
+  .lo-finestra {
+    inset: 5.4rem 0 56.5vh 0;
+  }
+  .lo-carta {
+    inset: 45.5vh 0 0;
+  }
+  /* Gli stessi colpi di sgorbia, girati verso l'alto. */
+  .lo-carta svg {
+    left: 0;
+    width: 2.6rem;
+    height: 100vw;
+    transform: rotate(-90deg);
+    transform-origin: 0 0;
+  }
+  .lo-rotolo {
+    top: 45.5vh;
+    width: 100%;
+  }
+  .lo-foglio {
+    padding-block: 0.6rem 9rem;
+  }
+  .lo-foglio h2 {
+    font-size: 25.2vw;
+  }
+  .lo-conti {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 1rem;
+  }
+  .lo-conti dd {
+    font-size: 8.4rem;
+  }
+  .lo-molo {
+    z-index: 1;
+    inset: auto 0 0;
+    display: block;
+    padding: 0.75rem 0.4rem 0.6rem;
+  }
+  .lo .w-controls {
+    grid-template-columns: 1.25fr 1.1fr 0.8fr 1fr;
+    gap: 0.25rem;
+  }
+  .lo .w-key {
+    padding: 0 0.2rem;
+    font-size: 1.12rem;
+  }
+  .lo-esci {
+    top: calc(env(safe-area-inset-top) + 0.8rem);
+    right: calc(var(--edge) + 7.2rem);
+  }
+  .lo-conto {
+    position: fixed;
+    left: 0;
+    top: 0;
+    padding: calc(env(safe-area-inset-top) + 0.8rem) 0.9rem 0.75rem;
+    column-gap: 0.4rem;
+    background: var(--lo-nero);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 40%, 100% 72%, calc(100% - 2px) 100%, 62% calc(100% - 3px), 30% 100%, 0 calc(100% - 2px));
+  }
+  .lo-conto b {
+    font-size: 4.2rem;
+  }
+  .lo-conto span,
+  .lo-arena {
+    font-size: 1.2rem;
+  }
+  .lo-tacche {
+    gap: 2px;
+    margin-top: 0.6rem;
+  }
+  .lo-tacche i {
+    width: 5px;
+    height: 12px;
+  }
+  .lo-linguette {
+    font-size: 1.15rem;
+  }
+  /* Qui la sciarpa finisce dietro il contatore. */
+  .lo-linguette li[data-pezzo='sciarpa'] {
+    display: none;
+  }
+  .lo-linguette li {
+    left: min(var(--x, 0) * 100vw, 100vw - 9.2rem);
+  }
+  .lo-linguette li[data-pezzo='anello'] {
+    margin-top: -0.7rem;
+  }
+  .lo-arena {
+    animation: none;
+  }
+  .world[data-open='false'] :is(.lo-carta, .lo-rotolo) {
+    translate: 0 62vh;
+  }
+}
+/* Tra il contatore ed Esci non ci sta il nome dell'arena: va sotto le tacche. */
+@media (max-aspect-ratio: 1/1) and (max-width: 420px) {
+  .lo-arena {
+    grid-area: 4 / 1 / auto / -1;
+    margin: 0.5rem 0 0;
+  }
+  .lo-esci {
+    padding: 0 0.9rem;
+    font-size: 1.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo *,
+  .lo *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

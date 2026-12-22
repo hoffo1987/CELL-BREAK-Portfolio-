@@ -1,0 +1,35 @@
+/*
+ * LANTERNARIA: l'app chiede Palatino Linotype e Segoe UI, che stanno solo su Windows.
+ * Qui i loro gemelli liberi, TeX Gyre Pagella e Selawik. Licenze in public/fonts/worlds/.
+ */
+@font-face {
+  font-family: 'Lanternaria Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/worlds/lanternaria-serif-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lanternaria Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/worlds/lanternaria-serif-400i.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/worlds/selawik-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/worlds/selawik-600.woff2') format('woff2');
+}

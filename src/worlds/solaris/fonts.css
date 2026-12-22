@@ -1,0 +1,35 @@
+/*
+ * SOLARIS FRACTA: gli stessi tre caratteri del gioco, con licenza in public/fonts/worlds/.
+ * I nomi hanno un prefisso perché altri mondi usano pesi diversi delle stesse famiglie.
+ */
+@font-face {
+  font-family: 'Solaris Cinzel';
+  src: url('/fonts/worlds/cinzel-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Solaris Cormorant';
+  src: url('/fonts/worlds/cormorant-garamond-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Solaris Cormorant';
+  src: url('/fonts/worlds/cormorant-garamond-400i.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Solaris Barlow';
+  src: url('/fonts/worlds/barlow-semi-condensed-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Solaris Barlow';
+  src: url('/fonts/worlds/barlow-semi-condensed-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}

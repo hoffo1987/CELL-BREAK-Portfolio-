@@ -1,0 +1,723 @@
+/* WII U ACHIEVEMENTS: i colori sono quelli di GameStyle.cs. `--wu-unlock` va da 0 a 1 quando la medaglia si sblocca. */
+
+.world[data-world='wiiu'] {
+  --wu-blue: #005c9e;
+  --wu-deep: #044688;
+  --wu-trim: #f0c250;
+  --wu-trim-dark: #8c5a1c;
+  --wu-sheet: #fffdf6;
+  --wu-sheet-low: #f7f1e1;
+  --wu-ink: #343a40;
+  --wu-brown: #4c3422;
+  --wu-quiet: #665f52;
+  --wu-line: #dccba4;
+  --wu-carved: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  /* La fibra della carta, la stessa idea delle sagome in scena. */
+  --wu-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .5' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .34 0 0 0 0 .16 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E");
+  color: var(--wu-ink);
+  font: 500 max(1.06rem, 16px)/1.55 'Nunito', 'Segoe UI', sans-serif;
+}
+
+/* ------------------------------------------------------------ dove stanno le cose */
+
+.wu-window {
+  position: absolute;
+  inset: 7.2rem 51% 10rem 0;
+}
+/* La fascia di cielo sopra alla medaglia: a riposo c'è il cartellino, allo sblocco ci scende il cartiglio. */
+.wu-sky {
+  position: absolute;
+  inset: 0.55rem calc(51% + 1rem) auto calc(var(--edge) + 7.4rem);
+  height: 7.2rem;
+  display: grid;
+  place-items: center;
+}
+.wu-bar {
+  position: absolute;
+  inset: auto 51% 1.4rem 0;
+  padding: 0 var(--edge);
+}
+.wu-bar .w-controls {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  gap: 0.95rem;
+}
+.wu-sheet {
+  position: absolute;
+  inset: 5.2rem var(--edge) 1.4rem 51%;
+  transition: transform 560ms cubic-bezier(0.2, 1.25, 0.4, 1) 140ms;
+}
+/* Appesa a due fili, come il cartiglio della notifica. */
+.wu-sheet::before {
+  content: '';
+  position: absolute;
+  inset: -100vh 30% 100% 14%;
+  border: solid #f2e8cf;
+  border-width: 0 2px;
+  filter: drop-shadow(2px 3px 1px #0b3a5c59);
+}
+.world[data-open='false'] .wu-sheet {
+  transform: translateY(-112vh);
+  transition: transform 260ms cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+:is(.wu-exit, .wu-bar, .wu-ticket) {
+  transition: transform 380ms cubic-bezier(0.2, 1.2, 0.4, 1) 260ms, opacity 160ms;
+}
+.wu-ticket[data-away='true'],
+.world[data-open='false'] .wu-ticket {
+  transform: translateY(-10rem);
+  transition: transform 220ms cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+.world[data-open='false'] .wu-exit {
+  transform: translateY(-5rem);
+  opacity: 0;
+  transition-delay: 0ms;
+}
+.world[data-open='false'] .wu-bar {
+  transform: translateY(6rem);
+  opacity: 0;
+  transition-delay: 0ms;
+}
+
+/* ------------------------------------------------------------ cartellini: obiettivo in corso e nomi dei pezzi */
+
+.wu-ticket {
+  position: relative;
+  max-width: 29rem;
+  padding: 0.5rem 0.95rem 0.6rem;
+  border: 2px solid var(--wu-trim);
+  border-radius: 0.55rem;
+  background: var(--wu-fibre), linear-gradient(var(--wu-sheet), var(--wu-sheet-low));
+  box-shadow: 0 0 0 1px var(--wu-trim-dark), 2px 7px 7px 1px #06345f59;
+  color: var(--wu-brown);
+  font-size: max(0.95rem, 15px);
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.wu-ticket::before {
+  content: '';
+  position: absolute;
+  inset: -12rem 16% calc(100% + 2px);
+  border: solid #f2e8cf;
+  border-width: 0 2px;
+}
+.wu-ticket b {
+  color: var(--wu-blue);
+  font-size: 1.22rem;
+  font-weight: 800;
+}
+.wu-ticket p + p {
+  margin-top: 0.15rem;
+  font-weight: 600;
+}
+.wu-tier {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--edge-tint);
+  border-radius: 1rem;
+  background: var(--tint);
+  color: #2e201a;
+  font-size: max(0.9rem, 14px);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.wu-ticket .wu-bronzo {
+  --tint: #f0b274;
+  --edge-tint: #964e20;
+}
+.wu-ticket .wu-argento {
+  --tint: #ecf2f8;
+  --edge-tint: #708094;
+}
+.wu-ticket .wu-oro {
+  --tint: #ffe270;
+  --edge-tint: #c4840e;
+}
+
+/* Un filo di dieci pixel lega il nome al suo pezzo: sopra o sotto, a turno, così non si toccano. */
+.wu-names li {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  transform: translate(-50%, calc(-100% - 10px));
+  opacity: var(--wu-out, 0);
+  padding: 0.1rem 0.6rem;
+  border: 1.5px solid var(--wu-trim-dark);
+  border-radius: 0.3rem;
+  background: var(--wu-sheet);
+  box-shadow: 1px 4px 5px #06345f66;
+  color: var(--wu-brown);
+  font-size: max(0.95rem, 14px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.wu-names li::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% + 1px) auto auto calc(50% - 1px);
+  height: 12px;
+  border-left: 2px solid var(--wu-trim-dark);
+}
+.wu-names li:nth-child(even) {
+  transform: translate(-50%, 10px);
+}
+.wu-names li:nth-child(even)::after {
+  inset: auto auto calc(100% + 1px) calc(50% - 1px);
+}
+
+/* ------------------------------------------------------------ pergamena e cornice */
+
+.wu-scroll {
+  position: absolute;
+  inset: 0.5rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b98e45 transparent;
+  outline: none;
+  background: var(--wu-fibre), linear-gradient(var(--wu-sheet), var(--wu-sheet-low));
+  border-radius: 1.1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wu-scroll {
+    scroll-behavior: smooth;
+  }
+}
+.wu-frame {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 1.5rem;
+  border: 0.62rem solid #0d6cae;
+  box-shadow: 0 0 0 1px var(--wu-trim-dark), 0 0 0 4px var(--wu-trim), 0 0 0 6px #fffaf0, 0.4rem 0.7rem 0.5rem 4px #06345f73, 1rem 1.8rem 2.6rem #06345f66;
+  pointer-events: none;
+}
+.wu-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--wu-trim);
+  border-radius: 0.9rem;
+  box-shadow: 0 0 0 1px var(--wu-trim-dark), inset 0 0 0 1px var(--wu-trim-dark), inset 0.3rem 0.4rem 0.5rem #4c342238;
+}
+.wu-waves {
+  background: 50% 100% / auto 100% repeat-x;
+}
+.wu-frame .wu-waves {
+  position: absolute;
+  inset: auto 0 -0.2rem;
+  height: 1.9rem;
+  filter: drop-shadow(0 -2px 2px #06345f59);
+}
+
+.wu-page {
+  padding: 1.7rem 2.6rem 4.4rem;
+}
+.wu-page > section,
+.wu-shot {
+  margin-top: 2.4rem;
+}
+.wu-page :is(p, dd, figcaption) {
+  max-width: 52ch;
+}
+.wu-page h2 {
+  color: var(--wu-blue);
+  font: 700 2.75rem/1.02 var(--wu-carved);
+  text-wrap: balance;
+}
+.wu-page h3 {
+  color: var(--wu-blue);
+  font: 700 1.5rem/1.15 var(--wu-carved);
+}
+.wu-head {
+  position: relative;
+}
+.wu-head p {
+  margin-top: 0.5rem;
+  color: var(--wu-brown);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.wu-head .wu-status {
+  margin-top: 0.15rem;
+  color: var(--wu-quiet);
+  font-size: max(1rem, 16px);
+  font-weight: 700;
+}
+.wu-wind {
+  position: absolute;
+  right: -1.3rem;
+  top: 2.8rem;
+  width: 10rem;
+  fill: #cfe6ea;
+}
+.wu-head > :not(.wu-wind) {
+  position: relative;
+}
+.wu-lede {
+  margin-top: 1.1rem;
+}
+
+/* ------------------------------------------------------------ quadrante a bussola */
+
+.wu-chart {
+  display: grid;
+  grid-template-columns: 12.5rem 1fr;
+  align-items: start;
+  gap: 1.8rem;
+}
+.wu-dial {
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(2px 4px 3px #4c342259);
+}
+.wu-dial path {
+  fill: none;
+  stroke-width: 2.6;
+}
+.wu-dial-rim {
+  fill: var(--wu-trim);
+  stroke: var(--wu-trim-dark);
+  stroke-width: 1.5;
+}
+.wu-dial-face {
+  fill: #fffefa;
+  stroke: var(--wu-trim-dark);
+}
+.wu-dial .wu-bronzo {
+  stroke: #b4622a;
+}
+.wu-dial .wu-argento {
+  stroke: #8494a6;
+}
+.wu-dial .wu-oro {
+  stroke: #e0a21c;
+  stroke-width: 3.6;
+}
+/* La rosa fa un giro intero quando la medaglia si sblocca. */
+.wu-rose {
+  transform: rotate(calc(var(--wu-unlock, 0) * 360deg));
+}
+.wu-dial .wu-rose path {
+  fill: #cfdce0;
+}
+.wu-dial .wu-rose .wu-north {
+  fill: #dc3834;
+}
+.wu-hub {
+  fill: var(--wu-blue);
+  stroke: var(--wu-trim);
+  stroke-width: 3.5;
+}
+.wu-dial text {
+  fill: #fff4d6;
+  font: 900 28px 'Nunito', sans-serif;
+  text-anchor: middle;
+}
+.wu-chart dl div {
+  padding: 0.42rem 0;
+  border-bottom: 1px solid var(--wu-line);
+}
+.wu-chart dl div:last-child {
+  border-bottom: 0;
+}
+:is(.wu-chart, .wu-crew, .wu-pieces) dt {
+  color: var(--wu-brown);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.wu-chart dd {
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------ i pezzi della medaglia */
+
+.wu-pieces {
+  scroll-margin-top: 1.6rem;
+}
+.wu-pieces dl {
+  margin-top: 0.5rem;
+}
+.wu-pieces dl div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--wu-line);
+}
+.wu-pieces dl div:last-child {
+  border-bottom: 0;
+}
+.wu-pieces dd {
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------ schermate vere */
+
+.wu-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 5px solid #fffefa;
+  outline: 1px solid var(--wu-line);
+  box-shadow: 0.15rem 0.35rem 0.5rem #4c342252;
+}
+.wu-shot figcaption {
+  margin-top: 0.6rem;
+  color: var(--wu-quiet);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------ elenco, come le righe degli obiettivi */
+
+.wu-goals {
+  margin-top: 0.5rem;
+}
+.wu-goals li {
+  display: grid;
+  grid-template-columns: 2.7rem 1fr;
+  column-gap: 1rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--wu-line);
+}
+.wu-goals li:last-child {
+  border-bottom: 0;
+}
+.wu-goals h4 {
+  color: var(--wu-brown);
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.wu-badge {
+  grid-row: span 2;
+  width: 2.7rem;
+  height: 2.7rem;
+  padding: 0.62rem;
+  border-radius: 50%;
+  background: #7a5432;
+  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px #c6ab72, 1px 4px 4px #4c342259;
+  fill: none;
+  stroke: #fff4d6;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------ diario: un tratto di mare da bordo a bordo */
+
+.wu-page .wu-log {
+  position: relative;
+  margin: 5rem -2.6rem 0;
+  padding: 1.6rem 2.6rem 2.2rem;
+  color: #eaf6fb;
+  background: var(--wu-fibre), linear-gradient(#0d6cae, var(--wu-deep));
+}
+.wu-log .wu-waves {
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 3rem;
+}
+.wu-log h3 {
+  color: #ffe696;
+}
+.wu-log p {
+  margin-top: 0.9rem;
+}
+.wu-log .wu-aside {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 2px solid #f0c25080;
+  color: #fff4d6;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.wu-crew {
+  margin-top: 0.8rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.wu-stack {
+  margin-top: 1.2rem;
+  color: var(--wu-quiet);
+}
+.wu-limits {
+  margin-top: 0.8rem;
+  display: grid;
+  gap: 0.7rem;
+}
+/* La boccetta ambra che nel programma vuol dire «sperimentale». */
+.wu-limits li {
+  padding-left: 2.2rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f7c24a' stroke='%238a4f06' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6L4 20h16L14 9V3'/%3E%3C/svg%3E") 0 0.1rem / 1.5rem no-repeat;
+}
+
+/* ------------------------------------------------------------ bottoni: la pillola con il dischetto del programma */
+
+:is(.wu-pill, .wu-bar .w-key, .wu-page .w-links a, .wu-page .w-pager button) {
+  --disc: #7a5432;
+  --glyph: #fff4d6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: max(2.85rem, 44px);
+  padding: 0.3rem 1.15rem 0.3rem 0.45rem;
+  border-radius: 1.5rem;
+  color: var(--wu-brown);
+  font: 800 max(1.02rem, 16px)/1.15 'Nunito', 'Segoe UI', sans-serif;
+  text-align: start;
+  text-decoration: none;
+  background: var(--wu-fibre), linear-gradient(#fffef9, #f8f2e2);
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 1px 7px 5px 2px #06345f59;
+  transition: transform 110ms, box-shadow 110ms;
+}
+:is(.wu-pill, .wu-bar .w-key, .wu-page .w-links a)::before {
+  content: '';
+  flex: none;
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 50%;
+  background: var(--icon) 50% / 1.25rem no-repeat, var(--disc);
+}
+:is(.wu-pill, .wu-bar .w-key, .wu-page .w-links a, .wu-page .w-pager button):active,
+.wu-bar .w-key[aria-pressed='true'] {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 0 3px 2px 2px #06345f59;
+}
+.wu-page :is(.w-links a, .w-pager button):focus-visible {
+  outline: 3px solid var(--wu-deep);
+  outline-offset: 6px;
+}
+.wu-page :is(.w-links a, .w-pager button) {
+  box-shadow: 0 0 0 2px #c6ab72, 1px 4px 5px #4c342240;
+}
+@media (hover: hover) {
+  :is(.wu-pill, .wu-bar .w-key:not(:first-child), .wu-page .w-links a, .wu-page .w-pager button):hover {
+    background: linear-gradient(#ffffff, #fdeebf);
+  }
+}
+.wu-exit {
+  position: absolute;
+  inset: 1.3rem auto auto var(--edge);
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23fff4d6' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:first-child {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300548c' stroke='%2300548c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 20h14M12 20V9'/%3E%3Ccircle cx='12' cy='6' r='3'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:nth-child(2) {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v10M9 9.5l3-3 3 3'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:nth-child(3) {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h6V9h7V4'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:last-child {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.4'%3E%3Cellipse cx='7' cy='12' rx='3.5' ry='8'/%3E%3Cellipse cx='16.5' cy='12' rx='3.5' ry='8'/%3E%3C/svg%3E");
+}
+/* Il comando principale è blu e oro, come il bottone principale del programma. */
+.wu-bar .w-key:first-child:not(:only-child) {
+  --disc: #ffe696;
+  color: #ffffff;
+  background: linear-gradient(#0a7fb4, #0064a8);
+  box-shadow: 0 0 0 2px var(--wu-trim), 0 0 0 4px #fffaf0, 1px 7px 5px 2px #06345f59;
+}
+/* Fuori dalla pergamena c'è di tutto, dal legno chiaro al blu del mare: anello giallo tra due fili scuri. */
+.world[data-world='wiiu'] :is(.wu-exit, .wu-bar .w-key):focus-visible {
+  outline: 3px solid #ffe696;
+  outline-offset: 6px;
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 0 0 0 11px #04213f;
+}
+.wu-page .w-links {
+  margin-top: 2.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+.wu-page .w-links a {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E");
+}
+.wu-page .w-pager {
+  margin-top: 2.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+.wu-page .w-pager button {
+  display: block;
+  padding: 0.5rem 1.4rem;
+  border-radius: 1.8rem;
+}
+.wu-page .w-pager small {
+  display: block;
+  color: var(--wu-quiet);
+  font-size: max(0.9rem, 14px);
+  font-weight: 700;
+}
+.wu-page .w-pager button:last-child {
+  text-align: end;
+}
+
+/* Le domande al modello del browser: un foglio azzurro con il filo d'oro, bottoni a pillola come gli altri. */
+.wu-page .ask {
+  margin-top: 2.4rem;
+  padding: 1.3rem 1.5rem 1.5rem;
+  border: 2px solid var(--wu-trim);
+  border-radius: 0.9rem;
+  color: var(--wu-ink);
+  color-scheme: light;
+  background: #daf3fb;
+  box-shadow: 0 0 0 1px var(--wu-trim-dark);
+}
+.wu-page .ask :is(.btn, .ask-ideas button) {
+  min-height: max(2.85rem, 44px);
+  padding: 0.4rem 1.2rem;
+  border: 0;
+  border-radius: 1.5rem;
+  corner-shape: round;
+  color: var(--wu-brown);
+  font: 800 max(1rem, 16px)/1.2 'Nunito', 'Segoe UI', sans-serif;
+  background: linear-gradient(#fffef9, #f8f2e2);
+  box-shadow: 0 0 0 2px #c6ab72, 1px 4px 5px #4c342240;
+}
+.wu-page .ask input {
+  min-height: max(2.85rem, 44px);
+  border: 2px solid #ccb07c;
+  border-radius: 0.6rem;
+  color: var(--wu-ink);
+  background: #fffefa;
+}
+.wu-page .ask-log p[data-from='user'] {
+  color: var(--wu-blue);
+  font-weight: 800;
+  background: none;
+}
+.wu-page .ask :is(.btn, .ask-ideas button, input):focus-visible {
+  outline: 3px solid var(--wu-deep);
+  outline-offset: 4px;
+}
+
+/* I due bottoni del sito diventano dischetti dello stesso legno. */
+.app[data-drawer='open']:has(.world[data-world='wiiu']) .hud-top .btn {
+  --face: #7a5432;
+  --label: #fff4d6;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 1px 7px 5px 2px #06345f59;
+}
+
+/* ------------------------------------------------------------ schermi larghi e stretti */
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .wu-page {
+    padding-inline: 1.7rem;
+  }
+  .wu-page .wu-log {
+    margin-inline: -1.7rem;
+    padding-inline: 1.7rem;
+  }
+  .wu-page h2 {
+    font-size: 2.1rem;
+  }
+  .wu-chart {
+    grid-template-columns: 9.5rem 1fr;
+    gap: 1.2rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .wu-window {
+    inset: 10rem 0 54% 0;
+  }
+  .wu-sky {
+    inset: 4.7rem 0.9rem auto;
+    height: 6.3rem;
+    align-items: start;
+  }
+  .wu-ticket {
+    padding: 0.4rem 0.8rem 0.45rem;
+    line-height: 1.25;
+  }
+  .wu-names li[data-part='onde'] {
+    transform: translate(-72%, calc(-100% - 10px));
+  }
+  .wu-names li[data-part='onde']::after {
+    left: 72%;
+  }
+  /* Sotto alla base c'è la scheda: il nome del bit va di fianco. */
+  .wu-names li[data-part='bit'] {
+    transform: translate(calc(-100% - 2.9rem), -90%);
+  }
+  .wu-names li[data-part='bit']::after {
+    inset: 50% auto auto calc(100% + 1px);
+    width: 9px;
+    height: 0;
+    border: 0;
+    border-top: 2px solid var(--wu-trim-dark);
+  }
+  .wu-bar {
+    inset: auto 0 0;
+    z-index: 1;
+    padding: 0.95rem 0.95rem calc(1rem + env(safe-area-inset-bottom));
+    background: linear-gradient(#0d6cae, var(--wu-deep));
+    box-shadow: 0 -3px 0 var(--wu-trim), 0 -8px 14px #06345f66;
+  }
+  .wu-bar .w-controls {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem 0.8rem;
+  }
+  .wu-bar .w-key {
+    gap: 0.45rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.4rem;
+    line-height: 1.05;
+  }
+  .wu-bar .w-key::before {
+    width: 1.8rem;
+    height: 1.8rem;
+    background-size: 1.1rem, auto;
+  }
+  .wu-sheet {
+    inset: 46.5% 0.55rem 8.4rem;
+  }
+  .wu-sheet::before {
+    content: none;
+  }
+  .wu-page {
+    padding: 1.4rem 1.25rem 3.8rem;
+  }
+  .wu-page .wu-log {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+  }
+  .wu-page h2 {
+    font-size: 2rem;
+  }
+  .wu-pieces dl div {
+    grid-template-columns: 7.6rem 1fr;
+  }
+  .wu-wind {
+    width: 10rem;
+  }
+  .wu-chart {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+  .wu-dial {
+    width: 11.5rem;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.wu-sheet, .wu-exit, .wu-bar, .wu-ticket),
+  .world[data-open='false'] :is(.wu-sheet, .wu-exit, .wu-bar, .wu-ticket) {
+    transition: opacity 120ms;
+  }
+  .wu-rose {
+    transform: none;
+  }
+}

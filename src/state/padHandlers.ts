@@ -17,7 +17,7 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
       return;
     }
     if (store.get().drawerOpen) {
-      document.querySelector('#scheda .drawer-scroll')?.scrollBy({ top: step * 180, behavior: 'smooth' });
+      document.querySelector('#scheda [data-scroll]')?.scrollBy({ top: step * 180, behavior: 'smooth' });
       return;
     }
     const { controls } = store.get();

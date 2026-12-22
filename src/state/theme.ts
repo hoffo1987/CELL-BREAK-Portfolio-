@@ -1,7 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { fitGamut, linearToHex, parseOklch } from '../engine/palette';
 import type { ProjectEntry, ThemeOverride } from '../types/project';
-import { SQUAD } from './projects';
 
 const hasOklch = CSS.supports('color', 'oklch(0 0 0)');
 const hasRelativeColors = CSS.supports('color', 'oklch(from red l c h)');
@@ -17,7 +16,6 @@ export function applyTheme({ documentElement }: Document, project: ProjectEntry,
   style.setProperty('--secondary', color(theme.secondaryOklch));
   style.setProperty('--bg', color(theme.bgOklch));
   style.setProperty('--ink', project.theme.inkHex);
-  for (const model of SQUAD) style.setProperty(`--${model.id}`, hasOklch ? model.oklch : model.hex);
   // Dove il CSS sa derivarlo da solo, il colore del testo sull'accento non va fissato da qui.
   if (!hasRelativeColors) style.setProperty('--on-accent', parseOklch(theme.accentOklch).l > 0.6 ? '#000' : '#fff');
 }

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { paletteHijack } from '../capabilities/paletteHijack';
+import { type Capabilities, detectCapabilities } from '../capabilities/detectCapabilities';
 import type { DeckSnapshot } from '../state/deckLink';
 import type { Dispatch } from '../state/store';
 import type { MixerLevels, RenderQuality } from '../types/project';
@@ -14,6 +15,23 @@ const QUALITY: { id: RenderQuality; label: string }[] = [
   { id: 'auto', label: 'Automatica' },
   { id: 'sharp', label: 'Massima nitidezza' },
   { id: 'performance', label: 'Risparmio' },
+];
+const PRESSURE: Record<PressureState, string> = { nominal: 'Basso', fair: 'Normale', serious: 'Alto', critical: 'Al limite' };
+const APIS: { key: keyof Capabilities; label: string }[] = [
+  { key: 'webgpu', label: 'WebGPU' },
+  { key: 'hdr', label: 'Schermo HDR' },
+  { key: 'viewTransitions', label: 'View Transitions' },
+  { key: 'invokerCommands', label: 'Invoker Commands' },
+  { key: 'paintWorklet', label: 'Houdini Paint' },
+  { key: 'schedulerYield', label: 'scheduler.yield' },
+  { key: 'gamepad', label: 'Gamepad' },
+  { key: 'webHid', label: 'WebHID' },
+  { key: 'documentPip', label: 'Document PiP' },
+  { key: 'windowManagement', label: 'Multi-monitor' },
+  { key: 'eyeDropper', label: 'EyeDropper' },
+  { key: 'computePressure', label: 'Compute Pressure' },
+  { key: 'builtInAi', label: 'AI nel browser' },
+  { key: 'opfs', label: 'OPFS' },
 ];
 const SPARK = 40;
 
@@ -58,16 +76,34 @@ export function DeckValue({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Le funzioni nuove che il sito usa se ci sono. */
+function BrowserSupport() {
+  const capabilities = detectCapabilities();
+  return (
+    <>
+      <h3 className="deck-group">Cosa sa fare questo browser</h3>
+      <ul className="deck-status">
+        {APIS.map(({ key, label }) => (
+          <li key={key} data-on={capabilities[key]}>
+            {label}
+            <span className="visually-hidden">{capabilities[key] ? ': disponibile' : ': assente'}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 interface TelemetryDeckProps {
   snapshot: DeckSnapshot;
   dispatch: Dispatch;
   title?: ReactNode;
-  /** Righe aggiuntive: dispositivi, finestre, API del browser. */
+  /** Righe aggiuntive: finestre e controller. */
   children?: ReactNode;
   footer?: ReactNode;
 }
 
-export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', children, footer }: TelemetryDeckProps) {
+export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', children, footer }: TelemetryDeckProps) {
   const { telemetry, flat, muted, levels, quality } = snapshot;
   const history = useFpsHistory(flat ? undefined : telemetry?.fps, telemetry);
   const peak = Math.max(60, ...history);
@@ -81,36 +117,13 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
           {snapshot.stage === 'failed'
             ? 'Grafica 3D non disponibile su questo browser'
             : flat || !telemetry
-              ? 'Motore 3D fermo'
-              : `${backend}${telemetry.hdr ? ', HDR esteso' : ''}, contorni ${telemetry.outline === 'mrt' ? 'MRT' : 'a guscio'}`}
+              ? 'Il 3D è fermo'
+              : `Il 3D gira in ${backend}${telemetry.hdr ? ', con colori HDR' : ''}`}
         </p>
       </header>
       <div className="deck-list">
-        <h3 className="deck-group">Prestazioni</h3>
-        <DeckValue label="Fotogrammi al secondo" value={flat || !telemetry ? 'Fermo' : String(Math.round(telemetry.fps))} />
-        {!flat && (
-          <div className="deck-spark" aria-hidden="true">
-            {Array.from({ length: SPARK }, (_, i) => (
-              <i key={i} style={{ '--h': (history[history.length - SPARK + i] ?? 0) / peak } as React.CSSProperties} />
-            ))}
-          </div>
-        )}
-        {telemetry && !flat && (
-          <>
-            {telemetry.gpuMs === null ? (
-              <DeckValue label="Tempo per fotogramma" value={`${decimal.format(telemetry.frameMs)} ms`} />
-            ) : (
-              <DeckValue label="Tempo GPU" value={`${decimal.format(telemetry.gpuMs)} ms`} />
-            )}
-            <DeckValue label="Tempo CPU" value={`${decimal.format(telemetry.cpuMs)} ms`} />
-            <DeckValue label="Draw call" value={String(telemetry.drawCalls)} />
-            <DeckValue label="Scintille disponibili" value={String(telemetry.particles)} />
-          </>
-        )}
-        {snapshot.pressure && <DeckValue label="Carico della macchina" value={snapshot.pressure.toUpperCase()} />}
-
         <h3 className="deck-group">Audio</h3>
-        {BUSES.map((bus) => (
+        {BUSES.filter((bus) => bus.id !== 'bgm' || snapshot.audio.hasMusic).map((bus) => (
           <label key={bus.id} className="deck-row">
             <span>{bus.label}</span>
             <input
@@ -130,9 +143,9 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
 
         <h3 className="deck-group">Grafica</h3>
         <DeckAction
-          label="Flat Mode"
-          note="Ferma il 3D e lascia il sito in 2D"
-          value={flat ? 'Attiva' : 'Spenta'}
+          label="Senza 3D"
+          note="Ferma il 3D e lascia le immagini"
+          value={flat ? 'Attivo' : 'Spento'}
           pressed={flat}
           disabled={snapshot.stage === 'failed'}
           onPress={() => dispatch({ type: 'flat' })}
@@ -149,16 +162,40 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
         </label>
         {paletteHijack.isSupported && (
           <DeckAction
-            label="Palette Hijack"
-            note="Prendi un colore da qualsiasi punto dello schermo"
+            label="Cambia i colori della base"
+            note="Prendi una tinta da qualsiasi punto dello schermo"
             value="Contagocce"
             onPress={() => void paletteHijack.pick().then((hex) => hex && dispatch({ type: 'palette', hex }))}
           />
         )}
         {snapshot.palette && (
-          <DeckAction label="Palette personalizzata" value="Ripristina" onPress={() => dispatch({ type: 'palette', hex: null })} />
+          <DeckAction label="Colori scelti da te" value="Ripristina" onPress={() => dispatch({ type: 'palette', hex: null })} />
         )}
         {children}
+
+        <h3 className="deck-group">Dati tecnici</h3>
+        <DeckValue label="Fotogrammi al secondo" value={flat || !telemetry ? 'Fermo' : String(Math.round(telemetry.fps))} />
+        {!flat && (
+          <div className="deck-spark" aria-hidden="true">
+            {Array.from({ length: SPARK }, (_, i) => (
+              <i key={i} style={{ '--h': (history[history.length - SPARK + i] ?? 0) / peak } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
+        {telemetry && !flat && (
+          <>
+            {telemetry.gpuMs === null ? (
+              <DeckValue label="Tempo per fotogramma" value={`${decimal.format(telemetry.frameMs)} ms`} />
+            ) : (
+              <DeckValue label="Tempo GPU" value={`${decimal.format(telemetry.gpuMs)} ms`} />
+            )}
+            <DeckValue label="Tempo CPU" value={`${decimal.format(telemetry.cpuMs)} ms`} />
+            <DeckValue label="Oggetti disegnati" value={String(telemetry.drawCalls)} />
+            <DeckValue label="Scintille disponibili" value={String(telemetry.particles)} />
+          </>
+        )}
+        {snapshot.pressure && <DeckValue label="Carico della macchina" value={PRESSURE[snapshot.pressure]} />}
+        <BrowserSupport />
       </div>
       {footer && <footer>{footer}</footer>}
     </div>

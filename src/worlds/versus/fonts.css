@@ -1,0 +1,13 @@
+/* VERSUS // ARCHIVE: i caratteri del gioco. Syne per le poche parole grandi, JetBrains Mono per cartellini e numeri; il resto è Archivo, già nella base. */
+@font-face {
+  font-family: 'Syne';
+  src: url('/fonts/worlds/syne-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/worlds/jetbrains-mono-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

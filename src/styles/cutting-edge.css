@@ -26,10 +26,6 @@
     border-radius: 0 0.5rem 0 0.5rem;
     corner-shape: bevel;
   }
-  .squad-chip {
-    border-radius: 0 0.7rem 0 0;
-    corner-shape: bevel;
-  }
   .rail-item[aria-current='true'] {
     border-radius: 0 1.1rem 0 0;
     corner-shape: bevel;
@@ -37,18 +33,6 @@
   .callout {
     border-radius: 0 0 1rem 0;
     corner-shape: notch;
-  }
-  .loadout-share {
-    border-radius: 0 0 1rem 0;
-    corner-shape: bevel;
-  }
-  .tags li {
-    border-radius: 0.5rem 0;
-    corner-shape: bevel;
-  }
-  .chaos-quote {
-    border-radius: 0 1.3rem 0 1.3rem;
-    corner-shape: bevel;
   }
 }
 
@@ -85,9 +69,7 @@
     top: var(--y);
   }
   .rail-item > span:first-child,
-  .drawer h2,
-  .metrics dd,
-  .deck header h2 {
+.deck header h2 {
     text-box: trim-both cap alphabetic;
   }
   .rail-item {
@@ -197,36 +179,21 @@
     -webkit-text-stroke: 0;
   }
   .btn[aria-pressed='true'],
-  .squad-chip[aria-pressed='true'],
-  .mode-switch[aria-checked='false'] span:first-child,
-  .mode-switch[aria-checked='true'] span:last-child {
+.mode-switch[aria-checked='false'] span:first-child,
+.mode-switch[aria-checked='true'] span:last-child {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
   }
-  .squad-chip i,
-  .rail-share,
   .deck-spark i,
-  .deck-row input[type='range'] {
+.deck-row input[type='range'] {
     forced-color-adjust: none;
-  }
-  .loadout-bar i[data-on='true'] {
-    background: CanvasText;
   }
 }
 
 /* ---------------------------------------------------------------- 9. cornici a china disegnate dal PaintWorklet */
 
 @supports (background: paint(manga-frame)) {
-  .chaos-quote {
-    --frame-ink: var(--on-accent);
-    --frame-dots: 1;
-    /* Più chiaro del testo: la fine della frase ci passa sopra. */
-    --frame-dot-ink: color-mix(in oklab, var(--accent) 78%, var(--ink));
-    --frame-corner: bevel;
-    --frame-seed: 5;
-    background: paint(manga-frame), var(--accent);
-  }
   .callout {
     --frame-ink: var(--c);
     --frame-dots: 0;

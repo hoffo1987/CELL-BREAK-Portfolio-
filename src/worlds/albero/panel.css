@@ -1,0 +1,565 @@
+@import './fonts.css';
+
+/* Colori del monitor originale. Le bande nere sono il formato 2.39:1 e portano letture e comandi. */
+.world[data-world='albero'] {
+  --al-text: #e9e4d8;
+  --al-dim: #aba598;
+  --al-amber: #ffb347;
+  --al-rec: #ff5a3c;
+  --al-hair: rgb(233 228 216 / 0.18);
+  --al-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --al-bar: calc((100vh - 100vw / 2.39) / 2);
+  /* Almeno quanto basta ai due bottoni del sito: sugli schermi 21:9 la banda del formato sarebbe più bassa di loro. */
+  --al-high: clamp(max(68px, 2.3vh + 3.4rem), var(--al-bar), 116px);
+  --al-low: clamp(92px, var(--al-bar), 116px);
+  --al-side: clamp(23rem, 38vw, 42rem);
+  --al-pad: clamp(1rem, 2vw, 2.2rem);
+  /* Sugli schermi piccoli il rem del sito scende a 15 px: qui i testi si fermano a 16 e 14. */
+  --al-small: max(14px, 0.875rem);
+  color: var(--al-text);
+  font: 400 max(16px, 1rem) / 1.55 'Albert Sans', system-ui, sans-serif;
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  :is(button, a):focus-visible {
+    outline: 2px solid var(--al-amber);
+    outline-offset: 2px;
+  }
+}
+
+:where(.world[data-world='albero']) :where(h2, h3, p, dl, dd, ul, ol, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------------------------------------------------------------- inquadratura */
+
+.al-window,
+.al-frame {
+  position: absolute;
+  inset: var(--al-high) 0 var(--al-low) var(--al-side);
+  pointer-events: none;
+}
+/* Guide del mirino: angoli e croce. */
+.al-frame {
+  margin: clamp(0.8rem, 1.6vw, 1.6rem);
+  opacity: 0.55;
+  transition: opacity 0.4s 0.5s;
+  --tick: linear-gradient(var(--al-text) 0 0);
+  background:
+    var(--tick) 0 0 / 22px 1px, var(--tick) 0 0 / 1px 22px,
+    var(--tick) 100% 0 / 22px 1px, var(--tick) 100% 0 / 1px 22px,
+    var(--tick) 0 100% / 22px 1px, var(--tick) 0 100% / 1px 22px,
+    var(--tick) 100% 100% / 22px 1px, var(--tick) 100% 100% / 1px 22px;
+  background-repeat: no-repeat;
+}
+
+/* ---------------------------------------------------------------- banda alta */
+
+.al-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--al-high);
+  /* A destra i due bottoni del sito: crescono con lo schermo, e il posto lasciato cresce con loro. */
+  padding: 0 calc(var(--edge) + 8.6rem) 0 var(--al-pad);
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 2rem);
+  background: #050507;
+  font: 400 var(--al-small) / 1.3 var(--al-mono);
+  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+}
+.world[data-world='albero'] .al-exit {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--al-hair);
+  border-radius: 3px;
+  font-weight: 700;
+  &:hover {
+    border-color: var(--al-amber);
+    color: var(--al-amber);
+  }
+}
+.al-play {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  &::before {
+    content: '';
+    width: 0.6rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--al-rec);
+  }
+}
+.al-camera {
+  margin-left: auto;
+  display: flex;
+  gap: clamp(1rem, 2.2vw, 2.4rem);
+  dt {
+    color: var(--al-dim);
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+  dd {
+    font-weight: 700;
+  }
+}
+
+/* ---------------------------------------------------------------- scheda */
+
+.al-reel {
+  position: absolute;
+  inset: var(--al-high) auto var(--al-low) 0;
+  width: var(--al-side);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6b665c transparent;
+  padding: clamp(1.4rem, 3.2vh, 2.6rem) var(--al-pad) 3rem;
+  background: rgb(10 11 16 / 0.86);
+  border-right: 1px solid var(--al-hair);
+  transition:
+    opacity 0.35s 0.35s,
+    translate 0.45s 0.35s cubic-bezier(0.2, 0, 0, 1);
+
+  > section + section {
+    margin-top: 3.2rem;
+  }
+  h2 {
+    font: 300 clamp(2.3rem, 3.7vw, 4rem) / 0.98 'Albert Sans', sans-serif;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  h3 {
+    font: 300 1.65rem / 1.15 'Albert Sans', sans-serif;
+    letter-spacing: -0.01em;
+    margin-bottom: 1rem;
+  }
+  h3:not(:first-child) {
+    margin-top: 2.6rem;
+  }
+  p,
+  dd,
+  li {
+    max-width: 66ch;
+    text-wrap: pretty;
+  }
+  section > p + p {
+    margin-top: 0.9rem;
+  }
+  .al-kind {
+    margin-top: 0.9rem;
+    font: italic 300 1.15rem / 1.4 'Albert Sans', sans-serif;
+    color: var(--al-amber);
+  }
+  .al-lede {
+    font-size: 1.0625rem;
+  }
+}
+.al-reel .w-links {
+  margin-top: 1.3rem;
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.2rem;
+    border-radius: 3px;
+    background: var(--al-amber);
+    color: #1a1206;
+    font-weight: 600;
+    text-decoration: none;
+    &:hover {
+      background: #ffc875;
+    }
+  }
+}
+/* Bollettino di ripresa: righe sottili, valori allineati. */
+.al-report div,
+.al-credits div {
+  display: grid;
+  grid-template-columns: 10.5rem 1fr;
+  gap: 0.2rem 1.2rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--al-hair);
+}
+.al-report dt,
+.al-credits dt {
+  color: var(--al-dim);
+}
+.al-shots {
+  display: grid;
+  gap: 1.4rem;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+  }
+  figcaption {
+    margin-top: 0.45rem;
+    font-size: 0.9375rem;
+    color: var(--al-dim);
+  }
+}
+.al-action {
+  display: grid;
+  gap: 1.3rem;
+  dt {
+    font-weight: 600;
+    color: var(--al-amber);
+  }
+}
+.al-aside {
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1.15rem;
+}
+.al-limits li + li {
+  margin-top: 0.7rem;
+}
+.al-pieces {
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem 1.4rem;
+  }
+  dt {
+    font: 700 var(--al-small) / 1.5 var(--al-mono);
+    color: var(--al-amber);
+  }
+  dd {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}
+.al-reel .w-pager {
+  margin-top: 3rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--al-hair);
+  border-block: 1px solid var(--al-hair);
+  button {
+    min-height: 68px;
+    padding: 0.7rem 0.8rem;
+    text-align: left;
+    background: #0a0b10;
+    &:hover {
+      color: var(--al-amber);
+    }
+  }
+  small {
+    display: block;
+    font: 400 var(--al-small) / 1.4 var(--al-mono);
+    color: var(--al-dim);
+  }
+}
+
+/* "Ask the Build", ridisegnato come un campo del monitor. */
+.world[data-world='albero'] .ask {
+  margin-top: 3.2rem;
+  padding: 1.2rem 0 0;
+  background: none;
+  border-top: 1px solid var(--al-hair);
+  .ask-note {
+    color: var(--al-dim);
+  }
+  .ask-ideas button,
+  .btn {
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--al-hair);
+    border-radius: 3px;
+    background: #111218;
+    color: var(--al-text);
+    font: 600 1rem / 1.3 'Albert Sans', sans-serif;
+    box-shadow: none;
+    transform: none;
+    clip-path: none;
+    &:hover {
+      border-color: var(--al-amber);
+    }
+  }
+  input {
+    min-height: 44px;
+    border: 1px solid var(--al-hair);
+    border-radius: 3px;
+    background: #050507;
+    color: inherit;
+    font: inherit;
+  }
+  .ask-log p[data-from='user'] {
+    background: #2a1f10;
+    color: var(--al-amber);
+    font-weight: 600;
+  }
+}
+
+/* ---------------------------------------------------------------- banda bassa: linea del tempo */
+
+.al-line {
+  --letto: 0;
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--al-side);
+  height: var(--al-low);
+  padding: 0 var(--al-pad);
+  display: grid;
+  align-content: center;
+  background: #050507;
+  font: 400 var(--al-small) / 1.3 var(--al-mono);
+  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+
+  p {
+    display: flex;
+    justify-content: space-between;
+    color: var(--al-dim);
+  }
+  output:first-child {
+    font-weight: 700;
+    color: var(--al-text);
+  }
+  ol {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.4rem;
+  }
+  /* La linea e la testina che la percorre. */
+  ol::before,
+  ol::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1px;
+    width: 100%;
+    background: var(--al-hair);
+  }
+  ol::after {
+    height: 2px;
+    background: var(--al-amber);
+    transform-origin: 0 0;
+    scale: var(--letto) 1;
+  }
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--al-dim);
+    &:hover,
+    &[aria-current] {
+      color: var(--al-text);
+    }
+    &[aria-current] {
+      font-weight: 700;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- banda bassa: comandi */
+
+.al-deck {
+  position: absolute;
+  inset: auto 0 0 var(--al-side);
+  height: var(--al-low);
+  padding: 0 clamp(0.8rem, 1.6vw, 1.6rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 13.5rem) minmax(0, 11.5rem) auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  background: #050507;
+  font: 400 var(--al-small) / 1.3 var(--al-mono);
+  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+}
+.world[data-world='albero'] .al-key {
+  min-height: 60px;
+  padding: 0.4rem 1.1rem;
+  border: 1px solid var(--al-hair);
+  border-radius: 3px;
+  background: #111218;
+  font-weight: 700;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  &:hover {
+    border-color: var(--al-amber);
+  }
+  &:active,
+  &[aria-pressed='true'] {
+    background: #2a1f10;
+    border-color: var(--al-amber);
+  }
+}
+.world[data-world='albero'] .al-gust {
+  background: var(--al-amber);
+  border-color: var(--al-amber);
+  color: #1a1206;
+  &:hover {
+    background: #ffc875;
+  }
+  &:active {
+    background: #e89a2c;
+  }
+}
+/* Ghiera: due tacche vere e l'indice che corre dall'una all'altra insieme all'obiettivo. */
+.al-ring {
+  text-align: left;
+  small {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    font-size: var(--al-small);
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--al-dim);
+  }
+  i {
+    position: relative;
+    flex: 1;
+    height: 11px;
+    background: linear-gradient(var(--al-hair) 0 0) 50% / 100% 1px no-repeat;
+  }
+  i::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 calc(var(--dove) * (100% - 3px));
+    width: 3px;
+    background: var(--al-amber);
+  }
+}
+.al-focus {
+  --dove: var(--fuoco, 0);
+}
+.al-sun {
+  --dove: var(--sole, 0);
+}
+
+/* ---------------------------------------------------------------- entrata e uscita */
+
+.world[data-world='albero'][data-open='false'] {
+  .al-top {
+    translate: 0 -100%;
+  }
+  :is(.al-line, .al-deck) {
+    translate: 0 100%;
+  }
+  .al-reel {
+    opacity: 0;
+    translate: -2rem 0;
+    transition-delay: 0s;
+  }
+  .al-frame {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+}
+@starting-style {
+  .al-top {
+    translate: 0 -100%;
+  }
+  .al-line,
+  .al-deck {
+    translate: 0 100%;
+  }
+  .al-reel {
+    opacity: 0;
+    translate: -2rem 0;
+  }
+  .al-frame {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-top,
+  .al-line,
+  .al-deck,
+  .al-reel,
+  .al-frame {
+    transition: opacity 0.2s;
+  }
+}
+
+.app:has(.world[data-world='albero'][data-open='true']) .hud-top .btn {
+  --face: #111218;
+  --label: #e9e4d8;
+  border: 1px solid rgb(233 228 216 / 0.18);
+  border-radius: 3px;
+}
+
+/* ---------------------------------------------------------------- schermi stretti */
+
+@media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+  .al-camera div:nth-child(n + 3) {
+    display: none;
+  }
+  .world[data-world='albero'] .al-key {
+    padding-inline: 0.7rem;
+  }
+  .al-line ol {
+    gap: 0;
+  }
+  .al-line button {
+    letter-spacing: -0.03em;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='albero'] {
+    --al-high: 76px;
+    --al-low: 84px;
+  }
+  .al-camera,
+  .al-line,
+  .al-frame,
+  .al-play {
+    display: none;
+  }
+  .al-window {
+    inset: var(--al-high) 0 auto;
+    height: calc(48vh - var(--al-high));
+  }
+  .al-reel {
+    inset: 48vh 0 var(--al-low);
+    width: auto;
+    border-right: 0;
+    border-top: 1px solid var(--al-hair);
+  }
+  .al-reel h2 {
+    font-size: clamp(2.3rem, 11vw, 4rem);
+  }
+  .al-report div,
+  .al-credits div {
+    grid-template-columns: 1fr;
+  }
+  .al-deck {
+    inset: auto 0 0;
+    padding: 0 0.6rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .world[data-world='albero'] .al-key {
+    padding: 0.3rem;
+    text-align: center;
+  }
+  @media (max-width: 385px) {
+    .world[data-world='albero'] .al-key {
+      padding-inline: 0.1rem;
+      letter-spacing: -0.04em;
+    }
+  }
+  .al-ring small span {
+    display: none;
+  }
+}

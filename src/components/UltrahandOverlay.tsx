@@ -25,7 +25,7 @@ export function UltrahandOverlay({ open, snapshot, dispatch, children }: Ultraha
       ref={panel}
       id="plancia"
       className="ultra"
-      aria-label="Telemetria e impostazioni"
+      aria-label="Impostazioni"
       inert={!open}
       tabIndex={-1}
       onKeyDown={(event) => {

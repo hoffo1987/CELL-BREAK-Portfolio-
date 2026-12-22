@@ -1,0 +1,789 @@
+/*
+ * VERSUS // ARCHIVE: i materiali dell'interfaccia del gioco (`src/ui/hud/tokens.css`), avorio stampato e grafite smaltata, con ottone inciso.
+ * `--rossa` e `--blu` portano il punteggio (0-1), `--carica` la rincorsa dello scontro.
+ */
+
+.world[data-world='versus'] {
+  --vs-ivory-hi: #f4efe6;
+  --vs-ivory-lo: #e7dfd1;
+  --vs-ink: #17181c;
+  --vs-ink-2: #4a4841;
+  --vs-paper: #f2ede4;
+  --vs-paper-2: #cfc8bc;
+  --vs-brass: #a68b5b;
+  --vs-brass-hi: #d4b77c;
+  --vs-brass-ink: #2e210b;
+  --vs-gold: #e6b84c;
+  --vs-red: #e83828;
+  --vs-red-deep: #a9220f;
+  --vs-blue: #1d5bff;
+  --vs-blue-deep: #0e37b3;
+  --vs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0 0.1 0.12 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --vs-ivory: var(--vs-grain), linear-gradient(180deg, var(--vs-ivory-hi), var(--vs-ivory-lo));
+  --vs-bronze: linear-gradient(180deg, #e2c78c, #c2a46b 40%, #9c7f4e);
+  --vs-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --vs-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --vs-display: 'Syne', Archivo, sans-serif;
+  --vs-mono: 'JetBrains Mono', 'SFMono-Regular', monospace;
+  /* Dove finisce il cassetto e comincia la consolle. */
+  --vs-split: 46%;
+  --vs-inset: max(1rem, 1.6vw);
+  color: var(--vs-paper);
+  font: 400 1rem/1.5 Archivo, sans-serif;
+}
+
+/* In alto c'è l'aria che serve allo scontro: le lastre si alzano e non devono finire sotto i pulsanti del sito. */
+.vs-window {
+  position: absolute;
+  inset: 6rem 0 10.4rem var(--vs-split);
+}
+
+/* ------------------------------------------------------------ il cassetto */
+
+.vs-drawer {
+  position: absolute;
+  inset: 0 calc(100% - var(--vs-split)) 0 var(--vs-inset);
+  display: flex;
+  flex-direction: column;
+  /* Le guide d'ottone ai lati, il fondo nero in mezzo. */
+  background:
+    linear-gradient(90deg, #6f5a36, #d4b77c 40%, #6b5431 0) 0 0 / 5px 100% no-repeat,
+    linear-gradient(90deg, #6b5431 60%, #d4b77c, #6f5a36) 100% 0 / 5px 100% no-repeat,
+    linear-gradient(90deg, #000 5px, #17181d 2rem calc(100% - 2rem), #000 calc(100% - 5px));
+  box-shadow: 0 0 3.5rem 0.6rem #000000b3;
+  transition: transform 620ms var(--vs-out) 120ms;
+}
+.world[data-open='false'] .vs-drawer {
+  transform: translateX(calc(-100% - var(--vs-inset) - 4rem));
+  transition: transform 260ms cubic-bezier(0.5, 0, 0.75, 0.2);
+}
+.vs-files {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #7a6540 transparent;
+  padding: 1.2rem 1.3rem 2rem 1.4rem;
+  outline: none;
+  position: relative;
+}
+
+/* Targa del tavolo: la stessa lastra d'ottone, incisa. */
+.vs-plaque {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 0.9rem;
+  padding: 1.1rem 2.4rem 1.25rem;
+  color: var(--vs-brass-ink);
+  background: linear-gradient(100deg, #fff3 0 12%, #fff0 30% 62%, #ffffff40 74%, #fff0 88%), url('/models/versus/ottone.webp') 50% / cover;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  font: 800 clamp(2.2rem, 3.9vw, 4rem) / 1 var(--vs-display);
+  text-shadow: 0 1px 0 #ffe9b8b3, 0 -1px 1px #00000059;
+}
+.vs-plaque small {
+  font-size: 0.5em;
+}
+/* Le quattro viti. */
+.vs-plaque::before {
+  content: '';
+  position: absolute;
+  inset: 0.62rem 0.8rem;
+  --screw: radial-gradient(circle, #241a08 0 1.5px, #8b6d3b 2px 3.5px, #f0d9a2 4.5px, #5d4722 5.5px, #0000 6px);
+  background: var(--screw) 0 0, var(--screw) 100% 0, var(--screw) 0 100%, var(--screw) 100% 100%;
+  background-size: 13px 13px;
+  background-repeat: no-repeat;
+}
+
+/* Divisori di cartoncino con la linguetta tagliata. */
+.vs-tabs {
+  position: sticky;
+  top: -1.2rem;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin: 0 -0.3rem;
+  padding: 1.1rem 0.3rem 0;
+  background: linear-gradient(#17181d 72%, #17181d00);
+}
+.vs-tabs button {
+  min-width: 0;
+  height: 2.75rem;
+  border: 0;
+  padding: 0.2rem 0 0;
+  cursor: pointer;
+  color: #33270f;
+  /* Il colore pieno sotto la sfumatura: senza, il divisore che si alza passerebbe per un attimo dal nero. */
+  background: linear-gradient(#cdb58a, #b0966a) #b0966a;
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px);
+  font: 700 clamp(0.875rem, 1.05vw, 1rem) / 1 Archivo, sans-serif;
+  font-stretch: 88%;
+  translate: 0 5px;
+  transition: translate 180ms var(--vs-spring), background-color 180ms;
+}
+.vs-tabs button[aria-current] {
+  color: var(--vs-ink);
+  background: var(--vs-ivory-hi);
+  translate: 0 0;
+}
+@media (hover: hover) {
+  .vs-tabs button:hover {
+    translate: 0 0;
+  }
+}
+
+/* ------------------------------------------------------------ le schede del fascicolo */
+
+.vs-file {
+  position: relative;
+  scroll-margin-top: 3.4rem;
+  margin-bottom: 0.9rem;
+  padding: 1.9rem clamp(1.3rem, 2.2vw, 2.2rem) 2rem;
+}
+.vs-file h3 {
+  font: 800 1.7rem/1.1 var(--vs-display);
+  margin-bottom: 1rem;
+}
+.vs-card {
+  color: var(--vs-ink);
+  background: var(--vs-ivory);
+  box-shadow: inset 0 1px 0 #ffffffbf, inset 0 -2px 0 #50402824;
+}
+/* Il filo d'oro stampato attorno alla carta, con gli angoli tagliati come nei tasti. */
+.vs-card::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem;
+  pointer-events: none;
+  --cut: linear-gradient(#a6843f, #a6843f);
+  background:
+    var(--cut) 12px 0 / calc(100% - 24px) 1px,
+    var(--cut) 12px 100% / calc(100% - 24px) 1px,
+    var(--cut) 0 12px / 1px calc(100% - 24px),
+    var(--cut) 100% 12px / 1px calc(100% - 24px),
+    linear-gradient(135deg, #0000 calc(50% - 0.7px), #a6843f 0 calc(50% + 0.7px), #0000 0) 0 0 / 12px 12px,
+    linear-gradient(225deg, #0000 calc(50% - 0.7px), #a6843f 0 calc(50% + 0.7px), #0000 0) 100% 0 / 12px 12px,
+    linear-gradient(45deg, #0000 calc(50% - 0.7px), #a6843f 0 calc(50% + 0.7px), #0000 0) 0 100% / 12px 12px,
+    linear-gradient(315deg, #0000 calc(50% - 0.7px), #a6843f 0 calc(50% + 0.7px), #0000 0) 100% 100% / 12px 12px;
+  background-repeat: no-repeat;
+}
+.vs-kind {
+  font: 800 1.7rem/1.1 var(--vs-display);
+}
+.vs-lede {
+  margin-top: 0.9rem;
+  font-size: 1.13rem;
+  line-height: 1.5;
+}
+.vs-record {
+  margin-top: 1.3rem;
+  border-top: 1px solid #17181c40;
+}
+.vs-record div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #17181c40;
+}
+.vs-record dt {
+  color: var(--vs-ink-2);
+}
+.vs-record dd {
+  font-weight: 650;
+}
+
+/* Mai più di 75 lettere per riga, anche sugli schermi larghi. */
+.vs-file :is(p, li),
+.vs-hands dd {
+  max-width: 55ch;
+}
+
+/* La distinta dei pezzi ha lo smalto blu e le scritte in oro dell'anello del quadrante. */
+.vs-parts {
+  background: linear-gradient(170deg, #111d3d, #0a1228 60%);
+  box-shadow: inset 0 0 0 2px #c79a4e, inset 0 0 0 3px #04070f;
+}
+.vs-parts h3,
+.vs-parts dt {
+  color: #e9bd72;
+}
+.vs-parts div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.1rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid #e9bd7259;
+}
+.vs-parts dt {
+  font-weight: 750;
+}
+
+/* La plancia crema del tavolo: fori svasati al posto dei pallini. */
+.vs-board {
+  color: #1d1e22;
+  background: var(--vs-grain), linear-gradient(160deg, #dcd6c9, #c9c1b1);
+  box-shadow: inset 0 0 0 2px #8f7747, inset 0 0 0 4px #3a2f1a, inset 0 0 0 5px #dcbf85;
+}
+.vs-board ul {
+  display: grid;
+  gap: 1rem;
+}
+.vs-board li {
+  padding-left: 1.75rem;
+  background: radial-gradient(circle, #0b0b0d 0 3.6px, #55482f 4.2px 5px, #ddc797 5.6px 6.4px, #0000 7px) 0 0.28rem / 14px 14px no-repeat;
+}
+.vs-board h4 {
+  font: 750 1.06rem/1.4 Archivo, sans-serif;
+}
+
+/* Tabellone di smalto con le palette. */
+.vs-count {
+  background: linear-gradient(#24262c, #14151a);
+  box-shadow: inset 0 0 0 2px #7b6538, inset 0 0 0 3px #0a0a0c;
+}
+.vs-count dl {
+  display: grid;
+  gap: 1.25rem;
+}
+.vs-count dt {
+  color: var(--vs-paper-2);
+}
+.vs-count dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.35rem;
+  font-weight: 600;
+}
+.vs-count b {
+  --cell: calc(1ch + 0.3em);
+  color: var(--vs-paper);
+  font: 700 2.7rem/1.35 var(--vs-mono);
+  letter-spacing: 0.3em;
+  padding-left: 0.15em;
+  /* L'ultima paletta non deve lasciare una striscia vuota. */
+  clip-path: inset(0 0.17em 0 0);
+  margin-right: -0.17em;
+  background:
+    linear-gradient(#0000 calc(50% - 1px), #000 0 calc(50% + 1px), #0000 0),
+    repeating-linear-gradient(90deg, #0000 0 calc(var(--cell) - 0.07em), #14151a 0 var(--cell)),
+    linear-gradient(#3a3d45, #24262c 50%, #2e3138 50%, #1c1d22);
+}
+
+/* Schermo incorniciato come le finestre dei pezzi nel tavolo. */
+.vs-screen {
+  background: linear-gradient(#2c333d, #1a1f27);
+  box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 2px #ffffff1a;
+}
+.vs-glass {
+  padding: 5px;
+  background: var(--vs-bronze);
+  border-radius: 7px;
+  box-shadow: 0 2px 5px #000000b3;
+}
+.vs-glass img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.vs-screen figcaption {
+  margin: 0.8rem 0;
+  min-height: 3em;
+}
+.vs-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.vs-thumbs button {
+  padding: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: #0b0c0f;
+  cursor: pointer;
+  opacity: 0.72;
+}
+.vs-thumbs img {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.vs-thumbs button:is(:hover, [aria-pressed='true']) {
+  opacity: 1;
+}
+.vs-thumbs button[aria-pressed='true'] {
+  background: var(--vs-gold);
+}
+
+.vs-story + .vs-story {
+  margin-top: 0.95rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid #17181c33;
+}
+/* Timbro a inchiostro, come quelli con cui l'archivio registra un evento. */
+.vs-stamp {
+  width: fit-content;
+  margin: 1.8rem 0 0.4rem auto;
+  padding: 0.8rem 1.1rem;
+  max-width: 24rem !important;
+  rotate: -2deg;
+  color: #a51e0e;
+  border: 3px solid;
+  border-radius: 5px;
+  outline: 1.5px solid;
+  outline-offset: -8px;
+  font: 800 1.12rem/1.3 var(--vs-display);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -3.4 0 0 0 2.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E") 0 0 / 150px;
+}
+
+/* Etichette goffrate: rosso, blu e nero, come il nastro dell'archivio. */
+.vs-hands {
+  display: grid;
+  gap: 1rem;
+}
+.vs-hands dt {
+  width: fit-content;
+  padding: 0.1rem 0.7rem 0.15rem;
+  margin-bottom: 0.3rem;
+  color: #fff;
+  background: linear-gradient(#3b3d44, #1c1d22 30%);
+  border-radius: 2px;
+  font: 700 1rem/1.5 var(--vs-mono);
+  text-shadow: 0 1px 0 #00000080, 0 0 1px #fff;
+}
+.vs-hands div:nth-child(1) dt {
+  background: linear-gradient(#d23a2a, #b3230f 30%);
+}
+.vs-hands div:nth-child(2) dt {
+  background: linear-gradient(#3a6cf2, #1746cc 30%);
+}
+.vs-card h4 {
+  margin: 1.6rem 0 0.3rem;
+  font: 750 1.06rem/1.4 Archivo, sans-serif;
+}
+.vs-limits {
+  display: grid;
+  gap: 0.8rem;
+}
+.vs-limits li {
+  padding-left: 1.1rem;
+  border-left: 3px solid var(--vs-red);
+}
+
+/* ------------------------------------------------------------ tasti avorio con la corsa */
+
+.world[data-world='versus'] :is(.w-key, .w-links a, .ask .btn) {
+  --travel: 5px;
+  position: relative;
+  color: var(--vs-ink);
+  background: var(--vs-ivory);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    inset 0 0 0 4px var(--vs-ivory-hi),
+    inset 0 0 0 5px #b08d4a,
+    inset 0 1px 0 1px #fff,
+    0 1px 0 #cfc5b3,
+    0 var(--travel) 0 var(--vs-red),
+    0 calc(var(--travel) + 2px) 0 #6d1407,
+    0 calc(var(--travel) + 6px) 10px #000000b3;
+  transition: transform 90ms, box-shadow 90ms;
+}
+.world[data-world='versus'] :is(.w-key:active, .w-key[aria-pressed='true'], .w-links a:active, .ask .btn:active) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 0 0 4px var(--vs-ivory-hi),
+    inset 0 0 0 5px #b08d4a,
+    0 1px 0 var(--vs-red),
+    0 2px 0 #6d1407,
+    0 3px 5px #000000b3;
+}
+@media (hover: hover) {
+  .world[data-world='versus'] :is(.w-key, .w-links a, .ask .btn):hover {
+    background: var(--vs-grain), linear-gradient(#fffdf9, #f0e9dc);
+  }
+}
+.world[data-world='versus'] :is(button, a, input):focus-visible {
+  outline: 3px solid var(--vs-gold);
+  outline-offset: 3px;
+}
+/* Sulla carta e sulla plancia crema l'oro non si vede. L'anello gira anche attorno alla corsa rossa del tasto. */
+.world[data-world='versus'] :is(.vs-card, .vs-board) :is(button, a, input):focus-visible {
+  outline-color: var(--vs-red-deep);
+  outline-offset: 9px;
+}
+.vs-tabs button:focus-visible {
+  outline-offset: -4px !important;
+  outline-color: var(--vs-red-deep) !important;
+}
+.world[data-world='versus'] .w-links {
+  margin-top: 1.6rem;
+}
+.world[data-world='versus'] .w-links a {
+  display: inline-block;
+  padding: 0.8rem 1.3rem;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ la pulsantiera sotto le lastre */
+
+.vs-deck {
+  position: absolute;
+  left: var(--vs-split);
+  right: 0;
+  bottom: 1.3rem;
+  width: fit-content;
+  max-width: calc(100% - var(--vs-split) - 2rem);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 1rem 1.15rem;
+  border-radius: 8px;
+  /* Acciaio brunito, filo d'ottone sul bordo alto e la barra che si accende con la rincorsa. */
+  background:
+    linear-gradient(90deg, #0000, #ffd79a, #0000) 50% 0.32rem / calc(8% + var(--carica, 0) * 86%) 3px no-repeat,
+    repeating-linear-gradient(92deg, #ffffff08 0 1px, #0000 1px 4px),
+    linear-gradient(#3b4552, #232a34 45%, #161b22);
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 2px 0 1px #ffffff1f,
+    0 0 0 2px #8a703f,
+    0 0 0 3px #17120a,
+    0 1.1rem 2rem #000000cc;
+  transition: transform 520ms var(--vs-out) 260ms, opacity 200ms 200ms;
+}
+.world[data-open='false'] .vs-deck {
+  transform: translateY(9rem);
+  opacity: 0;
+  transition: transform 220ms, opacity 180ms;
+}
+.vs-deck .w-controls {
+  display: flex;
+  gap: 0.6rem;
+}
+.world[data-world='versus'] .vs-deck .w-key {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  width: clamp(5.6rem, 7.2vw, 7.4rem);
+  height: 5.6rem;
+  padding: 0.7rem 0.8rem 0.6rem 0.75rem;
+  text-align: start;
+  font: 800 1rem/1.08 Archivo, sans-serif;
+  font-stretch: 84%;
+}
+/* I simboli vengono dal gioco: spade incrociate, ghiera, scambio, pezzi. */
+.vs-deck .w-key::before {
+  content: '';
+  position: absolute;
+  left: 0.7rem;
+  top: 0.7rem;
+  width: 1.55rem;
+  height: 1.55rem;
+  background: currentColor;
+  mask: var(--glyph) 50% / contain no-repeat;
+}
+.vs-deck .w-key:nth-child(1) {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5 14 14M12 16.2l4.2-4.2M14 14l5.6 5.6M20.5 3.5 10 14M7.8 12l4.2 4.2M10 14l-5.6 5.6'/%3E%3C/svg%3E");
+}
+.vs-deck .w-key:nth-child(2) {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.4' stroke-dasharray='2 1.28'/%3E%3Ccircle cx='12' cy='12' r='6.4'/%3E%3Cpath d='M12 5.6v5'/%3E%3C/svg%3E");
+}
+.vs-deck .w-key:nth-child(3) {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11a8 8 0 0 1 14-4.6L20 9M20 3.6V9h-5.4M20 13a8 8 0 0 1-14 4.6L4 15M4 20.4V15h5.4'/%3E%3C/svg%3E");
+}
+/* Smonta è sempre l'ultimo, e senza 3D è anche il solo. */
+.vs-deck .w-key:last-child {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2.6 20.5 7 12 11.4 3.5 7 12 2.6ZM3.5 12 12 16.4 20.5 12M3.5 17 12 21.4 20.5 17'/%3E%3C/svg%3E");
+}
+/* Il tasto che conta è quello rosso, come la categoria scelta nel gioco. */
+.world[data-world='versus'] .vs-deck .w-key:is(:first-child:not(:only-child), [aria-pressed='true']) {
+  color: #fff;
+  background: linear-gradient(#d8301f, #bf2412);
+  box-shadow:
+    inset 0 0 0 4px #cf2a19,
+    inset 0 0 0 5px #f0c983,
+    inset 0 1px 0 1px #ff8d7f,
+    0 5px 0 #8f1a0a,
+    0 7px 0 #4d0d04,
+    0 11px 12px #000000b3;
+}
+.world[data-world='versus'] .vs-deck .w-key:is(:first-child:not(:only-child):active, [aria-pressed='true']) {
+  box-shadow:
+    inset 0 0 0 4px #cf2a19,
+    inset 0 0 0 5px #f0c983,
+    0 1px 0 #8f1a0a,
+    0 2px 0 #4d0d04,
+    0 3px 6px #000000b3;
+}
+
+.vs-gauge {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  width: 7.2rem;
+}
+.vs-gauge svg {
+  display: block;
+  width: 100%;
+  padding: 3px;
+  border-radius: 8px 8px 2px 2px;
+  background:
+    radial-gradient(120% 100% at 50% 110%, #fff6d8, #f1dda6 60%, #d8bd80) content-box,
+    var(--vs-bronze);
+  box-shadow: 0 2px 5px #000000b3, inset 0 0 0 1px #4d3b1b;
+  stroke: #1d160a;
+  stroke-width: 1.6;
+  fill: none;
+}
+.vs-gauge text {
+  font: 700 17px var(--vs-mono);
+  text-anchor: middle;
+  fill: #1d160a;
+  stroke: none;
+}
+.vs-gauge .vs-needle {
+  --points: var(--rossa, 0);
+  stroke: var(--vs-red-deep);
+  stroke-width: 2.6;
+  transform-origin: 60px 78px;
+  transform: rotate(calc((var(--points) * 7 - 3.5) * 15deg));
+  transition: transform 620ms var(--vs-spring);
+}
+.vs-gauge circle {
+  fill: #2a2f37;
+  stroke: #d4b77c;
+}
+/* Il punteggio per esteso, sul nastro goffrato delle etichette. */
+.vs-gauge span {
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(#d23a2a, #b3230f 30%);
+  border-radius: 2px;
+  font: 700 1rem/1.5rem var(--vs-mono);
+  text-shadow: 0 1px 0 #00000080;
+}
+.vs-gauge[data-side='blu'] .vs-needle {
+  --points: var(--blu, 0);
+  stroke: var(--vs-blue-deep);
+}
+.vs-gauge[data-side='blu'] span {
+  background: linear-gradient(#3a6cf2, #1746cc 30%);
+}
+
+/* ------------------------------------------------------------ frontalino e maniglia */
+
+.vs-front {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem 1.4rem 1.05rem;
+  background: repeating-linear-gradient(91deg, #ffffff0a 0 1px, #0000 1px 3px), linear-gradient(#45414a, #2c2a30 12%, #1b1a1e);
+  box-shadow: 0 -0.8rem 1.4rem #000000a6, inset 0 1px 0 #ffffff38;
+}
+/* La maniglia d'ottone riporta alla base. */
+.world[data-world='versus'] .vs-pull {
+  flex: 0 1 18rem;
+  min-height: 2.9rem;
+  border: 0;
+  cursor: pointer;
+  color: #1d1303;
+  font: 750 1rem/1 Archivo, sans-serif;
+  background: linear-gradient(#f3d79a, #d6ab62 22%, #b98a45 58%, #7f5a26);
+  border-radius: 0.5rem 0.5rem 1.4rem 1.4rem;
+  box-shadow: inset 0 1px 0 #fff3cd, 0 0.5rem 0.7rem #000000a6;
+  transition: transform 140ms var(--vs-spring);
+}
+.vs-pull:active {
+  transform: translateY(3px);
+}
+
+/* Gli altri progetti sono i cassetti vicini. */
+.world[data-world='versus'] .w-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+.world[data-world='versus'] .w-pager button {
+  cursor: pointer;
+  color: #1c1c1e;
+  text-align: start;
+  padding: 0.7rem 0.9rem 0.8rem;
+  background: linear-gradient(#efe9dc, #dcd4c4);
+  border: 4px solid;
+  border-color: #d5ad6c #a37c46 #7d5c2e;
+  border-radius: 2px;
+  font: 700 1rem/1.25 Archivo, sans-serif;
+}
+.world[data-world='versus'] .w-pager small {
+  display: block;
+  font: 700 0.9rem/1.5 var(--vs-mono);
+  color: var(--vs-ink-2);
+}
+@media (hover: hover) {
+  .world[data-world='versus'] .w-pager button:hover {
+    background: #fbf6ea;
+  }
+}
+
+.world[data-world='versus'] .ask {
+  margin: 0;
+  padding: 1.7rem clamp(1.3rem, 2.2vw, 2.2rem) 2rem;
+  color: var(--vs-paper);
+  background: linear-gradient(#24262c, #14151a);
+  border: 0;
+  box-shadow: inset 0 0 0 2px #7b6538, inset 0 0 0 3px #0a0a0c;
+}
+.world[data-world='versus'] .ask::before,
+.world[data-world='versus'] .ask::after {
+  content: none;
+}
+.world[data-world='versus'] .ask h3 {
+  color: inherit;
+  font: 800 1.35rem/1.1 var(--vs-display);
+}
+.world[data-world='versus'] .ask-note {
+  margin-top: 0.6rem;
+}
+.world[data-world='versus'] .ask :is(input, .ask-ideas button) {
+  border: 1px solid #8a703f;
+  border-radius: 6px;
+}
+.world[data-world='versus'] .ask .btn {
+  padding: 0.7rem 1.1rem;
+  clip-path: none;
+  font: 700 1rem/1.2 Archivo, sans-serif;
+}
+.world[data-world='versus'] .ask .btn::before,
+.world[data-world='versus'] .ask .btn::after {
+  content: none;
+}
+
+.app[data-artifact='versus'][data-drawer='open'] .hud-top .btn {
+  --face: #15171bd9;
+  --label: #f2ede4;
+  border: 1px solid #8a703f;
+  border-radius: 6px;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1400px) and (min-aspect-ratio: 1/1) {
+  .vs-gauge {
+    width: 6.6rem;
+  }
+  .vs-deck {
+    gap: 0.75rem;
+    padding-inline: 0.8rem;
+  }
+}
+@media (max-width: 1270px) and (min-aspect-ratio: 1/1) {
+  .vs-window {
+    inset-block: 6.5rem 11.8rem;
+  }
+  .vs-tabs button {
+    font-stretch: 75%;
+  }
+  .vs-files {
+    padding-inline: 0.8rem;
+  }
+}
+/* Senza posto per i quadranti il punteggio diventa una striscia sopra ai tasti. */
+@media (max-width: 1270px), (max-aspect-ratio: 1/1) {
+  .vs-deck {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 3px;
+  }
+  .vs-deck .w-controls {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .vs-gauge {
+    width: auto;
+  }
+  .vs-gauge svg {
+    display: none;
+  }
+  .vs-gauge span {
+    padding-inline: 0.5rem;
+  }
+  .world[data-world='versus'] .vs-deck .w-key {
+    font-size: 0.9rem;
+    padding-inline: 0.55rem 0.4rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .vs-window {
+    inset: 5rem 0 calc(43% + 9rem) 0;
+  }
+  .vs-drawer {
+    inset: 57% 0 0;
+    box-shadow: 0 -1rem 2.5rem #000000b3;
+  }
+  .world[data-open='false'] .vs-drawer {
+    transform: translateY(110%);
+  }
+  .vs-files {
+    padding: 0.9rem 0.8rem 1.5rem 0.9rem;
+  }
+  .vs-tabs {
+    top: -0.9rem;
+    grid-template-columns: repeat(7, auto);
+    margin-inline: 0;
+  }
+  .vs-tabs button {
+    font-stretch: 78%;
+  }
+  .vs-deck {
+    left: 0;
+    right: 0;
+    bottom: calc(43% + 0.7rem);
+    max-width: calc(100% - 1.2rem);
+    padding: 0.7rem 0.7rem 0.9rem;
+  }
+  .world[data-world='versus'] .vs-deck .w-key {
+    width: 5.4rem;
+    height: 4.7rem;
+    padding: 0.5rem 0.4rem 0.45rem 0.6rem;
+  }
+  .vs-deck .w-key::before {
+    top: 0.6rem;
+    left: 0.6rem;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .vs-front {
+    padding: 0.55rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+  }
+  .vs-record div {
+    grid-template-columns: 4.5rem 1fr;
+  }
+  .vs-parts div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-drawer,
+  .vs-deck,
+  .vs-tabs button,
+  .vs-gauge .vs-needle {
+    transition: none;
+  }
+}

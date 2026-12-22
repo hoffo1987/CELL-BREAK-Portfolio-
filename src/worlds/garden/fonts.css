@@ -1,0 +1,26 @@
+/* GARDEN ABOVE THE CLOUDS: il titolo è nel carattere che la pagina originale chiede ma non carica mai. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/worlds/cormorant-garamond-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/worlds/cormorant-garamond-400i.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  src: url('/fonts/worlds/zen-kaku-gothic-new-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Kaku Gothic New';
+  src: url('/fonts/worlds/zen-kaku-gothic-new-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

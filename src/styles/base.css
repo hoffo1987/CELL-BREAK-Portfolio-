@@ -173,6 +173,8 @@ button {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    /* Zero e non 1ms: con 1ms ogni proprietà di ogni elemento farebbe una transizione, anche i righelli che si misurano. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }

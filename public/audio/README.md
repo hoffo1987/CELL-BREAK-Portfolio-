@@ -11,34 +11,16 @@ Il motore audio usa solo file veri. Metti qui i sample con i nomi indicati sotto
 
 Conta il nome, non l'estensione: `ui_confirm.mp3` vale quanto `ui_confirm.ogg`. Sono accettati `.ogg`, `.opus`, `.mp3`, `.wav`, `.m4a` e `.flac`. Se due file hanno lo stesso nome, vince quello più in alto in questo elenco.
 
-## Obbligatori
+## Cosa c'è già
 
-- [ ] `sfx/ui_hover_01.ogg`, `sfx/ui_hover_02.ogg`, `sfx/ui_hover_03.ogg`: micro-switch o tastiera tattile, sotto i 60 ms
-- [ ] `sfx/ui_confirm.ogg`: click console deciso
-- [ ] `sfx/ui_back.ogg`: ritorno, più grave del confirm
-- [ ] `sfx/impact_cut.ogg`: taglio anime con sub-hit secco, per il cambio progetto
-- [ ] `sfx/explode_open.ogg`: servomotore o pneumatico in apertura
-- [ ] `sfx/explode_close.ogg`: lo stesso, in chiusura
-- [ ] `sfx/mode_chaos.ogg`: leva pesante o tape glitch, per MAIN // B-SIDES
-- [ ] `sfx/mic_switch.ogg`: interruttore ON AIR (VOXSHOW)
-- [ ] `sfx/crt_switch.ogg`: tasto canale (NIGHTSHIFT)
-- [ ] `sfx/crt_hit.ogg`: colpo su lamiera (NIGHTSHIFT)
-- [ ] `sfx/deck_eject.ogg`: espulsione a molla (ROSTER DECK)
-- [ ] `sfx/pcb_relay.ogg`: scatto di relè (SILICON LAB)
-- [ ] `sfx/tape_clunk.ogg`: tasto del mangianastri (B-SIDES)
-- [ ] `bgm/main_theme.ogg`: loop strumentale stylish/arcade, tagliato a battuta
-- [ ] `bgm/bsides_theme.ogg`: loop B-Sides / Chaos, tagliato a battuta
+Gli effetti ci sono tutti: sono registrazioni vere in pubblico dominio, elencate con autore e fonte in [CREDITI.md](CREDITI.md). Per cambiarne una basta sostituire il file tenendo lo stesso nome.
 
-## Opzionali
+Ogni progetto ha il suo suono, scelto da `audio.interactSfxId` in `src/data/projects.json`: `mic_switch`, `dial_click`, `crystal_break`, `wire_spark`, `bone_crack`, `lantern_door`, `plate_slide`, `medal_ring`, `bronze_bell`, `wind_gust`, `wood_block`, `glass_clink`, `press_stamp`. L'elenco completo degli slot è in `src/data/audioManifest.ts`.
 
-Se mancano, il motore usa lo slot indicato tra parentesi oppure tace.
+## Cosa manca
 
-- [ ] `sfx/ui_click_01.ogg`, `sfx/ui_click_02.ogg` (`ui_confirm`)
-- [ ] `sfx/part_tap_01.ogg`, `sfx/part_tap_02.ogg`, `sfx/part_tap_03.ogg` (`ui_confirm`)
-- [ ] `sfx/mic_fader.ogg`: scatto del fader (muto)
-- [ ] `sfx/deck_insert.ogg`: inserimento della cartuccia (`deck_eject`)
-- [ ] `sfx/crt_hum_loop.ogg`: ronzio del CRT in loop (muto)
-- [ ] `bgm/roster_preview.ogg`: traccia avviata dal tasto PLAY di ROSTER DECK (resta la musica principale)
+- [ ] `bgm/main_theme.ogg`: loop strumentale per il lato principale, tagliato a battuta
+- [ ] `bgm/bsides_theme.ogg`: loop per il lato B, tagliato a battuta
 
 ## Consigli
 

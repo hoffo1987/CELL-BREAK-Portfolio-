@@ -5,7 +5,6 @@ export type DeckSnapshot = Pick<
   AppState,
   | 'projectId'
   | 'mode'
-  | 'filter'
   | 'muted'
   | 'levels'
   | 'flat'
@@ -26,7 +25,7 @@ export type DeckSnapshot = Pick<
 >;
 
 export function snapshotOf(state: AppState): DeckSnapshot {
-  const { overlayOpen: _overlay, notice: _notice, ...snapshot } = state;
+  const { overlayOpen: _overlay, notice: _notice, scene: _scene, isMissing: _missing, ...snapshot } = state;
   return snapshot;
 }
 

@@ -1,0 +1,615 @@
+/*
+ * GARDEN ABOVE THE CLOUDS: colori dell'ora presi dai cieli del giardino, vetro e pillole della pagina originale.
+ * `--smontato`, `--pxN` e `--pyN` arrivano dalla scena: quanto è aperto l'oggetto e dove sta ogni pezzo.
+ */
+
+.gd {
+  --gd-side: 43vw;
+  /* Di quanto si scansa l'isola smontata per far posto ai cartellini. */
+  --gd-lean: 8rem;
+  --gd-page: #f3f8fe;
+  --gd-ink: #1b2a41;
+  --gd-soft: #4b5d78;
+  --gd-line: #c3d3e8;
+  --gd-leaf: #a63a61;
+  --gd-title: 'Cormorant Garamond', 'Palatino Linotype', Palatino, Georgia, serif;
+  --gd-text: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --gd-edge-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='840'%3E%3Cpath d='M0 0H90V30H60V210H30V360H60V390H30V450H60V480H90V570H30V810H60V840H0z'/%3E%3C/svg%3E");
+  --gd-edge-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='840'%3E%3Cpath d='M0 0H90V30H60V60H90V90H120V120H30V240H60V270H120V300H60V360H120V480H60V510H30V540H60V600H30V630H60V660H30V720H120V750H150V780H120V840H0z'/%3E%3C/svg%3E");
+  position: absolute;
+  inset: 0;
+  color: var(--gd-ink);
+  font: 500 max(1.0625rem, 16px) / 1.62 var(--gd-text);
+}
+.gd[data-hour='alba'] {
+  --gd-page: #fdebe3;
+  --gd-ink: #37232c;
+  --gd-soft: #74525a;
+  --gd-line: #eac6b9;
+}
+.gd[data-hour='tramonto'] {
+  --gd-page: #ffdac4;
+  --gd-ink: #3a1c22;
+  --gd-soft: #70424a;
+  --gd-line: #ecb096;
+}
+.gd[data-season='estate'] {
+  --gd-leaf: #2c6632;
+}
+.gd[data-season='autunno'] {
+  --gd-leaf: #9c3413;
+}
+.gd[data-season='inverno'] {
+  --gd-leaf: #2f5f93;
+}
+.gd[data-hour='notte'] {
+  --gd-page: #17213f;
+  --gd-ink: #e9eefc;
+  --gd-soft: #b6c1df;
+  --gd-line: #35446f;
+  --gd-leaf: #ffb3ca;
+}
+.gd[data-hour='notte'][data-season='estate'] {
+  --gd-leaf: #a9e096;
+}
+.gd[data-hour='notte'][data-season='autunno'] {
+  --gd-leaf: #ffb873;
+}
+.gd[data-hour='notte'][data-season='inverno'] {
+  --gd-leaf: #afd1f8;
+}
+
+/* ------------------------------------------------------------ dove stanno le cose */
+
+/* Sopra resta posto per la guglia quando i piani si alzano. */
+.gd-window {
+  position: absolute;
+  inset: 5.6rem 0 6rem var(--gd-side);
+}
+/* Quel pixel in più cambia la larghezza: la camera si riposiziona solo se il riquadro cambia misura. */
+.gd[data-exploded='true'] .gd-window {
+  margin-inline: calc(-1 * var(--gd-lean)) calc(var(--gd-lean) + 1px);
+}
+.gd-page {
+  position: absolute;
+  inset: 4.7rem auto 0 0;
+  width: var(--gd-side);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 1.5rem 3.8rem 3rem var(--edge);
+  outline: none;
+  transition: color 1.2s, opacity 260ms 240ms, translate 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms;
+}
+.gd-page > * {
+  max-width: 36rem;
+}
+
+/* La nuvola su cui è scritta la pagina: due strati di cubi, quello dietro lascia vedere il giardino. */
+.gd-cloud,
+.gd-cloud::before,
+.gd-cloud::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.gd-cloud {
+  width: calc(var(--gd-side) + 1rem);
+  transition: translate 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms;
+}
+.gd-cloud::before,
+.gd-cloud::after {
+  content: '';
+  width: 100%;
+  background: var(--gd-page);
+  mask:
+    linear-gradient(#000 0 0) 0 0 / calc(100% - 89px) 100% no-repeat,
+    var(--gd-edge-front) 100% 0 / 90px 840px repeat-y;
+  transition: background-color 1.4s;
+}
+.gd-cloud::before {
+  width: calc(100% + 4.5rem);
+  opacity: 0.5;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / calc(100% - 149px) 100% no-repeat,
+    var(--gd-edge-back) 100% 0 / 150px 840px repeat-y;
+}
+.world[data-open='false'] .gd-cloud {
+  /* Quanto lo strato dietro, che è più largo. */
+  translate: calc(-100% - 5rem) 0;
+  transition: translate 240ms ease-in;
+}
+.world[data-open='false'] .gd-page {
+  opacity: 0;
+  translate: -2rem 0;
+  transition: opacity 120ms, translate 200ms;
+}
+
+/* ------------------------------------------------------------ vetro */
+
+.gd-glass {
+  background: #10121eb0;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid #ffffff24;
+  color: #fff;
+}
+.gd button {
+  min-height: max(2.75rem, 44px);
+  cursor: pointer;
+}
+.gd :is(button, a, input):focus-visible {
+  outline: 3px solid var(--gd-leaf);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.gd-exit {
+  position: absolute;
+  top: 1.35rem;
+  left: var(--edge);
+  z-index: 1;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: opacity 200ms;
+}
+.gd-exit:hover {
+  background: #10121ed9;
+}
+.gd-dock {
+  position: absolute;
+  right: 0;
+  bottom: 1.4rem;
+  left: calc(var(--gd-side) + 5rem);
+  width: fit-content;
+  margin-inline: auto;
+  translate: -1.6rem 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 0.5rem;
+  padding: 0.35rem;
+  border-radius: 22px;
+  transition: opacity 260ms 260ms, translate 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms;
+}
+.world[data-open='false'] :is(.gd-dock, .gd-exit, .gd-tags) {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.gd-choice {
+  display: flex;
+}
+.gd-choice button {
+  flex: 1 1 auto;
+}
+.gd-choice button::first-letter {
+  text-transform: uppercase;
+}
+.gd-dock button {
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: max(1rem, 16px);
+  white-space: nowrap;
+  transition: background-color 160ms, color 160ms;
+}
+.gd-dock button:hover {
+  background: #ffffff26;
+}
+.gd-dock button[aria-pressed='true'] {
+  background: #fff;
+  color: #161821;
+}
+.gd-dock button:focus-visible {
+  outline-color: #fff;
+}
+.gd-hands {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  gap: 0.2rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid #ffffff24;
+}
+
+/* I due bottoni del sito diventano di vetro come il resto. */
+.app[data-drawer='open']:has(.gd) .hud-top .btn {
+  --face: #10121eb0;
+  --label: #fff;
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  corner-shape: round;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* ------------------------------------------------------------ la pagina */
+
+.gd-head h2 {
+  max-width: 8.4em;
+  font: 500 clamp(3.4rem, 5.6vw, 5.6rem) / 0.88 var(--gd-title);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.gd-head p {
+  margin-top: 1.1rem;
+  color: var(--gd-leaf);
+  font-weight: 700;
+  transition: color 1.2s;
+}
+.gd-lede {
+  margin-top: 1.5rem;
+  font-size: 1.1875rem;
+}
+.gd-status {
+  margin-top: 0.9rem;
+  color: var(--gd-soft);
+}
+.gd-page h3 {
+  font: 500 2.1rem/1 var(--gd-title);
+  letter-spacing: -0.01em;
+}
+.gd-page :is(section, figure, .gd-facts) {
+  margin-top: 3.2rem;
+}
+
+/* I sedici giardini: un cielo e un cubo di foglie per ogni coppia. */
+.gd-skies table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+.gd-skies caption,
+.gd-chart figcaption {
+  text-align: start;
+  margin-bottom: 0.7rem;
+  color: var(--gd-soft);
+}
+.gd-skies :is(thead td, tbody th) {
+  width: 6.2rem;
+}
+.gd-skies th {
+  font-weight: 500;
+  text-align: start;
+}
+.gd-skies th::first-letter,
+.gd-chart button > span::first-letter {
+  text-transform: uppercase;
+}
+.gd-skies button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4.2rem;
+  overflow: hidden;
+  background: linear-gradient(var(--top) 4%, var(--low) 78%);
+}
+/* Un cubo visto di tre quarti: tre facce della stessa tinta, più scura di lato. */
+.gd-skies button span {
+  position: absolute;
+  left: 50%;
+  bottom: 0.65rem;
+  width: 1.9rem;
+  height: 2.12rem;
+  translate: -50% 0;
+  background: conic-gradient(from 60deg at 50% 50%, color-mix(in srgb, var(--leaf), #14182c 42%) 0 33.33%, color-mix(in srgb, var(--leaf), #14182c 20%) 0 66.66%, var(--leaf) 0);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: translate 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gd-skies button:hover span,
+.gd-skies button[aria-pressed='true'] span {
+  translate: -50% -0.55rem;
+}
+.gd-skies button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--gd-page), 0 0 0 6px var(--gd-ink);
+  z-index: 1;
+}
+
+.gd-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem 2rem;
+}
+.gd-facts div {
+  border-top: 1px solid var(--gd-line);
+  padding-top: 0.7rem;
+}
+.gd-facts dt {
+  color: var(--gd-soft);
+}
+.gd-facts dd {
+  font: 500 1.75rem/1.1 var(--gd-title);
+  font-variant-numeric: lining-nums;
+}
+
+.gd-features dl {
+  margin-top: 1.1rem;
+}
+.gd-features dl > div {
+  display: grid;
+  grid-template-columns: 9.6rem 1fr;
+  gap: 0.3rem 1.4rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--gd-line);
+}
+.gd-page dt {
+  font-weight: 700;
+}
+.gd-facts dt {
+  font-weight: 500;
+}
+.gd-features dt {
+  line-height: 1.35;
+  padding-top: 0.15rem;
+}
+
+.gd-chart button {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 3rem;
+  text-align: start;
+}
+.gd-chart svg {
+  width: 100%;
+  height: 2.1rem;
+  transition: height 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gd-chart button:hover svg,
+.gd-chart button[aria-pressed='true'] svg {
+  height: 3rem;
+}
+.gd-chart button[aria-pressed='true'] > span {
+  font-weight: 700;
+}
+
+.gd-stories p {
+  margin-top: 1.1rem;
+}
+.gd-page .gd-aside {
+  margin-top: 1.8rem;
+  color: var(--gd-leaf);
+  font: italic 400 1.75rem/1.2 var(--gd-title);
+  transition: color 1.2s;
+}
+.gd-end dl {
+  margin: 1.1rem 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.gd-end h3 + ul {
+  margin-top: 1.1rem;
+}
+.gd-end p + h3 {
+  margin-top: 2.4rem;
+}
+.gd-end li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.gd-end li + li {
+  margin-top: 0.6rem;
+}
+.gd-end li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.62rem;
+  height: 0.62rem;
+  background: var(--gd-leaf);
+}
+
+.gd .ask {
+  margin-top: 3.2rem;
+  padding: 0;
+  background: none;
+  color: inherit;
+  color-scheme: inherit;
+}
+.gd .ask h3 {
+  margin-bottom: 0.6rem;
+}
+.gd .ask :is(.btn, .ask-ideas button) {
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--gd-ink);
+  border-radius: 22px;
+  corner-shape: round;
+  background: none;
+  color: var(--gd-ink);
+  font: 700 max(1rem, 16px) / 1.3 var(--gd-text);
+}
+.gd .ask input::placeholder {
+  color: var(--gd-soft);
+  opacity: 1;
+}
+.gd .ask input {
+  border: 1px solid var(--gd-soft);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  padding-inline: 1.2rem;
+}
+.gd .w-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+  margin-top: 3.4rem;
+  border-top: 1px solid var(--gd-line);
+}
+.gd .w-pager button {
+  padding: 1rem 0;
+  text-align: start;
+  font: 500 1.35rem/1.1 var(--gd-title);
+}
+.gd .w-pager button:last-child {
+  text-align: end;
+}
+.gd .w-pager button:hover {
+  color: var(--gd-leaf);
+}
+.gd .w-pager small {
+  display: block;
+  color: var(--gd-soft);
+  font: 500 max(1rem, 16px) / 1.6 var(--gd-text);
+}
+
+/* ------------------------------------------------------------ pagoda smontata */
+
+.gd-tags {
+  /* I cartellini stanno in colonna, accanto al pezzo che sporge di più: di solito l'isola, così carpe e padiglione restano scoperti. */
+  --column: max(var(--px0, 0), var(--px1, 0), var(--px2, 0), var(--px3, 0), var(--px4, 0), var(--px5, 0));
+  --thread: 1.6rem;
+  /* Si allargano a ventaglio quanto basta per non toccarsi; il filo resta all'altezza del piano. */
+  --fan: 0.45rem;
+  position: absolute;
+  inset: 0;
+  opacity: var(--smontato, 0);
+  pointer-events: none;
+  font-size: max(0.875rem, 14px);
+  line-height: 1.16;
+}
+.gd-tags li {
+  position: absolute;
+  left: calc(var(--column) * 100vw + var(--thread));
+  top: calc(var(--y, 0) * 100vh + var(--row) * var(--fan));
+  translate: 0 -50%;
+  width: min(17rem, calc(100vw - var(--column) * 100vw - 2.4rem));
+  padding: 0.08rem 0.7rem 0.12rem;
+  background: color-mix(in srgb, var(--gd-page) 92%, transparent);
+  transition: background-color 1.4s;
+}
+.gd-tags li::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: calc(50% - var(--row) * var(--fan));
+  width: calc((var(--column) - var(--x, 0)) * 100vw + var(--thread));
+  border-top: 2px solid var(--gd-page);
+}
+.gd-tags strong {
+  display: block;
+}
+.gd-floors {
+  display: none;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+  padding: 1.1rem 0;
+  border-block: 1px solid var(--gd-line);
+}
+
+@media (max-width: 1180px), (max-aspect-ratio: 1/1) {
+  .gd {
+    --gd-lean: 0rem;
+    font-size: 16px;
+  }
+  .gd-dock {
+    grid-template-columns: auto;
+    left: calc(var(--gd-side) + 3rem);
+    translate: -1rem 0;
+  }
+  .gd-dock button {
+    padding: 0 0.8rem;
+  }
+  .gd-hands {
+    grid-area: auto;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.2rem 0 0;
+    border: 0;
+    border-top: 1px solid #ffffff24;
+  }
+  .gd-window {
+    bottom: 9.4rem;
+  }
+  .gd-skies :is(thead td, tbody th) {
+    width: 5.2rem;
+  }
+  .gd-skies thead {
+    font-size: 14px;
+  }
+  .gd-features dl > div {
+    grid-template-columns: 1fr;
+  }
+  .gd-tags {
+    --thread: 0.9rem;
+    --fan: 0rem;
+  }
+  .gd-tags li {
+    width: auto;
+    padding: 0.1rem 0.55rem 0.15rem;
+  }
+  .gd-tags span {
+    display: none;
+  }
+  .gd-floors {
+    display: grid;
+  }
+}
+
+/* In verticale la nuvola sale dal basso e il giardino sta sopra. */
+@media (max-aspect-ratio: 1/1) {
+  .gd {
+    --gd-view: 45vh;
+    --gd-lean: 2rem;
+    --gd-edge-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='840' height='90'%3E%3Cpath d='M0 90L0 0L30 0L30 30L210 30L210 60L360 60L360 30L390 30L390 60L450 60L450 30L480 30L480 0L570 0L570 60L810 60L810 30L840 30L840 90z'/%3E%3C/svg%3E");
+    --gd-edge-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='840' height='150'%3E%3Cpath d='M0 150L0 60L30 60L30 90L60 90L60 60L90 60L90 30L120 30L120 120L240 120L240 90L270 90L270 30L300 30L300 90L360 90L360 30L480 30L480 90L510 90L510 120L540 120L540 90L600 90L600 120L630 120L630 90L660 90L660 120L720 120L720 30L750 30L750 0L780 0L780 30L840 30L840 150z'/%3E%3C/svg%3E");
+  }
+  .gd-window {
+    inset: 3.4rem 0 auto;
+    height: calc(var(--gd-view) - 4.6rem);
+  }
+  .gd-cloud {
+    inset: calc(var(--gd-view) - 2.2rem) 0 0;
+    width: auto;
+  }
+  .gd-cloud::before,
+  .gd-cloud::after {
+    inset: 0;
+    width: auto;
+    mask:
+      linear-gradient(#000 0 0) 0 100% / 100% calc(100% - 89px) no-repeat,
+      var(--gd-edge-front) 0 0 / 840px 90px repeat-x;
+  }
+  .gd-cloud::before {
+    top: -2.6rem;
+    mask:
+      linear-gradient(#000 0 0) 0 100% / 100% calc(100% - 149px) no-repeat,
+      var(--gd-edge-back) 0 0 / 840px 150px repeat-x;
+  }
+  .world[data-open='false'] .gd-cloud {
+    translate: 0 112%;
+  }
+  .gd-page {
+    inset: calc(var(--gd-view) + 6.6rem) 0 0;
+    width: auto;
+    padding: 1.4rem var(--edge) 3rem;
+  }
+  .gd-page > * {
+    margin-inline: auto;
+  }
+  .gd-dock {
+    inset: calc(var(--gd-view) + 0.4rem) 0 auto;
+    translate: none;
+    border-radius: 22px;
+  }
+  .gd-dock button {
+    padding: 0 0.72rem;
+  }
+  .gd-hands {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 0;
+    padding: 0;
+  }
+  .gd-hands button {
+    background: #10121eb0;
+  }
+  .gd-exit {
+    top: 0.8rem;
+  }
+}

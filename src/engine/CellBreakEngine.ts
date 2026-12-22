@@ -1,15 +1,18 @@
 import { DisplayP3ColorSpace, DisplayP3ColorSpaceImpl } from 'three/addons/math/ColorSpaces.js';
 import * as THREE from 'three/webgpu';
-import { detectCapabilities, yieldToMain } from '../capabilities/detectCapabilities';
+import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { isSfxId, type SfxId } from '../data/audioManifest';
-import type { AiModelId, ProjectEntry, RenderQuality, ThemeOverride } from '../types/project';
-import { createArtifact } from './artifacts';
+import type { ArtifactType, ProjectEntry, RenderQuality, ThemeOverride } from '../types/project';
+import { loadArtifact } from './artifacts';
 import { ArtifactKit } from './artifacts/kit';
-import type { ArtifactControl, ArtifactEvent, ArtifactFrame, ArtifactPart, ArtifactRig, AudioBands } from './artifacts/types';
+import type { ArtifactControl, ArtifactEvent, ArtifactFactory, ArtifactFrame, ArtifactPart, ArtifactRig, AudioBands } from './artifacts/types';
 import { type CelComposer, CelMaterials, createCelComposer } from './celPipeline';
 import { LiveTextures, type LiveTheme } from './liveTextures';
 import { createParticles, type ParticleSystem } from './particles';
 import { clamp, GameFeel, staggeredExplode } from './physics';
+import { loadWorld } from '../worlds/scenes';
+import type { WorldView } from './worlds/types';
+import { WorldStage } from './worlds/WorldStage';
 
 export type Backend = 'webgpu' | 'webgl2';
 
@@ -50,13 +53,19 @@ export interface HoverInfo {
 export type PointerTarget = 'control' | 'artifact' | 'empty';
 
 export interface EngineHooks {
+  /** Si è entrati nel mondo di un progetto (true) o se ne sta uscendo (false). */
+  onWorld(isLive: boolean): void;
+  /** Lo spazio che il pannello del mondo lascia all'oggetto. */
+  freeArea(): FreeArea;
+  /** Un mondo comunica un suo stato (0-1) alla parte scritta, come proprietà CSS. */
+  onWorldSignal(name: string, value: number): void;
   onArtifactEvent(event: ArtifactEvent): void;
   onHover(info: HoverInfo | null): void;
   /** Coordinate schermo dei pezzi, a ogni frame, solo mentre l'artefatto è aperto. */
   onCallouts(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
   onHitstop?(ms: number): void;
-  /** L'artefatto in scena è cambiato: ecco i suoi comandi. */
-  onControls?(controls: readonly ArtifactControl[]): void;
+  /** I comandi dell'oggetto in scena. `isNew` è falso quando è cambiata solo un'etichetta. */
+  onControls?(controls: readonly ArtifactControl[], isNew: boolean): void;
   /** Il driver ha tolto la GPU alla pagina: questo motore non disegnerà più. */
   onLost?(reason: unknown): void;
 }
@@ -66,8 +75,10 @@ const REST_DISTANCE = 7.1;
 /** Metà larghezza e metà altezza che devono sempre stare nell'inquadratura. */
 const FRAME_HALF_W = 1.95;
 const FRAME_HALF_H = 1.95;
-/** Frazione di altezza che la testata del sito occupa sul telefono. */
-const HUD_TOP = 0.09;
+/** Posa dell'oggetto nel cel shading di base. */
+const HUB_VIEW: Required<WorldView> = { elevation: 0, distance: 1, yaw: -0.3, pitch: 0.1, isGrounded: false };
+/** Entrando in un mondo la camera parte un po' più lontana e si avvicina. */
+const ARRIVAL = 1.16;
 /** Aperto, l'oggetto si allarga: la camera arretra per tenerlo tutto nello schermo. In verticale sopra e sotto servono anche le schede. */
 const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.6 };
 /** Metà ingombro dell'oggetto aperto, in unità mondo. */
@@ -78,7 +89,51 @@ function calloutMargin(width: number, height: number): number {
   if (width < height) return height > 720 ? 259 : 210;
   return Math.max(185, width * 0.2 + 22);
 }
+/** In verticale, i pixel occupati in alto dalla testata e in basso da menu, presentazione e bottoni. Seguono `.rail` e `.brief`. */
+const PHONE_HUD = { top: 70, bottom: 240 };
+/** Metà larghezza inquadrata, a un'unità di distanza, su un telefono normale. */
+const PHONE_REACH = 0.165;
+/** Larghezza vera dell'oggetto nella posa della base. Un pezzo più vicino alla camera ne occupa di più: `half` ne tiene conto. */
+function girthOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): RigSlot['girth'] {
+  root.updateWorldMatrix(true, true);
+  const toHub = new THREE.Matrix4().makeRotationY(HUB_VIEW.yaw).multiply(new THREE.Matrix4().copy(root.matrixWorld).invert());
+  const at = new THREE.Vector3();
+  const matrix = new THREE.Matrix4();
+  const points: [x: number, z: number][] = [];
+  for (const mesh of meshes) {
+    if (mesh.userData.only === 'world') continue;
+    const position = mesh.geometry.getAttribute('position');
+    matrix.multiplyMatrices(toHub, mesh.matrixWorld);
+    const step = Math.max(1, Math.ceil(position.count / 1500));
+    for (let i = 0; i < position.count; i += step) {
+      at.fromBufferAttribute(position, i).applyMatrix4(matrix);
+      points.push([at.x, at.z]);
+    }
+  }
+  const xs = points.map(([x]) => x);
+  const min = xs.reduce((a, b) => Math.min(a, b), 0);
+  const max = xs.reduce((a, b) => Math.max(a, b), 0);
+  const center = (min + max) / 2;
+  return { center, half: points.reduce((half, [x, z]) => Math.max(half, Math.abs(x - center) + z * PHONE_REACH), 0) };
+}
 const TICK = 1 / 12;
+/** Quanti fotogrammi possono aspettare la GPU: abbastanza per gli schermi veloci, pochi se ognuno dura più di `SLOW_MS`. */
+const MAX_IN_FLIGHT = { fast: 4, slow: 2 };
+const SLOW_MS = 50;
+
+/** La parte di schermo che il pannello lascia all'oggetto, in frazioni 0-1 dall'angolo in alto a sinistra. */
+export interface FreeArea {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+interface Framing {
+  x: number;
+  y: number;
+  distance: number;
+}
 
 interface RigSlot {
   rig: ArtifactRig;
@@ -89,6 +144,8 @@ interface RigSlot {
   hulls: THREE.Mesh[];
   /** Solidi e superfici di cui si proietta l'ingombro. */
   meshes: THREE.Mesh[];
+  /** Quanto è largo nella base e dove sta il suo centro: sui telefoni è la larghezza a decidere la distanza. */
+  girth: { center: number; half: number };
 }
 
 interface Hit {
@@ -103,6 +160,15 @@ export class CellBreakEngine {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
   private readonly pivot = new THREE.Group();
+  /** Ciò che esiste solo nella base: sparisce dentro i mondi. */
+  private readonly hubFx = new THREE.Group();
+  private worlds: WorldStage | null = null;
+  /** Il pannello è aperto: appena il mondo è pronto ci si entra. */
+  private wantsWorld = false;
+  /** Si va da un mondo a uno non ancora pronto: intanto al suo posto c'è l'immagine ferma. */
+  private isBridging = false;
+  /** Porta in scena subito l'oggetto in arrivo, senza aspettare il fermo immagine o il suo mondo. */
+  private swapNow: (() => void) | null = null;
   private readonly materials = new CelMaterials();
   private readonly live: LiveTextures;
   private composer: CelComposer | null = null;
@@ -111,8 +177,11 @@ export class CellBreakEngine {
   private gpuBusy = false;
 
   private readonly rigs = new Map<string, RigSlot>();
+  private readonly factories = new Map<ArtifactType, ArtifactFactory>();
   private active: RigSlot | null = null;
+  /** Il progetto richiesto. Finché il suo oggetto non arriva, in scena c'è ancora quello di `shownProject`. */
   private activeProject: ProjectEntry | null = null;
+  private shownProject: ProjectEntry | null = null;
   private themeOverride: ThemeOverride | null = null;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -122,20 +191,19 @@ export class CellBreakEngine {
   private isHovering = false;
   private wasMoving = false;
   private hoverKey = '';
-  private filter: AiModelId | null = null;
   /** Punto colpito, valido solo durante onPartClick: le scintille partono da lì. */
   private hitPoint: THREE.Vector3 | null = null;
   private captured: { control: ArtifactControl; lastY: number } | null = null;
 
   private raf = 0;
+  /** Fotogrammi consegnati alla GPU e non ancora finiti. */
+  private inFlight = 0;
   private lastTime = 0;
   private time = 0;
   private tick12 = 0;
   private paused = false;
   private disposed = false;
   private ready = false;
-  private drawerOpen = false;
-  private drawerCoverage = 0.5;
   private width = 1;
   private height = 1;
   private quality: RenderQuality = 'auto';
@@ -184,8 +252,11 @@ export class CellBreakEngine {
       ...(this.wantHdr ? { outputType: THREE.HalfFloatType } : {}),
     });
     this.renderer.toneMapping = THREE.NoToneMapping;
+    // Le usano solo i mondi: la base non ha luci di Three, quindi qui non costa nulla.
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setClearColor(0x000000, 0);
-    this.scene.add(this.pivot);
+    this.scene.add(this.pivot, this.hubFx);
     this.live = new LiveTextures(this.liveTheme(initial));
     this.stats = {
       fps: 0,
@@ -235,7 +306,17 @@ export class CellBreakEngine {
       }
     }
     this.particles = createParticles(this.renderer, isWebGPU);
-    this.scene.add(this.particles.object);
+    this.hubFx.add(this.particles.object);
+    this.worlds = new WorldStage({
+      renderer: this.renderer,
+      hub: this.scene,
+      camera: this.camera,
+      isWebGPU,
+      reducedMotion: this.reducedMotion,
+      bodies: this.pivot,
+      current: () => this.activeProject,
+      signal: (name, value) => this.hooks.onWorldSignal(name, value),
+    });
     try {
       this.gpuTimer = new THREE.GPUTimer(this.renderer);
     } catch {
@@ -285,7 +366,7 @@ export class CellBreakEngine {
     if (slot.hulls.length > 0) return;
     const solids: THREE.Mesh[] = [];
     slot.rig.root.traverse((object) => {
-      if (object instanceof THREE.Mesh && object.material === this.materials.solid) solids.push(object);
+      if (object instanceof THREE.Mesh && object.userData.isSolid) solids.push(object);
     });
     for (const mesh of solids) {
       const hull = new THREE.Mesh(mesh.geometry, this.materials.hull);
@@ -297,58 +378,192 @@ export class CellBreakEngine {
 
   // ------------------------------------------------------------------ progetti
 
-  /** Porta in scena un progetto. `direction` è il verso del cambio (-1 indietro, 1 avanti). */
-  setProject(project: ProjectEntry, direction = 1, instant = false): void {
+  /**
+   * Porta in scena un progetto. `direction` è il verso del cambio (-1 indietro, 1 avanti).
+   * Se il suo oggetto non è ancora arrivato, quello di prima resta in scena finché non arriva.
+   * Fallisce solo se il download fallisce mentre il progetto è ancora quello richiesto: il tentativo dopo riparte da capo.
+   */
+  async setProject(project: ProjectEntry, direction = 1, instant = false): Promise<void> {
     if (this.activeProject?.id === project.id) return;
-    const previous = this.active;
     this.activeProject = project;
+    this.swapNow = null;
+    if (this.wantsWorld && this.worlds?.world && !this.worlds.has(project)) {
+      // Il mondo di prima parlerebbe di un altro progetto, e i suoi comandi pure.
+      this.isBridging = true;
+      this.hooks.onWorld(false);
+      this.hooks.onControls?.([], false);
+    }
+    if (!this.factories.has(project.artifact)) {
+      try {
+        await this.load(project);
+      } catch (error) {
+        if (this.disposed || this.activeProject !== project) return;
+        this.activeProject = this.shownProject;
+        this.isBridging = false;
+        throw error;
+      }
+      if (this.disposed || this.activeProject !== project) return;
+    }
+    const previous = this.active;
+    let isDone = false;
     const swap = (): void => {
-      if (this.activeProject !== project) return;
+      if (this.activeProject !== project || isDone) return;
+      isDone = true;
+      this.swapNow = null;
+      const isInstant = instant || this.reducedMotion || this.isBridging || this.paused;
+      this.isBridging = false;
+      const slot = this.rigFor(project);
+      // Da un mondo all'altro senza ripassare dalla base: l'ultimo fotogramma si congela prima di toccare la scena.
+      const isTravelling = this.wantsWorld && this.worlds?.world != null && this.worlds.open(project, this.drawScene, isInstant);
+      if (!isTravelling && this.worlds?.world) this.leaveWorld(true);
       previous?.rig.onLeave?.();
       if (previous) previous.holder.visible = false;
       this.applyTheme();
-      const slot = this.rigFor(project);
       slot.holder.visible = true;
       this.active = slot;
+      this.shownProject = project;
+      if (isTravelling) {
+        this.arrive();
+        if (!this.paused) this.hooks.onWorld(true);
+      } else if (this.wantsWorld) this.enterWhenReady();
+      else this.updateFraming(isInstant);
       this.hoverKey = '';
       this.hooks.onHover(null);
-      this.hooks.onControls?.(slot.rig.controls);
-      if (!instant && !this.reducedMotion) {
+      this.hooks.onControls?.(slot.rig.controls, true);
+      if (!instant && !this.reducedMotion && !isTravelling) {
         this.feel.enter(direction);
         this.feel.fovKick(1);
       }
     };
     this.releasePointer();
-    if (instant || !this.ready || this.paused) swap();
-    else {
+    if (this.wantsWorld && this.worlds?.world && !instant && !this.paused) {
+      this.swapNow = swap;
+      void this.prepareWorld(project).then(swap, swap);
+    } else if (instant || !this.ready || this.paused || this.isCovered) {
+      // Il fermo immagine finisce solo se il palco disegna.
+      swap();
+    } else {
+      this.swapNow = swap;
       this.hooks.onHitstop?.(40);
       this.feel.hitstop(() => {
+        if (isDone) return;
         swap();
         this.burst(this.tmp.set(0, 0, 0.6), 1);
       });
     }
   }
 
-  /** Costruisce in anticipo gli altri artefatti, cedendo il main thread tra uno e l'altro. */
-  async prewarm(projects: readonly ProjectEntry[]): Promise<void> {
-    for (const project of projects) {
-      if (this.disposed) return;
-      if (!this.rigs.has(project.id)) this.rigFor(project).holder.visible = false;
-      await yieldToMain();
+  /** Scarica il codice e i modelli di un oggetto. */
+  private async load(project: ProjectEntry): Promise<void> {
+    const factory = await loadArtifact(project.artifact);
+    this.factories.set(project.artifact, factory);
+  }
+
+  // ------------------------------------------------------------------ mondi
+
+  /** Prepara in anticipo il mondo di un progetto: da qui in poi entrarci è immediato. Se non si scarica, si riproverà quando serve. */
+  async prepareWorld(project: ProjectEntry): Promise<void> {
+    if (!this.ready || !this.worlds) return;
+    try {
+      await this.load(project);
+    } catch (error) {
+      console.warn(`[cell-break] oggetto "${project.id}" non scaricato`, error);
+      return;
     }
+    if (this.disposed) return;
+    const slot = this.rigFor(project);
+    if (slot !== this.active) slot.holder.visible = false;
+    await this.worlds.prepare(project, slot, () => loadWorld(project.artifact));
+  }
+
+  /** Apre o chiude il mondo del progetto in scena. */
+  setWorld(isOpen: boolean): void {
+    if (this.wantsWorld === isOpen) return;
+    this.wantsWorld = isOpen;
+    if (this.paused || !this.ready || !this.active) return;
+    if (!isOpen) {
+      this.leaveWorld(this.isBridging || this.reducedMotion);
+      this.swapNow?.();
+      // Se l'oggetto nuovo si sta ancora scaricando, intanto la base torna a muoversi.
+      this.isBridging = false;
+    } else if (this.swapNow) this.swapNow();
+    else this.enterWhenReady();
+  }
+
+  /** Il pannello ha cambiato misura: l'oggetto si ricentra nello spazio che resta. */
+  layoutChanged(): void {
+    this.updateFraming();
+  }
+
+  private enterWhenReady(): void {
+    const project = this.activeProject;
+    if (!project || !this.worlds || this.paused) return;
+    if (project !== this.shownProject) {
+      // Il suo oggetto sta ancora arrivando: quando arriva si entra da lì. Intanto i comandi di quello vecchio non servono.
+      this.hooks.onControls?.([], false);
+      return;
+    }
+    // Se è pronto si vede il passaggio dal cel shading; se arriva dopo, intanto c'è la sua immagine ferma e il 3D la sostituisce di netto.
+    if (this.worlds.has(project)) {
+      this.enter(project, this.reducedMotion);
+      return;
+    }
+    void this.prepareWorld(project).then(() => {
+      if (this.wantsWorld && !this.disposed && !this.paused && this.activeProject === project && !this.worlds?.world) this.enter(project, true);
+    });
+  }
+
+  private enter(project: ProjectEntry, isInstant: boolean): void {
+    if (!this.worlds?.open(project, this.drawScene, isInstant)) return;
+    this.arrive();
+    this.hooks.onWorld(true);
+  }
+
+  /** La camera prende la posa del mondo appena aperto e ci arriva con un piccolo carrello. */
+  private arrive(): void {
+    this.updateFraming(true);
+    if (!this.reducedMotion) this.feel.distance.value *= ARRIVAL;
+  }
+
+  private leaveWorld(isInstant = this.reducedMotion): void {
+    if (this.worlds?.world) this.worlds.close(this.drawHub, this.settleHub, isInstant);
+    else this.updateFraming();
+    this.hooks.onWorld(false);
+  }
+
+  /** Il mondo non si vede più: la camera è già dove la base la vuole. */
+  private readonly settleHub = (): void => this.updateFraming(true);
+
+  /** Disegna la base com'è a riposo, mentre in scena c'è ancora un mondo: serve per il fotogramma congelato dell'uscita. */
+  private readonly drawHub = (): void => {
+    const { shiftX, shiftY, distance } = this.feel;
+    const saved = [shiftX.value, shiftY.value, distance.value] as const;
+    const hub = this.framing(HUB_VIEW, null);
+    [shiftX.value, shiftY.value, distance.value] = [hub.x, hub.y, hub.distance];
+    this.pose(HUB_VIEW);
+    this.drawBase();
+    [shiftX.value, shiftY.value, distance.value] = saved;
+    this.pose(this.view);
+  };
+
+  private get view(): WorldView {
+    return this.worlds?.world?.view ?? (this.worlds?.world ? {} : HUB_VIEW);
   }
 
   private rigFor(project: ProjectEntry): RigSlot {
     const cached = this.rigs.get(project.id);
     if (cached) return cached;
     const kit = new ArtifactKit(this.materials);
-    const rig = createArtifact(project.artifact, {
+    const factory = this.factories.get(project.artifact);
+    if (!factory) throw new Error(`oggetto non ancora caricato: ${project.artifact}`);
+    const rig = factory({
       kit,
       live: this.live,
       project,
       interactSfx: this.interactSfx(project),
       emit: (event) => {
-        if (this.active?.rig === rig || event.type === 'rim') this.handleArtifactEvent(event);
+        if (event.type === 'control') this.updateControl(rig, event);
+        else if (this.active?.rig === rig || event.type === 'rim') this.handleArtifactEvent(event);
       },
     });
     const holder = new THREE.Group();
@@ -360,9 +575,8 @@ export class CellBreakEngine {
       object.geometry.computeBoundingBox();
       meshes.push(object);
     });
-    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [], meshes };
+    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [], meshes, girth: girthOf(rig.root, meshes) };
     this.rigs.set(project.id, slot);
-    if (this.filter) rig.onFilterChange?.(this.filter);
     if (this.stats.outline === 'hull') this.addHulls(slot);
     return slot;
   }
@@ -391,11 +605,6 @@ export class CellBreakEngine {
     this.applyTheme();
   }
 
-  setFilter(model: AiModelId | null): void {
-    this.filter = model;
-    for (const slot of this.rigs.values()) slot.rig.onFilterChange?.(model);
-  }
-
   /** La musica è partita o si è fermata da fuori: il tasto PLAY dell'artefatto si allinea. */
   notifyTrack(playing: boolean): void {
     this.active?.rig.onTrackChange?.(playing);
@@ -420,13 +629,6 @@ export class CellBreakEngine {
     // Una sola raffica per apertura, anche se il grilletto analogico ci arriva a piccoli passi.
     if (target > 0.5 && !this.hasExplodeBurst && this.ready && !this.paused) this.burst(this.tmp.set(0, 0, 0.6), 0.6);
     this.hasExplodeBurst = target > (this.hasExplodeBurst ? 0 : 0.5);
-  }
-
-  /** `coverage` è la frazione di schermo occupata dalla scheda: l'oggetto si centra in quella che resta. */
-  setDrawerOpen(open: boolean, coverage = 0.5): void {
-    this.drawerOpen = open;
-    this.drawerCoverage = clamp(coverage, 0, 0.8);
-    this.updateFraming();
   }
 
   setAudioSource(read: (() => AudioBands) | null): void {
@@ -460,7 +662,13 @@ export class CellBreakEngine {
       this.hooks.onCallouts([], 0, this.calloutBounds);
       this.stats.fps = 0;
       this.stats.gpuMs = null;
-    } else if (this.ready) this.start();
+    } else if (this.ready) {
+      // Mentre il palco era fermo il pannello può essersi aperto o chiuso.
+      if (!this.wantsWorld) this.leaveWorld(true);
+      else if (this.worlds?.world) this.hooks.onWorld(true);
+      else this.enterWhenReady();
+      this.start();
+    }
   }
 
   start(): void {
@@ -531,47 +739,53 @@ export class CellBreakEngine {
   }
 
   private updateFraming(snap = false): void {
+    const isInWorld = this.worlds?.world != null;
+    const { x, y, distance } = this.framing(this.view, isInWorld ? this.hooks.freeArea() : null);
+    const { shiftX, shiftY, distance: zoom } = this.feel;
+    shiftX.target = x;
+    shiftY.target = y;
+    zoom.target = distance;
+    if (snap || this.reducedMotion) {
+      shiftX.snap(x);
+      shiftY.snap(y);
+      zoom.snap(distance);
+    }
+  }
+
+  /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio libero. */
+  private framing(view: WorldView, area: FreeArea | null): Framing {
     const aspect = this.width / this.height;
     const tan = Math.tan((19 * Math.PI) / 180);
-    const portrait = aspect < 0.95;
+    const open = this.feel.explode.target;
     // In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza.
-    const distance = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
-    const { shiftX, shiftY, distance: zoom } = this.feel;
-    if (this.drawerOpen) {
-      const free = 1 - this.drawerCoverage;
+    const rest = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
+    const girth = this.active?.girth;
+    if (area) {
+      const freeW = clamp(area.right - area.left, 0.15, 1);
+      const freeH = clamp(area.bottom - area.top, 0.15, 1);
       // Aperto l'oggetto è più largo e la camera arretra (`pullBack`): contano entrambi per centrarlo nello spazio libero.
-      const open = this.feel.explode.target;
       const pull = 1 + open * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
-      // Il decimo in più è l'aria per il bordo diagonale della scheda.
       const halfW = FRAME_HALF_W + (EXPLODED_HALF_W * 1.1 - FRAME_HALF_W) * open;
       const halfH = FRAME_HALF_H + (EXPLODED_HALF_H - FRAME_HALF_H) * open;
-      if (portrait) {
-        // Scheda dal basso: l'oggetto sale nella fascia libera in alto.
-        zoom.target = Math.max(distance, halfH / (tan * (free - HUD_TOP) * pull));
-        shiftX.target = 0;
-        shiftY.target = -(this.drawerCoverage - HUD_TOP) * zoom.target * pull * tan;
-      } else {
-        // Scheda da destra: l'oggetto scivola nel terzo sinistro, intero e ancora cliccabile.
-        zoom.target = Math.max(distance, halfW / (tan * aspect * free * pull));
-        shiftX.target = this.drawerCoverage * zoom.target * pull * tan * aspect;
-        shiftY.target = 0;
-      }
-    } else {
-      shiftX.target = 0;
-      // Chiuso, l'oggetto sta un po' più in alto del centro; aperto scende e lascia sopra il posto alle schede.
-      shiftY.target = portrait ? -distance * tan * 0.1 * (1 - this.feel.explode.target) : 0;
-      // Aperto, l'oggetto deve stare in mezzo alle schede: dove lo spazio è poco la camera arretra ancora.
-      const upright = aspect < 1;
-      const free = 1 - (2 * calloutMargin(this.width, this.height)) / (upright ? this.height : this.width);
-      const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
-      const fit = Math.max(1, need / (tan * distance * Math.max(0.25, free)));
-      zoom.target = distance * (1 + (fit - 1) * this.feel.explode.target);
+      const distance = Math.max(REST_DISTANCE, halfW / (tan * aspect * freeW * pull), halfH / (tan * freeH * pull)) * (view.distance ?? 1);
+      return {
+        x: (1 - area.left - area.right) * distance * pull * tan * aspect,
+        y: (area.top + area.bottom - 1) * distance * pull * tan,
+        distance,
+      };
     }
-    if (snap || this.reducedMotion) {
-      shiftX.snap(shiftX.target);
-      shiftY.snap(shiftY.target);
-      zoom.snap(zoom.target);
-    }
+    const portrait = aspect < 0.95;
+    const between = Math.max(0.3, 1 - (PHONE_HUD.top + PHONE_HUD.bottom) / this.height);
+    const base = portrait && girth ? Math.max(rest, girth.half / (tan * aspect), FRAME_HALF_H / (tan * between)) : rest;
+    // Chiuso, l'oggetto sta un po' più in alto del centro, quanto basta per non finire sotto il menu; aperto scende e lascia sopra il posto alle schede.
+    const lift = Math.max(0.1, FRAME_HALF_H / (base * tan) + (2 * PHONE_HUD.bottom) / this.height - 1);
+    const y = portrait ? -base * tan * lift * (1 - open) : 0;
+    // Aperto, l'oggetto deve stare in mezzo alle schede: dove lo spazio è poco la camera arretra ancora.
+    const upright = aspect < 1;
+    const free = 1 - (2 * calloutMargin(this.width, this.height)) / (upright ? this.height : this.width);
+    const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
+    const fit = Math.max(1, need / (tan * base * Math.max(0.25, free)));
+    return { x: portrait && girth ? girth.center * (1 - open) : 0, y, distance: base * (1 + (fit - 1) * open) };
   }
 
   // ------------------------------------------------------------------ puntatore
@@ -608,6 +822,8 @@ export class CellBreakEngine {
       const { control } = this.captured;
       if (control.kind === 'hold') this.active?.rig.onControl(control.id, 'up');
       this.captured = null;
+      // Il comando può essersi spostato via dal puntatore: la sua etichetta va ricontrollata.
+      this.hoverPending = this.isHovering;
       return;
     }
     if (!this.feel.isDragging) return;
@@ -695,6 +911,18 @@ export class CellBreakEngine {
     this.hooks.onArtifactEvent(event);
   }
 
+  /** Vale anche per un oggetto fuori scena: quando ci si torna, i bottoni dicono già la cosa giusta. */
+  private updateControl(rig: ArtifactRig, { id, label, isOn }: Extract<ArtifactEvent, { type: 'control' }>): void {
+    const control = rig.controls.find((c) => c.id === id);
+    if (!control || (control.label === (label ?? control.label) && control.isOn === (isOn ?? control.isOn))) return;
+    rig.controls = rig.controls.map((c) => (c === control ? { ...c, label: label ?? c.label, isOn: isOn ?? c.isOn } : c));
+    if (this.active?.rig !== rig) return;
+    // L'etichetta sotto il puntatore è quella vecchia: si rilegge al prossimo fotogramma.
+    this.hoverKey = '';
+    this.hoverPending = this.isHovering;
+    this.hooks.onControls?.(rig.controls, false);
+  }
+
   /** Congela 40 ms, poi rilascia squash, FOV kick e scintille insieme. */
   impact(strength = 1, partId?: string): void {
     const origin = new THREE.Vector3();
@@ -711,7 +939,10 @@ export class CellBreakEngine {
   }
 
   private burst(origin: THREE.Vector3, strength: number): void {
-    if (!this.reducedMotion) this.particles?.burst(origin, strength);
+    if (this.reducedMotion) return;
+    const world = this.worlds?.world;
+    if (world) world.onImpact?.(origin, strength);
+    else this.particles?.burst(origin, strength);
   }
 
   // ------------------------------------------------------------------ loop
@@ -719,6 +950,11 @@ export class CellBreakEngine {
   private readonly frame = (now: number): void => {
     if (this.disposed || this.paused) return;
     this.raf = requestAnimationFrame(this.frame);
+    if (this.inFlight >= (this.stats.frameMs > SLOW_MS ? MAX_IN_FLIGHT.slow : MAX_IN_FLIGHT.fast)) return;
+    if (this.isCovered) {
+      this.lastTime = now;
+      return;
+    }
     const started = performance.now();
     const rawDt = clamp((now - this.lastTime) / 1000, 0, 0.1);
     this.lastTime = now;
@@ -726,8 +962,25 @@ export class CellBreakEngine {
     else if (this.ratioDirty) this.applyRatio();
     this.step(rawDt);
     this.draw();
+    this.trackQueue();
     this.measure(rawDt, performance.now() - started);
   };
+
+  /** Davanti c'è l'immagine ferma di un mondo in preparazione: la GPU serve tutta a lui. */
+  private get isCovered(): boolean {
+    return this.isBridging || (this.wantsWorld && !this.worlds?.world);
+  }
+
+  /** Su una GPU lenta i fotogrammi si accumulerebbero in coda, e un mondo aperto adesso si vedrebbe molti secondi dopo. */
+  private trackQueue(): void {
+    const queue = (this.renderer.backend as { device?: GPUDevice }).device?.queue;
+    if (!queue) return;
+    this.inFlight++;
+    const done = (): void => {
+      this.inFlight--;
+    };
+    void queue.onSubmittedWorkDone().then(done, done);
+  }
 
   private step(realDt: number): void {
     const { feel } = this;
@@ -745,19 +998,16 @@ export class CellBreakEngine {
 
     feel.steer(this.steerInput.x, this.steerInput.y, realDt);
     const { dt } = feel.update(realDt);
+    this.worlds?.step(realDt);
 
     const slot = this.active;
     if (slot) {
       const explode = feel.explode.value;
-      const breathe = this.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.05;
-      const sway = this.reducedMotion ? 0 : Math.sin(this.time * 0.7) * 0.07;
       const squash = feel.squash.value;
       // Micro-scala a scatti sui bassi: quattro gradini, dodici volte al secondo.
       const beat = 1 + this.bassHold * 0.022;
       const scale = feel.entrance.value * beat;
       slot.holder.scale.set((1 - squash) * scale, (1 + squash) * scale, (1 - squash) * scale);
-      this.pivot.rotation.set(0.1 + feel.pitch.value, -0.3 + feel.yaw.value + sway, 0);
-      this.pivot.position.y = breathe;
 
       const { parts } = slot.rig;
       parts.forEach((part, i) => {
@@ -776,21 +1026,33 @@ export class CellBreakEngine {
         reducedMotion: this.reducedMotion,
       };
       slot.rig.update(frame);
+      if (this.worlds?.world) this.worlds.update({ ...frame, enter: this.worlds.enter, pointer: this.pointer });
     }
 
-    // Esplodendo i pezzi occupano più spazio: la camera arretra quanto basta.
-    const pullBack = 1 + Math.max(0, feel.explode.value) * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
-    this.camera.position.set(feel.shiftX.value, feel.shiftY.value, feel.distance.value * pullBack);
-    if (this.camera.fov !== feel.fov.value) this.camera.fov = feel.fov.value;
-    this.camera.updateProjectionMatrix();
-    this.camera.updateMatrixWorld();
-    const u = this.materials.uniforms;
-    u.cameraNear.value = this.camera.near;
-    u.cameraFar.value = this.camera.far;
-    u.tanHalfFov.value = Math.tan((this.camera.fov * Math.PI) / 360);
+    this.pose(this.view);
     this.particles?.update(dt, this.time);
     this.updateHover();
     this.emitCallouts();
+  }
+
+  /** Mette oggetto e camera nella posa richiesta, con le molle dove sono adesso. */
+  private pose({ elevation = 0, yaw = HUB_VIEW.yaw, pitch = HUB_VIEW.pitch, isGrounded = false }: WorldView): void {
+    const { feel, camera } = this;
+    const floats = !this.reducedMotion && !isGrounded;
+    this.pivot.rotation.set(pitch + feel.pitch.value * (isGrounded ? 0.35 : 1), yaw + feel.yaw.value + (floats ? Math.sin(this.time * 0.7) * 0.07 : 0), 0);
+    this.pivot.position.y = floats ? Math.sin(this.time * 1.1) * 0.05 : 0;
+    // Esplodendo i pezzi occupano più spazio: la camera arretra quanto basta.
+    const pullBack = 1 + Math.max(0, feel.explode.value) * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
+    camera.rotation.set(-elevation, 0, 0);
+    // Lo spostamento segue gli assi della camera, così vale anche quando guarda dall'alto.
+    camera.position.set(feel.shiftX.value, feel.shiftY.value, feel.distance.value * pullBack).applyEuler(camera.rotation);
+    camera.fov = feel.fov.value;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const u = this.materials.uniforms;
+    u.cameraNear.value = camera.near;
+    u.cameraFar.value = camera.far;
+    u.tanHalfFov.value = Math.tan((camera.fov * Math.PI) / 360);
   }
 
   /** Va dopo camera e pezzi: con le posizioni del fotogramma prima si accenderebbe la cosa sbagliata. */
@@ -804,7 +1066,7 @@ export class CellBreakEngine {
     this.wasMoving = isMoving;
     if (!this.hoverPending || isDragging) return;
     this.hoverPending = false;
-    this.scene.updateMatrixWorld();
+    this.pivot.updateMatrixWorld();
     this.setHover(this.pick());
   }
 
@@ -819,7 +1081,7 @@ export class CellBreakEngine {
     this.lastExplodeEmit = true;
     const { rig, meshes } = this.active!;
     this.callouts.length = 0;
-    this.scene.updateMatrixWorld();
+    this.pivot.updateMatrixWorld();
     for (const part of rig.parts) {
       part.object.localToWorld(this.tmp.copy(part.anchor)).project(this.camera);
       this.callouts.push({
@@ -847,14 +1109,23 @@ export class CellBreakEngine {
     this.calloutBounds.maxY = (-min.y * 0.5 + 0.5) * this.height;
   }
 
+  private readonly drawBase = (): void => {
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+  };
+
+  private readonly drawScene = (): void => {
+    if (this.worlds?.world) this.worlds.render();
+    else this.drawBase();
+  };
+
   private draw(): void {
     const timing = this.gpuTimer !== null && !this.gpuBusy && this.tick12 % 4 === 0;
     if (timing) this.gpuTimer!.begin();
     try {
-      if (this.composer) this.composer.render();
-      else this.renderer.render(this.scene, this.camera);
+      this.drawScene();
     } catch (error) {
-      if (this.composer === null) throw error;
+      if (this.worlds?.world || this.composer === null) throw error;
       this.fallBackToHull(error);
     }
     if (timing) {
@@ -913,6 +1184,7 @@ export class CellBreakEngine {
       slot.holder.removeFromParent();
     }
     this.rigs.clear();
+    this.worlds?.dispose();
     this.composer?.dispose();
     this.particles?.dispose();
     this.live.dispose();

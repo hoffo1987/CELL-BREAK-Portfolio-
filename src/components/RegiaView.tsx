@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectDeck, type DeckSnapshot } from '../state/deckLink';
-import { modelName, projectById, railProjects, shareOf, SQUAD } from '../state/projects';
+import { projectById, railProjects } from '../state/projects';
 import { useShortcuts } from '../state/shortcuts';
 import type { Dispatch } from '../state/store';
 import { useThemeVariables } from '../state/theme';
 import { DeckDevices } from './DeckDevices';
 import { MiniPlayer } from './MiniPlayer';
 import { ModeSwitch } from './ModeSwitch';
-import { ControlButton } from './ProjectDrawer';
+import { ControlButton } from '../worlds/parts';
 import { TelemetryDeck } from './TelemetryDeck';
 
 /** `?view=deck`: telemetria, mixer e comandi del palco che gira in un'altra finestra. */
@@ -16,7 +16,7 @@ export function RegiaView() {
   const [isDismissed, setDismissed] = useState(false);
   const link = useRef<ReturnType<typeof connectDeck> | null>(null);
   const dispatch = useRef<Dispatch>((command) => link.current?.dispatch(command)).current;
-  useShortcuts(dispatch, { isStage: false });
+  useShortcuts(dispatch, { isStage: false, mode: snapshot?.mode ?? 'main' });
 
   useEffect(() => {
     document.title = 'Regia | CELL-BREAK';
@@ -55,7 +55,7 @@ export function RegiaView() {
 }
 
 function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: Dispatch }) {
-  const { mode, filter, exploded, drawerOpen, controls, flat } = snapshot;
+  const { mode, exploded, drawerOpen, controls, flat } = snapshot;
   const project = projectById(snapshot.projectId);
   useThemeVariables(project, snapshot.palette);
 
@@ -68,7 +68,7 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
         <header className="regia-top">
           <div>
             <h1>{project.title}</h1>
-            <p lang="en">{project.subtitle}</p>
+            <p>{project.kind}</p>
           </div>
           <ModeSwitch mode={mode} onToggle={() => dispatch({ type: 'mode' })} />
         </header>
@@ -93,34 +93,16 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
           <h2 id="regia-palco">Sul palco</h2>
           <div className="regia-row">
             <button type="button" className="btn is-accent" aria-pressed={exploded} onClick={() => dispatch({ type: 'explode' })}>
-              {exploded ? 'Ricomponi' : 'Esplodi'}
+              {exploded ? 'Ricomponi' : 'Smonta'}
             </button>
             <button type="button" className="btn" aria-pressed={drawerOpen} onClick={() => dispatch({ type: 'drawer' })}>
-              {drawerOpen ? 'Chiudi scheda' : 'Apri scheda'}
+              {drawerOpen ? 'Esci dal progetto' : 'Entra nel progetto'}
             </button>
             {!flat && controls.map((control) => <ControlButton key={control.id} control={control} dispatch={dispatch} />)}
           </div>
         </section>
 
-        <section aria-labelledby="regia-squadra">
-          <h2 id="regia-squadra">Chi mettere in luce</h2>
-          <div className="regia-row">
-            {SQUAD.map((model) => (
-              <button
-                key={model.id}
-                type="button"
-                className="btn"
-                data-model={model.id}
-                aria-pressed={filter === model.id}
-                onClick={() => dispatch({ type: 'filter', model: filter === model.id ? null : model.id })}
-              >
-                {modelName(model.id)} {shareOf(project, model.id)}%
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <MiniPlayer snapshot={snapshot} dispatch={dispatch} />
+        {snapshot.audio.hasMusic && <MiniPlayer snapshot={snapshot} dispatch={dispatch} />}
       </div>
     </main>
   );

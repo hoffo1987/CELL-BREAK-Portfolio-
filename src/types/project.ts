@@ -1,23 +1,31 @@
-export type AiModelId = 'claude' | 'gemini' | 'gpt';
 export type PortfolioMode = 'main' | 'bsides';
-export type ArtifactType = 'voxshow-mic' | 'crt-monitor' | 'deck-player' | 'tape-synth' | 'modchip-board';
-export type ProjectStatus = 'SHIPPED' | 'IN_DEV' | 'PROTOTYPE' | 'EXPERIMENT';
 
-export interface AiContribution {
-  model: AiModelId;
-  /** 0-100, la somma dei contributi del progetto fa 100. */
-  share: number;
-  role: string;
-  /** Una frase concreta su cosa ha risolto quel modello. */
-  highlight: string;
+/** Un tipo per progetto: è anche il nome della cartella in `src/worlds/` e del poster. */
+export type ArtifactType =
+  | 'voxshow'
+  | 'versus'
+  | 'last-one'
+  | 'circuito'
+  | 'fog'
+  | 'lanternaria'
+  | 'fsr4'
+  | 'wiiu'
+  | 'solaris'
+  | 'albero'
+  | 'garden'
+  | 'plus-ultra'
+  | 'today-saver';
+
+export interface ProjectCredit {
+  /** Persona, modello o strumento, come risulta dal progetto. */
+  who: string;
+  did: string;
 }
 
 export interface ExplodedCallout {
   /** Corrisponde a una ArtifactPart.id dell'artefatto 3D. */
   partId: string;
   label: string;
-  /** Colora il badge del pezzo esploso. */
-  owner: AiModelId;
   /** Nota tecnica, max 80 caratteri. */
   detail: string;
 }
@@ -31,25 +39,38 @@ export interface ProjectTheme {
   inkHex: string;
   /** Valori > 1.0 per HDR Extended. */
   hdrRimRgb: [number, number, number];
+  /** Tre tinte in più per l'oggetto 3D (slot `tint1`-`tint3`), in OKLCH. */
+  tints: [string, string, string];
 }
 
 export interface ProjectAudioConfig {
   bgmUrl?: string;
   ambienceUrl?: string;
-  /** ID nel manifest audio (es. "crt_switch", "mic_switch", "deck_eject"). */
+  /** Suono del gesto principale: ID nel manifest audio. */
   interactSfxId: string;
 }
 
-export interface ProjectMedia {
-  /** Se presente sostituisce il feed procedurale via VideoTexture. */
-  videoUrl?: string;
-  repoUrl?: string;
-  liveUrl?: string;
+export interface ProjectLink {
+  label: string;
+  url: string;
 }
 
-export interface ProjectMetric {
+export interface ProjectShot {
+  src: string;
+  width: number;
+  height: number;
+  /** Cosa si vede: è anche la didascalia. */
+  alt: string;
+}
+
+export interface ProjectFact {
   label: string;
   value: string;
+}
+
+export interface ProjectFeature {
+  title: string;
+  text: string;
 }
 
 export interface ProjectEntry {
@@ -59,36 +80,38 @@ export interface ProjectEntry {
   title: string;
   /** Come spezzare il titolo gigante su più righe (default: una riga). */
   titleLines?: string[];
-  subtitle: string;
+  /** Cos'è, in poche parole: "Party game di doppiaggio". */
+  kind: string;
   mode: PortfolioMode;
-  yearMonth: string;
-  status: ProjectStatus;
+  /** Quando ci si è lavorato, scritto per esteso. */
+  period: string;
+  /** A che punto è davvero, in una riga. */
+  status: string;
   artifact: ArtifactType;
   theme: ProjectTheme;
   audio: ProjectAudioConfig;
-  stack: string[];
+  /** Una frase, per il menu. */
+  tagline: string;
   summary: string;
-  /** Commento autoironico mostrato in Chaos Mode / Ask the Build. */
-  chaosComment: string;
-  /** Max 4 metriche stile benchmark. */
-  metrics: ProjectMetric[];
-  aiSquad: AiContribution[];
+  /** La stessa cosa detta senza cravatta, per il lato B. */
+  aside: string;
+  stack: string[];
+  /** Numeri veri, contati nel progetto. Massimo 4. */
+  facts: ProjectFact[];
+  features: ProjectFeature[];
+  /** Come è andata davvero: bocciature, bug, scelte. */
+  stories: string[];
+  credits: ProjectCredit[];
+  /** Cosa manca o non è stato provato. */
+  limits: string[];
+  links: ProjectLink[];
+  /** Schermate vere del progetto, in `public/shots/`. */
+  shots: ProjectShot[];
   explodedCallouts: ExplodedCallout[];
   interactiveHint: string;
-  media?: ProjectMedia;
-}
-
-export interface AiModelInfo {
-  id: AiModelId;
-  name: string;
-  /** Tasto rapido (1/2/3). */
-  key: string;
-  hex: string;
-  oklch: string;
 }
 
 export interface ProjectsFile {
-  squad: AiModelInfo[];
   projects: ProjectEntry[];
 }
 
@@ -102,7 +125,4 @@ export interface MixerLevels {
 export type RenderQuality = 'auto' | 'sharp' | 'performance';
 
 /** Palette sostituita al volo dal contagocce (EyeDropper). */
-export type ThemeOverride = Pick<
-  ProjectTheme,
-  'accentHex' | 'accentOklch' | 'secondaryOklch' | 'bgOklch' | 'hdrRimRgb'
->;
+export type ThemeOverride = Pick<ProjectTheme, 'accentHex' | 'accentOklch' | 'secondaryOklch' | 'bgOklch' | 'hdrRimRgb'>;

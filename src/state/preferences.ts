@@ -46,11 +46,11 @@ export function syncPreferences(apply: (patch: Partial<AppState>) => void): () =
     if (isStopped) return;
     apply(readable(saved));
     let last = pick(store.get());
-    // Se il 3D non parte o si ferma, Flat Mode è un ripiego: si salva l'ultima scelta vera.
+    // Se il 3D non parte, si ferma o non si scarica, Flat Mode è un ripiego: si salva l'ultima scelta vera.
     let flat = typeof saved.flat === 'boolean' ? saved.flat : false;
     unsubscribe = store.subscribe(() => {
       const state = store.get();
-      if (state.stage !== 'failed') flat = state.flat;
+      if (state.stage !== 'failed' && !state.isMissing) flat = state.flat;
       const next = { ...pick(state), flat };
       const isSame = (Object.keys(next) as (keyof Preferences)[]).every((key) => next[key] === last[key]);
       if (isSame) return;

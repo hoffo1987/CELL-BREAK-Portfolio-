@@ -3,20 +3,24 @@ import type { AudioReport, TrackInfo } from '../audio/RealAudioEngine';
 import type { DualSenseStatus } from '../capabilities/dualsenseHid';
 import type { ArtifactControl } from '../engine/artifacts/types';
 import type { Telemetry } from '../engine/CellBreakEngine';
-import type { AiModelId, MixerLevels, PortfolioMode, RenderQuality, ThemeOverride } from '../types/project';
+import type { MixerLevels, PortfolioMode, RenderQuality, ThemeOverride } from '../types/project';
 import { PROJECTS, projectFromUrl } from './projects';
 
 export interface AppState {
   projectId: string;
   mode: PortfolioMode;
-  filter: AiModelId | null;
+  /** Dentro il mondo del progetto. */
   drawerOpen: boolean;
+  /** Cosa si vede sullo sfondo: la base, l'immagine ferma del mondo o il mondo in 3D. */
+  scene: 'hub' | 'still' | 'live';
   overlayOpen: boolean;
   exploded: boolean;
   muted: boolean;
   levels: MixerLevels;
   /** Flat Mode: render loop fermo, sito navigabile in 2D. */
   flat: boolean;
+  /** Flat Mode si è accesa da sola perché l'oggetto non si è scaricato: dura fino al prossimo progetto. */
+  isMissing: boolean;
   quality: RenderQuality;
   /** Palette rubata dal contagocce, null = quella del progetto. */
   palette: ThemeOverride | null;
@@ -45,7 +49,6 @@ export type Command =
   | { type: 'step'; direction: 1 | -1 }
   | { type: 'open'; id: string }
   | { type: 'mode' }
-  | { type: 'filter'; model: AiModelId | null }
   /** `amount` 0-1 per l'apertura analogica del grilletto. */
   | { type: 'explode'; open?: boolean; amount?: number }
   | { type: 'drawer'; open?: boolean }
@@ -71,20 +74,21 @@ const initialProject = projectFromUrl() ?? PROJECTS[0]!;
 let state: AppState = {
   projectId: initialProject.id,
   mode: initialProject.mode,
-  filter: null,
   drawerOpen: false,
+  scene: 'hub',
   overlayOpen: false,
   exploded: false,
   muted: false,
   levels: { master: 0.9, sfx: 0.9, bgm: 0.7 },
   flat: false,
+  isMissing: false,
   quality: 'auto',
   palette: null,
   stage: 'loading',
   telemetry: null,
   notice: null,
   controls: [],
-  audio: { found: 0, total: 0 },
+  audio: { found: 0, total: 0, hasMusic: false },
   track: null,
   pad: null,
   dualsense: 'off',

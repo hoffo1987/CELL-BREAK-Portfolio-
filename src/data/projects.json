@@ -1,294 +1,2273 @@
 {
-  "squad": [
-    { "id": "claude", "name": "Claude", "key": "1", "hex": "#E8734A", "oklch": "oklch(0.70 0.17 42)" },
-    { "id": "gemini", "name": "Gemini", "key": "2", "hex": "#4C9BFF", "oklch": "oklch(0.70 0.17 255)" },
-    { "id": "gpt", "name": "GPT", "key": "3", "hex": "#2FCB9A", "oklch": "oklch(0.76 0.15 165)" }
-  ],
   "projects": [
     {
       "id": "voxshow",
       "slug": "voxshow",
       "title": "VOXSHOW",
-      "titleLines": ["VOX", "SHOW"],
-      "subtitle": "Stylized 3D Multiplayer Dubbing Party Game",
-      "mode": "main",
-      "yearMonth": "2026-12",
-      "status": "IN_DEV",
-      "artifact": "voxshow-mic",
-      "theme": {
-        "accentHex": "#F5333F",
-        "accentOklch": "oklch(0.64 0.26 24)",
-        "secondaryOklch": "oklch(0.95 0.015 85)",
-        "bgOklch": "oklch(0.14 0.015 260)",
-        "inkHex": "#09090B",
-        "hdrRimRgb": [1.8, 0.3, 0.4]
-      },
-      "audio": { "interactSfxId": "mic_switch" },
-      "stack": ["Unreal Engine 5.9", "Claude Code", "Codex", "MCP Multi-Agent"],
-      "summary": "Un party game multiplayer in cui si doppiano scene assurde in diretta, davanti agli amici. Microfono in mano, luce rossa accesa, nessuna seconda ripresa. Costruito in Unreal Engine 5 con una squadra di agenti AI che lavora sull'editor via MCP.",
-      "chaosComment": "Tre AI in riunione per decidere quanto deve essere rosso il rosso. Verbale: molto.",
-      "metrics": [
-        { "label": "Motore", "value": "UE 5.9" },
-        { "label": "Genere", "value": "Party game" },
-        { "label": "Giocatori", "value": "Multiplayer" },
-        { "label": "Pipeline", "value": "Agenti MCP" }
+      "titleLines": [
+        "VOX",
+        "SHOW"
       ],
-      "aiSquad": [
+      "kind": "Party game di doppiaggio",
+      "mode": "main",
+      "period": "Nel repository dal 29 novembre 2026, in corso",
+      "status": "2D giocabile (0.9.6), 3D in sviluppo (0.0.8)",
+      "artifact": "voxshow",
+      "theme": {
+        "accentHex": "#F0A43A",
+        "accentOklch": "oklch(0.78 0.155 70)",
+        "secondaryOklch": "oklch(0.62 0.21 28)",
+        "bgOklch": "oklch(0.16 0.012 70)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          1.1,
+          0.4
+        ],
+        "tints": [
+          "oklch(0.47 0.09 55)",
+          "oklch(0.52 0.085 200)",
+          "oklch(0.62 0.21 28)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "mic_switch"
+      },
+      "tagline": "Doppi una scena con gli amici, poi si spengono le luci e la guardate insieme.",
+      "summary": "Da 2 a 8 amici, su invito. Si sceglie una scena, ci si dividono i personaggi, ognuno registra le sue battute al leggio e alla fine si proietta il risultato. La versione 2D è completa e già giocata. La 3D trasforma lo stesso gioco in una casa: otto studi, due corridoi, una sala ristoro e un cinema dove l'host porta il rullo.",
+      "aside": "Claude non sente l'audio: per accorgersi delle battute sbagliate ha dovuto scriversi i controlli.",
+      "stack": [
+        "Electron",
+        "Preact",
+        "WebSocket",
+        "AudioWorklet",
+        "FFmpeg",
+        "Unreal Engine 5.9",
+        "C++",
+        "Steam",
+        "Blender",
+        "Claude Code",
+        "GPT-6.3 Astra"
+      ],
+      "facts": [
         {
-          "model": "claude",
-          "share": 55,
-          "role": "Architettura UE5 & MCP",
-          "highlight": "Ha collegato l'editor di Unreal agli agenti via MCP, così le modifiche passano dal progetto vero e non da snippet incollati."
+          "label": "Giocatori",
+          "value": "da 2 a 8, o da solo"
         },
         {
-          "model": "gpt",
-          "share": 25,
-          "role": "Gameplay & Debug con Codex",
-          "highlight": "Ha seguito i bug di gameplay in parallelo, un ramo alla volta, mentre l'architettura andava avanti."
+          "label": "Filtri voce nel 2D",
+          "value": "11"
         },
         {
-          "model": "gemini",
-          "share": 20,
-          "role": "Game Design & Lore",
-          "highlight": "Ha riempito il palinsesto: format, scene da doppiare e il tono da diretta televisiva fuori controllo."
+          "label": "Posti nel cinema 3D",
+          "value": "280"
+        },
+        {
+          "label": "Commit",
+          "value": "94 per il 2D, 262 per il 3D"
+        }
+      ],
+      "features": [
+        {
+          "title": "Al leggio",
+          "text": "Nel 2D si registra a turni: gli altri sentono e vedono chi è al leggio, con 0,4 secondi di ritardo. Una take si rifà, si riascolta o si scarta prima di mandarla."
+        },
+        {
+          "title": "Aderenza",
+          "text": "Nel 2D ogni take riceve un punteggio da 0 a 100 su ritmo, durata, melodia e impronta della voce. Nel 3D è stato tolto."
+        },
+        {
+          "title": "Filtri voce",
+          "text": "Undici nel 2D, dalla caverna al megafono. Quelli di genere partono dall'altezza della tua voce, non da uno spostamento fisso."
+        },
+        {
+          "title": "Proiezione",
+          "text": "Nel 2D ci sono il conto alla rovescia da pellicola, la barra che attraversa lo schermo, i sottotitoli e i titoli di coda. Il doppiaggio si salva come video."
+        },
+        {
+          "title": "Sala montaggio",
+          "text": "L'editor del 2D per creare scene nuove: taglio, separazione delle voci, trascrizione e copione. Dentro c'è un server MCP, così anche Claude può lavorarci mentre lo guardi."
+        },
+        {
+          "title": "La casa 3D",
+          "text": "In prima persona, ognuno doppia nella sua stanza nello stesso momento. Se la porta è chiusa si bussa; se la lampada è rossa si può entrare e guardare, ma chi registra non ti sente."
+        },
+        {
+          "title": "Il rullo",
+          "text": "Finite le take compare in cabina. L'host lo monta sul proiettore, la platea si oscura e si guarda tutti insieme."
+        }
+      ],
+      "stories": [
+        "La sala del menu 2D era stata ridisegnata sei volte a occhio. Alla fine il confronto con un render di Blender ha portato a calcolare lo schermo come una vera sorgente di luce: ora la sala cambia colore con la scena proiettata.",
+        "Le voci di genere avevano uno spostamento fisso, e una voce già acuta diventava uno squittio. Adesso il gioco misura chi parla e punta a un'altezza precisa.",
+        "Dopo la prima sessione, su un PC la finestra restava ferma a ogni avvio. Da allora il gioco conta i propri fotogrammi: se si blocca svuota la cache grafica, spegne l'accelerazione e si riapre da solo. C'è anche uno script di riparazione."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea del gioco, la casa 3D stanza per stanza, le scelte e i collaudi con gli amici."
+        },
+        {
+          "who": "Claude",
+          "did": "Quasi tutto il gioco 2D. Nel 3D il codice di gioco, la rete, la voce, il video e i test."
+        },
+        {
+          "who": "GPT-6.3 Astra",
+          "did": "Nel 3D la direzione artistica, l'interfaccia, i modelli, i personaggi, le luci."
+        },
+        {
+          "who": "Nano Banana 3",
+          "did": "Le immagini di concept da cui parte l'aspetto del 3D."
+        }
+      ],
+      "limits": [
+        "Al 3D manca ancora una serata intera via Steam con i microfoni veri.",
+        "La build 3D 0.0.8 è impacchettata, ma non risulta ancora avviata fuori dall'editor."
+      ],
+      "links": [
+        {
+          "label": "Il codice della versione 3D",
+          "url": "https://github.com/hoffo1987/voxshow-3d"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/voxshow-menu.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Il menu della versione 2D: la sala prende i colori della scena proiettata."
+        },
+        {
+          "src": "/shots/voxshow-onair.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Una take in corso: battuta sulla striscia di carta, voce originale sopra e la tua sotto."
+        },
+        {
+          "src": "/shots/voxshow-conto.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Il conto alla rovescia da pellicola, prima della proiezione."
         }
       ],
       "explodedCallouts": [
-        { "partId": "capsule", "label": "CAPSULA CONDENSATORE", "owner": "claude", "detail": "Prende la voce del giocatore e la passa al flusso di gioco." },
-        { "partId": "grille", "label": "GRIGLIA A CUPOLA", "owner": "gemini", "detail": "Direzione artistica: silhouette leggibile anche da lontano." },
-        { "partId": "onair", "label": "SPIA ON AIR", "owner": "gpt", "detail": "Stato di registrazione: se è rossa, sei in diretta." },
-        { "partId": "mixer", "label": "MINI MIXER", "owner": "claude", "detail": "Trascina i fader: muovono il filtro sulla musica." },
-        { "partId": "meter", "label": "BARRE VU", "owner": "gpt", "detail": "Livelli quantizzati a scatti, come un anime disegnato a mano." }
+        {
+          "partId": "copione",
+          "label": "Copione",
+          "detail": "Le battute si leggono da qui, foglio dopo foglio."
+        },
+        {
+          "partId": "filtro",
+          "label": "Filtro antipop",
+          "detail": "Ferma le P e le B prima che arrivino alla capsula."
+        },
+        {
+          "partId": "capsula",
+          "label": "Capsula",
+          "detail": "Il suono entra da qui. Nel 3D la take resta a 48 kHz."
+        },
+        {
+          "partId": "onair",
+          "label": "Spia ON AIR",
+          "detail": "Accesa mentre qualcuno registra: nel 3D sta sopra ogni porta."
+        },
+        {
+          "partId": "braccio",
+          "label": "Braccio articolato",
+          "detail": "Trascinalo: le molle tengono il microfono dove lo lasci."
+        }
       ],
-      "interactiveHint": "Trascina i fader del mixer. Premi ON AIR per andare in diretta."
+      "interactiveHint": "Premi Registra e fai scivolare i fogli del copione."
     },
     {
-      "id": "nightshift-py",
-      "slug": "nightshift",
-      "title": "NIGHTSHIFT",
-      "titleLines": ["NIGHT", "SHIFT"],
-      "subtitle": "FNAF-Inspired Horror Fangame (Standalone EXE)",
-      "mode": "main",
-      "yearMonth": "2026-06",
-      "status": "SHIPPED",
-      "artifact": "crt-monitor",
-      "theme": {
-        "accentHex": "#F2CC0C",
-        "accentOklch": "oklch(0.86 0.21 98)",
-        "secondaryOklch": "oklch(0.42 0.02 90)",
-        "bgOklch": "oklch(0.13 0.01 90)",
-        "inkHex": "#09090B",
-        "hdrRimRgb": [1.7, 1.35, 0.25]
-      },
-      "audio": { "ambienceUrl": "/audio/sfx/crt_hum_loop.ogg", "interactSfxId": "crt_switch" },
-      "stack": ["Python", "Pygame", "OpenCV", "Custom Animatronic AI"],
-      "summary": "Un turno di notte ispirato a Five Nights at Freddy's: quattro telecamere, un ufficio, animatronici che si spostano quando smetti di guardarli. Scritto in Python e distribuito come eseguibile singolo, senza installazione.",
-      "chaosComment": "Un horror in Pygame. La cosa più spaventosa resta impacchettare l'eseguibile.",
-      "metrics": [
-        { "label": "Linguaggio", "value": "Python" },
-        { "label": "Formato", "value": "EXE singolo" },
-        { "label": "Telecamere", "value": "4" },
-        { "label": "Nemici", "value": "AI custom" }
+      "id": "versus-archive",
+      "slug": "versus-archive",
+      "title": "VERSUS // ARCHIVE",
+      "titleLines": [
+        "VERSUS",
+        "// ARCHIVE"
       ],
-      "aiSquad": [
+      "kind": "Draft da tavolo in 3D",
+      "mode": "main",
+      "period": "Dal 6 al 21 dicembre 2026",
+      "status": "Giocabile e completo (0.1.0), online a distanza in beta",
+      "artifact": "versus",
+      "theme": {
+        "accentHex": "#E5383B",
+        "accentOklch": "oklch(0.61 0.209 25)",
+        "secondaryOklch": "oklch(0.57 0.202 262)",
+        "bgOklch": "oklch(0.20 0.006 271)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          0.42,
+          0.44
+        ],
+        "tints": [
+          "oklch(0.73 0.115 85)",
+          "oklch(0.68 0.025 252)",
+          "oklch(0.95 0.013 82)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "dial_click"
+      },
+      "tagline": "Due rivali pescano 14 personaggi, li mettono in sette sedi a testa e li fanno scontrare.",
+      "summary": "È un gioco da browser per 1-10 persone, fatto da fan e non commerciale. Nella partita classica due rivali pescano a turno 14 personaggi da un archivio di 602 schede, li incastrano in sette sedi a testa e poi li fanno scontrare, lastra contro lastra. Tutto succede su una consolle d'acciaio e ottone, dentro il Caveau 07.",
+      "aside": "Il documento di design vieta ancora ogni musica, e intanto il gioco ha cinque brani per le sue fasi.",
+      "stack": [
+        "TypeScript",
+        "three.js WebGPU e TSL",
+        "Vite",
+        "GSAP",
+        "Rapier",
+        "Tailwind CSS",
+        "WebSocket",
+        "Redis",
+        "Vercel Functions",
+        "Playwright",
+        "Python e ONNX"
+      ],
+      "facts": [
         {
-          "model": "claude",
-          "share": 45,
-          "role": "AI degli animatronici",
-          "highlight": "Ha scritto la macchina a stati che decide quando un animatronico si muove, si ferma o ti ha già visto."
+          "label": "Schede in archivio",
+          "value": "602, da 188 serie"
         },
         {
-          "model": "gpt",
-          "share": 35,
-          "role": "Pygame & Packaging",
-          "highlight": "Ha portato il gioco da script a eseguibile standalone, asset compresi."
+          "label": "Modi di giocare",
+          "value": "14, classica compresa"
         },
         {
-          "model": "gemini",
-          "share": 20,
-          "role": "Atmosfera & Feed video",
-          "highlight": "Ha definito il linguaggio delle telecamere: disturbo, tagli e il ritmo della paura."
+          "label": "Commit",
+          "value": "364 in 16 giorni"
+        },
+        {
+          "label": "Partite simulate per il bilanciamento",
+          "value": "20.000: chi pesca per primo vince il 50,8%"
+        }
+      ],
+      "features": [
+        {
+          "title": "Il draft",
+          "text": "Quattordici estrazioni dal quadrante centrale, a turno. Se una lastra non convince si può scartare, ma una volta sola per partita."
+        },
+        {
+          "title": "Sette sedi",
+          "text": "Potenza, Velocità, Abilità, Resistenza, Intelligenza, Maestria e Capitano. Il Capitano dà fino a +5 a tutte le altre."
+        },
+        {
+          "title": "Lo scambio finale",
+          "text": "Ognuno può invertire due sedi. Chi ha pescato per primo decide per ultimo, e i voti restano sigillati fino allo scontro."
+        },
+        {
+          "title": "Lo scontro",
+          "text": "Sette duelli, uno per categoria. La lastra che vince carica, il vetro dell'altra si crepa. In parità si decide tra i due Capitani."
+        },
+        {
+          "title": "Altri tredici tavoli",
+          "text": "Bluff, aste con cento crediti, draft a coppie, sfide in co-op contro un boss e una campagna a tappe."
+        },
+        {
+          "title": "Online con un codice",
+          "text": "Cinque caratteri aprono una stanza fino a dieci posti. Se la connessione cade si rientra al proprio posto, con le mosse già fatte."
+        },
+        {
+          "title": "Esplora il caveau",
+          "text": "Una visita in 24 inquadrature con i meccanismi da azionare: il diaframma a otto lamelle, la serratura a sei chiavistelli, il muro da 640 cassetti."
+        }
+      ],
+      "stories": [
+        "Un quadrato nero lampeggiava sopra il piedistallo. Era un solo pixel non valido, che l'effetto di bagliore sfocava fino a farne un blocco. Ora ogni colore non valido viene ripulito prima di arrivare al bagliore.",
+        "Accendere una luce dopo l'avvio ricompilava 46 pipeline e bloccava il titolo per sette secondi. Da lì è nata una regola: il numero di luci in scena non cambia mai.",
+        "Piastre d'angolo, dissipatori e un movimento a ingranaggi erano già modellati. Dalla camera di gioco sembravano pezzi appoggiati a caso, quindi li abbiamo tolti: il tavolo si arricchisce solo con incisioni e finiture."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "La direzione: la lista dei personaggi, il pack grafico, le prove, i difetti segnalati con le schermate, le priorità e il via libera a ogni versione."
+        },
+        {
+          "who": "Claude",
+          "did": "La gran parte del codice: 325 commit su 364, compreso il tavolo con i suoi materiali."
+        },
+        {
+          "who": "Gemini",
+          "did": "Un passaggio sul 3D lasciato a metà e completato dopo. Un commit gli attribuisce anche un restyling dell'interfaccia."
+        },
+        {
+          "who": "Antigravity",
+          "did": "L'audio: 70 effetti masterizzati, i tappeti sonori delle fasi, la calibrazione dei volumi."
+        },
+        {
+          "who": "ImageGen",
+          "did": "Le quattro leghe delle lastre, le quattro effigi animali, alcune texture e gli studi del caveau."
+        }
+      ],
+      "limits": [
+        "I ritratti dei personaggi sono di altri: qui non si vedono, e prima di una distribuzione pubblica vanno sostituiti con immagini licenziate.",
+        "Il gioco online a distanza è ancora dichiarato beta.",
+        "Sul telefono ci sono solo prove automatiche e in emulazione: nessuna è documentata su un apparecchio vero."
+      ],
+      "links": [
+        {
+          "label": "Il codice su GitHub",
+          "url": "https://github.com/hoffo1987/versus-archive"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/versus-tavolo.webp",
+          "alt": "La consolle pronta per la prima pescata, con i tasti avorio delle sette categorie.",
+          "width": 1000,
+          "height": 562
+        },
+        {
+          "src": "/shots/versus-diaframma.webp",
+          "alt": "Il quadrante da vicino: disco rabescato e otto lamelle attorno all’obiettivo.",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "src": "/shots/versus-schedario.webp",
+          "alt": "Un cassetto dello schedario, con i divisori delle sette categorie.",
+          "width": 960,
+          "height": 540
+        },
+        {
+          "src": "/shots/versus-serratura.webp",
+          "alt": "La serratura del portale 07: sei chiavistelli attorno alla giunzione.",
+          "width": 960,
+          "height": 540
         }
       ],
       "explodedCallouts": [
-        { "partId": "bezel", "label": "CORNICE CAM", "owner": "gpt", "detail": "Quattro tasti fisici, quattro telecamere in diretta." },
-        { "partId": "tube", "label": "TUBO CATODICO", "owner": "gemini", "detail": "Feed di sorveglianza con scanline e segnale instabile." },
-        { "partId": "shell", "label": "CASE IN LAMIERA", "owner": "claude", "detail": "Dagli un colpo: il segnale salta, come nel gioco." },
-        { "partId": "board", "label": "SCHEDA LOGICA", "owner": "claude", "detail": "Qui gira la macchina a stati degli animatronici." },
-        { "partId": "antenna", "label": "ANTENNA", "owner": "gemini", "detail": "Più interferenze, più tensione." }
+        {
+          "partId": "lastra-rossa",
+          "label": "Lastra rossa",
+          "detail": "Primo giocatore. Nel gioco l'animale è sul retro della carta e dice la rarità."
+        },
+        {
+          "partId": "lastra-blu",
+          "label": "Lastra blu",
+          "detail": "Secondo giocatore. Gufo Cult, volpe Rare, falena Epic, leone Mythic."
+        },
+        {
+          "partId": "quadrante",
+          "label": "Quadrante",
+          "detail": "Da qui escono le estrazioni. Il disco ha 144 divisioni."
+        },
+        {
+          "partId": "diaframma",
+          "label": "Diaframma",
+          "detail": "Otto lamelle che ruotano sovrapposte e scoprono la luce."
+        },
+        {
+          "partId": "consolle",
+          "label": "Consolle",
+          "detail": "Sette sedi per lato, una per ogni categoria del duello."
+        },
+        {
+          "partId": "targa",
+          "label": "Targa",
+          "detail": "Nel gioco ruota sui perni e mostra il nome della carta in campo."
+        }
       ],
-      "interactiveHint": "Cambia telecamera dai tasti sulla cornice. Colpisci il case sul lato."
+      "interactiveHint": "Premi Scontro, gira la ghiera o tocca una lastra per cambiarla."
     },
     {
-      "id": "roster-deck",
-      "slug": "roster-deck",
-      "title": "ROSTER DECK",
-      "titleLines": ["ROSTER", "DECK"],
-      "subtitle": "Cross-Franchise Character Team-Builder",
-      "mode": "main",
-      "yearMonth": "2026-09",
-      "status": "PROTOTYPE",
-      "artifact": "deck-player",
-      "theme": {
-        "accentHex": "#00CFE8",
-        "accentOklch": "oklch(0.79 0.18 205)",
-        "secondaryOklch": "oklch(0.36 0.12 262)",
-        "bgOklch": "oklch(0.15 0.03 245)",
-        "inkHex": "#09090B",
-        "hdrRimRgb": [0.25, 1.5, 1.9]
-      },
-      "audio": { "bgmUrl": "/audio/bgm/roster_preview.ogg", "interactSfxId": "deck_eject" },
-      "stack": ["TypeScript", "Web Audio", "iTunes Preview API", "Canvas"],
-      "summary": "Il team-builder che mescola personaggi di franchise diversi nello stesso roster. Ogni scelta ha il suo tema musicale, preso dalle anteprime di iTunes, e una carta disegnata su Canvas.",
-      "chaosComment": "Bilanciare personaggi di dodici franchise diversi: impossibile. Litigare sul roster: garantito.",
-      "metrics": [
-        { "label": "Linguaggio", "value": "TypeScript" },
-        { "label": "Audio", "value": "Web Audio" },
-        { "label": "Anteprime", "value": "iTunes API" },
-        { "label": "Grafica", "value": "Canvas" }
+      "id": "last-one-standing",
+      "slug": "last-one-standing",
+      "title": "LAST ONE STANDING",
+      "titleLines": [
+        "LAST ONE",
+        "STANDING"
       ],
-      "aiSquad": [
+      "kind": "Gioco web da guardare",
+      "mode": "main",
+      "period": "Dal 1° novembre al 22 dicembre 2026",
+      "status": "Giocabile nel browser",
+      "artifact": "last-one",
+      "theme": {
+        "accentHex": "#1EF6B5",
+        "accentOklch": "oklch(0.86 0.178 165)",
+        "secondaryOklch": "oklch(0.97 0.007 89)",
+        "bgOklch": "oklch(0.16 0.009 169)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          0.4,
+          1.7,
+          1.25
+        ],
+        "tints": [
+          "oklch(0.51 0.11 165)",
+          "oklch(0.91 0.115 170)",
+          "oklch(0.3 0.045 168)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "crystal_break"
+      },
+      "tagline": "Un battle royale da guardare: fai il cast, scegli l'arena, ne resta in piedi uno.",
+      "summary": "Si compone un cast, con caratteristiche, tratti e legami, e si sceglie una di dieci arene. Poi la partita si guarda fase per fase, da spettatore, da mentore di un concorrente o da regista. Tutto succede in un mondo 3D costruito in codice e disegnato come un manifesto: nero, carta e una tinta sola, che cambia con l'arena.",
+      "aside": "La regola scritta a novembre per rifare la grafica: nessuna schermata deve sembrare una dashboard.",
+      "stack": [
+        "JavaScript senza framework",
+        "CSS con clip-path",
+        "three.js r187",
+        "GLSL",
+        "SVG disegnati in codice",
+        "Web Worker",
+        "WebAudio",
+        "IndexedDB",
+        "Firebase",
+        "GitHub Actions"
+      ],
+      "facts": [
         {
-          "model": "gemini",
-          "share": 40,
-          "role": "Dati & Roster",
-          "highlight": "Ha messo ordine tra personaggi, ruoli e franchise in un unico schema confrontabile."
+          "label": "Arene",
+          "value": "10"
         },
         {
-          "model": "claude",
-          "share": 35,
-          "role": "Architettura TypeScript",
-          "highlight": "Ha separato logica del team, audio e disegno, così un personaggio nuovo è solo una riga di dati."
+          "label": "Condizioni meteo",
+          "value": "96"
         },
         {
-          "model": "gpt",
-          "share": 25,
-          "role": "Web Audio & Canvas",
-          "highlight": "Ha agganciato le anteprime musicali alle carte senza ritardi tra click e suono."
+          "label": "Armi illustrate",
+          "value": "132"
+        },
+        {
+          "label": "Trofei",
+          "value": "40"
+        }
+      ],
+      "features": [
+        {
+          "title": "Dieci arene",
+          "text": "Ognuna è un'isola spezzata con zone, meteo, giorno e notte suoi. Nel liceo e nell'ufficio non muore nessuno: si viene eliminati, o licenziati."
+        },
+        {
+          "title": "La diretta",
+          "text": "I concorrenti sono sagome di carta che saltellano da una zona all'altra. Quando uno muore la carta si spezza lungo un taglio e il contatore perde una tacca."
+        },
+        {
+          "title": "Stesso seme",
+          "text": "La partita è già calcolata prima che la grafica la racconti. Con la stessa versione del gioco, stesso seme, stesso cast e stesse regole danno lo stesso finale."
+        },
+        {
+          "title": "Memoria lunga",
+          "text": "Affinità, debiti, vendette, tradimenti, lutti: ogni concorrente ricorda. Sotto ogni evento c'è scritto cosa cambia e perché."
+        },
+        {
+          "title": "Tre ruoli",
+          "text": "Spettatore, giocatore, regista. Si danno ordini, si puntano crediti, si mandano doni. Un intervento cambia il futuro, mai quello che è già successo."
+        },
+        {
+          "title": "La festa",
+          "text": "Con gli amici sullo stesso telefono, oppure in una stanza online con un codice di quattro lettere."
+        },
+        {
+          "title": "Senza 3D",
+          "text": "Chi spegne la grafica trova al suo posto una stampa dello stesso luogo, tinta con il colore dell'arena."
+        }
+      ],
+      "stories": [
+        "Le transizioni tra le sezioni erano state rifatte più corte. Sei minuti dopo sono tornate quelle lunghe, perché le nuove erano troppo veloci. Circa 1,4 secondi: adesso è una regola scritta.",
+        "La pagina dei concorrenti restava vuota. La telecronaca aveva una funzione con lo stesso nome e prendeva il posto dell'altra. Da allora un test vieta due funzioni omonime.",
+        "Il sito sembrava un gestionale, e per capire perché sono state contate le regole di stile: 294 arrotondavano gli angoli, 10 li tagliavano e 12 inclinavano le forme. Da lì è stato ritagliato tutto."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, la direzione e il giudizio: quali funzioni tenere, come giocare in festa, quali versioni rifare."
+        },
+        {
+          "who": "Claude",
+          "did": "La maggior parte del codice di novembre e il rifacimento in 3D, con più agenti in parallelo."
+        },
+        {
+          "who": "Midjourney",
+          "did": "Banner, sigilli e pennellate del sito. Le scene 3D invece sono tutte in codice."
+        },
+        {
+          "who": "ImageGen",
+          "did": "Il logo e le tre sagome generiche dei concorrenti."
+        },
+        {
+          "who": "Suno",
+          "did": "La musica del gioco. Qui non c'è."
+        }
+      ],
+      "limits": [
+        "Per la festa online bisogna prima creare un proprio database Firebase e collegarlo al gioco.",
+        "I 13.048 modelli di evento sono strutture da ricombinare, non scene scritte a mano una per una."
+      ],
+      "links": [
+        {
+          "label": "Il codice del gioco",
+          "url": "https://github.com/hoffo1987/Last-One-Standing"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/last-one-giorno.webp",
+          "width": 1040,
+          "height": 488,
+          "alt": "La home di giorno: in basso una partita vera va avanti da sola, e ne restano 19."
+        },
+        {
+          "src": "/shots/last-one-notte.webp",
+          "width": 1040,
+          "height": 488,
+          "alt": "La stessa home di notte: è la stessa lastra, stampata con meno luce."
+        },
+        {
+          "src": "/shots/last-one-arena.webp",
+          "width": 600,
+          "height": 626,
+          "alt": "La scelta dell'arena: il Reame Incantato e le sue sette zone."
+        },
+        {
+          "src": "/shots/last-one-trofei.webp",
+          "width": 1040,
+          "height": 457,
+          "alt": "La sala dei trofei, con quello ancora da vincere in sagoma."
         }
       ],
       "explodedCallouts": [
-        { "partId": "cartridge", "label": "CARTUCCIA ROSTER", "owner": "gemini", "detail": "Ogni cartuccia è una squadra. EJECT la spara fuori." },
-        { "partId": "screen", "label": "SPETTRO A 12 FPS", "owner": "gpt", "detail": "Analisi audio reale, disegnata a scatti." },
-        { "partId": "controls", "label": "EJECT / PLAY", "owner": "claude", "detail": "Due tasti, due molle: niente menu di mezzo." },
-        { "partId": "shell", "label": "SCOCCA", "owner": "claude", "detail": "Tiene insieme logica, audio e disegno." },
-        { "partId": "battery", "label": "PACCO BATTERIA", "owner": "gemini", "detail": "Alimenta le discussioni su chi è il più forte." }
+        {
+          "partId": "isola",
+          "label": "Isola spezzata",
+          "detail": "Dodici blocchi. Nel gioco, quando una zona chiude, il suo cade nel vuoto."
+        },
+        {
+          "partId": "figura",
+          "label": "L'ultimo in piedi",
+          "detail": "La figura del marchio, sempre di spalle: guarda l'arena con te."
+        },
+        {
+          "partId": "sciarpa",
+          "label": "Sciarpa",
+          "detail": "Due code vive. Nella home del gioco una folata le tende ogni 13,6 secondi."
+        },
+        {
+          "partId": "anello",
+          "label": "Anello",
+          "detail": "Otto pezzi. A ogni scatto cambia arena, e con l'arena la tinta."
+        },
+        {
+          "partId": "lumi",
+          "label": "I 24 lumi",
+          "detail": "Uno per concorrente della partita rapida. Toccane uno e si spegne."
+        }
       ],
-      "interactiveHint": "EJECT espelle la cartuccia. PLAY avvia la traccia e lo spettro."
+      "interactiveHint": "Spegni i lumi uno alla volta, finché ne resta uno."
     },
     {
-      "id": "silicon-bench",
-      "slug": "silicon-lab",
-      "title": "SILICON LAB",
-      "titleLines": ["SILICON", "LAB"],
-      "subtitle": "PC Tuning, Shader Mods & Handheld Homebrew",
-      "mode": "main",
-      "yearMonth": "2026-03",
-      "status": "EXPERIMENT",
-      "artifact": "modchip-board",
-      "theme": {
-        "accentHex": "#4BE34B",
-        "accentOklch": "oklch(0.82 0.24 142)",
-        "secondaryOklch": "oklch(0.38 0.09 155)",
-        "bgOklch": "oklch(0.12 0.02 150)",
-        "inkHex": "#09090B",
-        "hdrRimRgb": [0.4, 1.8, 0.45]
-      },
-      "audio": { "interactSfxId": "pcb_relay" },
-      "stack": ["engine.ini", "OptiScaler", "ReShade", "Atmosphere/Ultrahand"],
-      "summary": "Il banco prova: file engine.ini riscritti riga per riga, upscaler sostituiti con OptiScaler, shader ReShade e overlay homebrew per console portatili. Si cambia una cosa, si misura, si tiene solo quello che funziona.",
-      "chaosComment": "Quaranta righe di engine.ini cambiate. Ne serviva una. Non sappiamo quale.",
-      "metrics": [
-        { "label": "Config", "value": "engine.ini" },
-        { "label": "Upscaler", "value": "OptiScaler" },
-        { "label": "Shader", "value": "ReShade" },
-        { "label": "Overlay", "value": "Ultrahand" }
+      "id": "il-circuito",
+      "slug": "il-circuito",
+      "title": "IL CIRCUITO",
+      "titleLines": [
+        "IL",
+        "CIRCUITO"
       ],
-      "aiSquad": [
+      "kind": "Archivio di scrittura",
+      "mode": "main",
+      "period": "Dal 17 settembre 2026, in corso",
+      "status": "Sito in uso, app Android 2.5.0",
+      "artifact": "circuito",
+      "theme": {
+        "accentHex": "#D27F46",
+        "accentOklch": "oklch(0.674 0.126 53.3)",
+        "secondaryOklch": "oklch(0.53 0.095 178)",
+        "bgOklch": "oklch(0.19 0.015 181)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          0.98,
+          0.5
+        ],
+        "tints": [
+          "oklch(0.53 0.095 178)",
+          "oklch(0.80 0.155 80)",
+          "oklch(0.59 0.127 49)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "wire_spark"
+      },
+      "tagline": "Un gruppo di persone scrive, dentro un mondo fatto di strisce di carta e rame.",
+      "summary": "È il sito dove un gruppo di persone tiene i propri scritti: testo, foto e disegni a mano sullo stesso foglio. I pensieri del diario si leggono per intero. Gli scritti completi partecipano al Podio del mese. Dietro ogni pagina c'è un solo fascio di strisce di carta con il taglio di rame: cambia forma a ogni sezione, di giorno prende la luce di una finestra e di notte ci corre dentro la corrente.",
+      "aside": "A ottobre sono entrate animazioni in stile sito premiato, e sono uscite lo stesso giorno.",
+      "stack": [
+        "React",
+        "TypeScript",
+        "WebGPU e WGSL a mano",
+        "Firebase",
+        "Web Audio",
+        "Web Speech API",
+        "CSS Custom Highlight API",
+        "Tailwind",
+        "Capacitor",
+        "Vercel",
+        "GitHub Actions"
+      ],
+      "facts": [
         {
-          "model": "gpt",
-          "share": 40,
-          "role": "Shader & Debug",
-          "highlight": "Ha letto i log di avvio e isolato i conflitti tra ReShade e gli upscaler."
+          "label": "Forme della stessa carta",
+          "value": "10"
         },
         {
-          "model": "claude",
-          "share": 35,
-          "role": "Tuning & Automazione",
-          "highlight": "Ha trasformato le prove sparse su engine.ini in un metodo: una modifica, una misura, un verdetto."
+          "label": "Strisce nel fascio",
+          "value": "da 48 a 104"
         },
         {
-          "model": "gemini",
-          "share": 25,
-          "role": "Ricerca & Documentazione",
-          "highlight": "Ha confrontato forum, wiki e changelog per capire quali variabili contano davvero."
+          "label": "Librerie 3D",
+          "value": "nessuna"
+        },
+        {
+          "label": "Commit",
+          "value": "253"
+        }
+      ],
+      "features": [
+        {
+          "title": "Una carta, dieci forme",
+          "text": "Vortice all'accesso, righe di quaderno mentre si scrive, libro aperto per gli scritti, coccarde per il podio. Le strisce sono sempre le stesse."
+        },
+        {
+          "title": "Parole in filigrana",
+          "text": "Dentro la carta ci sono frasi che si leggono solo in controluce, separate dal segno del circuito."
+        },
+        {
+          "title": "Le scintille",
+          "text": "Chi legge un pensiero accende una frase con una di quattro emozioni, e ogni emozione è una forma d'onda. Non è un voto: la vedono solo chi ha scritto, senza sapere da chi arriva, e chi amministra."
+        },
+        {
+          "title": "Il foglio",
+          "text": "Testo, foto e disegno a mano libera nella stessa pagina, a quadretti, a righe o bianca. Le bozze le legge solo chi le scrive."
+        },
+        {
+          "title": "Podio del mese",
+          "text": "Una sala in 3D con un finestrone, tre piedistalli di marmo e le coppe. Per chi partecipa resta coperta da un telo fino ai giorni della presentazione."
+        },
+        {
+          "title": "La consegna",
+          "text": "Quando si manda uno scritto la pagina si arrotola come un rullo, e le strisce diventano stelle filanti."
+        },
+        {
+          "title": "Il tasto d'accensione",
+          "text": "Al primo accesso è tutto buio e c'è un tasto. Premendolo partono quindici secondi di film a tempo di musica."
+        }
+      ],
+      "stories": [
+        "Ho chiesto di rifare da capo tutto il 3D e le animazioni del sito: ne è uscito il mondo di carta.",
+        "La prima sala del podio l'ho bocciata perché era troppo ferma. Ora si muove, si tocca, e misura la scheda video per scegliere quanto dettaglio mostrare.",
+        "Nel podio comparivano quadrati neri. Era un solo pixel senza un numero valido: passando nella sfocatura della luce si allargava a macchia."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "Le richieste, la direzione artistica, le prove sui dispositivi, la scelta dei suoni e il via a ogni pubblicazione. Il tasto d'accensione è un'idea mia."
+        },
+        {
+          "who": "Claude",
+          "did": "Il vetro, le scintille, il podio, la presentazione, il marchio in WebGPU e il mondo di carta."
+        },
+        {
+          "who": "Codex",
+          "did": "Due rami: il lavoro su telefoni, 3D e musica, e una revisione della presentazione d'ingresso, con camera, coreografia e profondità di campo."
+        },
+        {
+          "who": "Cursor",
+          "did": "Due commit: il vetro opaco e la luce che segue il puntatore."
+        }
+      ],
+      "limits": [
+        "Il mondo di carta è da provare su Safari, su Firefox e su un telefono vero.",
+        "La lettura ad alta voce non funziona dentro l'app Android.",
+        "L'app non è ancora uscita sugli store."
+      ],
+      "links": [
+        {
+          "label": "Il codice del sito",
+          "url": "https://github.com/hoffo1987/zibaldone_2"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/circuito-accesso.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "La pagina d'accesso di notte: il vortice di carta gira attorno al marchio."
+        },
+        {
+          "src": "/shots/circuito-coccarde.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Le tre coccarde del Podio del mese, di giorno."
+        },
+        {
+          "src": "/shots/circuito-scrivi.webp",
+          "width": 1150,
+          "height": 647,
+          "alt": "Un nuovo scritto: dietro il modulo la carta diventa righe di quaderno."
+        },
+        {
+          "src": "/shots/circuito-libro.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Gli scritti completi: un libro aperto visto dal taglio."
         }
       ],
       "explodedCallouts": [
-        { "partId": "chip-claude", "label": "CHIP CLAUDE", "owner": "claude", "detail": "Tuning e automazione. Cliccalo: filtra i suoi progetti." },
-        { "partId": "chip-gemini", "label": "CHIP GEMINI", "owner": "gemini", "detail": "Ricerca e documentazione. Accende la sua pista." },
-        { "partId": "chip-gpt", "label": "CHIP GPT", "owner": "gpt", "detail": "Shader e debug. Il relè scatta quando lo attivi." },
-        { "partId": "board", "label": "PCB A 4 STRATI", "owner": "claude", "detail": "Piste in rame che collegano chip e condensatori." },
-        { "partId": "caps", "label": "CONDENSATORI", "owner": "gpt", "detail": "Dove arriva la corrente quando un modello lavora." }
+        {
+          "partId": "piastra",
+          "label": "Piastra",
+          "detail": "Il logo 3D del sito: gira a spinte, e un nastro stampa quante ne ha ricevute."
+        },
+        {
+          "partId": "c",
+          "label": "La C",
+          "detail": "Ridisegnata in WebGPU con gli stessi vertici della versione three.js."
+        },
+        {
+          "partId": "stanghetta",
+          "label": "Stanghetta",
+          "detail": "Nel marchio un impulso di luce percorre la C, poi questa pista."
+        },
+        {
+          "partId": "ambra",
+          "label": "Nodo ambra",
+          "detail": "Si accende quando l'impulso ha finito il giro della C."
+        },
+        {
+          "partId": "carta",
+          "label": "Carta e rame",
+          "detail": "Nel fascio vero circa una striscia su sei è un filo di rame."
+        }
       ],
-      "interactiveHint": "Clicca un chip: accende le sue piste e filtra i progetti di quel modello."
+      "interactiveHint": "Premi il nodo ambra per fare notte, tocca la carta per cambiarle forma."
     },
     {
-      "id": "chaos-tapes",
-      "slug": "chaos-tapes",
-      "title": "B-SIDES // CHAOS",
-      "titleLines": ["B-SIDES", "//CHAOS"],
-      "subtitle": "Satirical AI Tracks, Phonetics & Kling Anime Clips",
+      "id": "beyond-the-fog",
+      "slug": "beyond-the-fog",
+      "title": "BEYOND THE FOG",
+      "titleLines": [
+        "BEYOND",
+        "THE FOG"
+      ],
+      "kind": "Mod horror per Minecraft",
+      "mode": "main",
+      "period": "Novembre 2026",
+      "status": "Versione 1.0.0, dal primo atto all'epilogo",
+      "artifact": "fog",
+      "theme": {
+        "accentHex": "#A58BFF",
+        "accentOklch": "oklch(0.71 0.166 292)",
+        "secondaryOklch": "oklch(0.53 0.207 22)",
+        "bgOklch": "oklch(0.18 0.013 271)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.1,
+          0.93,
+          1.7
+        ],
+        "tints": [
+          "oklch(0.87 0.045 308)",
+          "oklch(0.34 0.125 18)",
+          "oklch(0.44 0.029 268)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "bone_crack"
+      },
+      "tagline": "Una presenza copia i tuoi amici, poi prende il posto della luna.",
+      "summary": "Una mod pensata per il server di un gruppo di amici. All'inizio la presenza è solo un errore nel gioco. Poi copia i giocatori, trova un corpo e alla fine si appende in cielo: una luna con due occhi e una bocca verticale. Sono cinque atti, e un regista sul server decide quando passare al successivo. Lo fa sempre di notte.",
+      "aside": "Novantadue commit in cinque giorni, e il README è ancora quello di esempio.",
+      "stack": [
+        "Java 21",
+        "NeoForge 21.1",
+        "GLSL",
+        "OpenGL",
+        "glTF 2.0",
+        "Blender",
+        "Blockbench",
+        "Python",
+        "ffmpeg"
+      ],
+      "facts": [
+        {
+          "label": "Eventi",
+          "value": "162"
+        },
+        {
+          "label": "Campagna prevista",
+          "value": "da 12 a 16 ore"
+        },
+        {
+          "label": "Documenti da ritrovare",
+          "value": "31"
+        },
+        {
+          "label": "Righe di Java",
+          "value": "98.466 in 359 file"
+        }
+      ],
+      "features": [
+        {
+          "title": "Due amici, un cartello",
+          "text": "Davanti allo stesso cartello uno legge «non fidarti di» e il nome dell'altro. L'altro legge «guarda dietro di te»."
+        },
+        {
+          "title": "Le promesse",
+          "text": "Quasi ogni evento ha un'intenzione dichiarata, e più di cento su 162 lasciano una promessa che torna più avanti. Se qualcosa ti ha guardato in un posto, quando ci ripassi trovi impronte di cenere che arrivano fino alla tua schiena."
+        },
+        {
+          "title": "I Fari di Stabilità",
+          "text": "Un blocco d'ametista con sopra una lanterna dell'anima. Entro 20 blocchi la copia dei tuoi amici non compare. Alla fine del secondo atto il Faro più vicino si spegne."
+        },
+        {
+          "title": "Il Reame dell'Eclissi",
+          "text": "Un mondo a parte, da 1 a 8 giocatori. Tre altari, tre prove diverse: Sguardo, Ombre, Risonanza. Le pietre qui attorno sono i suoi blocchi."
+        },
+        {
+          "title": "La Luna Pallida",
+          "text": "Due occhi di misura diversa che seguono ogni giocatore, una bocca verticale, sette anelli di vertebre. A ogni rintocco se ne spezza uno."
+        },
+        {
+          "title": "Il taglio",
+          "text": "Un solo fendente in diagonale. Per 2,6 secondi la Luna sembra ancora intera, poi le due metà scivolano via. In cielo resta una cicatrice d'argento per tre notti."
+        },
+        {
+          "title": "Il Teatro",
+          "text": "Un programma separato apre finestre finte fuori dal gioco, solo se dai il consenso. I livelli sono quattro, una combinazione di tasti chiude tutto e nessun dato viene inviato."
+        }
+      ],
+      "stories": [
+        "Alla prima prova in gioco il corpo del mostro era goffo: non era credibile né in piedi né quando toccava terra, e l'ho bocciato. Da lì viene la regola di tutto il lavoro successivo: anatomia sbagliata, fisica giusta.",
+        "La musica dell'inseguimento non faceva paura e stava fuori posto, quindi l'ho bocciata. Adesso c'è un ambiente di 64 secondi senza nessun tono puro, perché un tono si sente come un fischio.",
+        "Il mostro della fine compariva già nel primo atto: la promessa di un evento lo chiamava troppo presto. È stato l'ultimo difetto corretto."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, la storia, i limiti di sicurezza. Ho giudicato i video girati in gioco e fatto rifare quello che non andava."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "La sequenza degli eventi, la rete, la narrativa, gran parte della fisica e il controllo finale."
+        },
+        {
+          "who": "Claude Fable 5.2",
+          "did": "La Luna, gli shader e la regia del taglio."
+        },
+        {
+          "who": "Blender e Blockbench",
+          "did": "La forma finale della Luna e i blocchi del Reame."
+        }
+      ],
+      "limits": [
+        "Non risulta ancora una campagna intera giocata da un gruppo vero: la mod è stata provata in singolo, su un server con giocatori simulati e in giri registrati.",
+        "Le ore di campagna sono una previsione, non una misura.",
+        "È una mod non ufficiale e non risulta pubblicata su CurseForge o Modrinth. Minecraft è di Mojang e Microsoft, che non l'hanno né prodotta né approvata."
+      ],
+      "links": [],
+      "shots": [
+        {
+          "src": "/shots/fog-santuario.webp",
+          "width": 1120,
+          "height": 590,
+          "alt": "Il viale del Santuario. La Luna ha ancora i suoi anelli e la colonna di luce scende sull'altare."
+        },
+        {
+          "src": "/shots/fog-risonanza.webp",
+          "width": 1120,
+          "height": 590,
+          "alt": "La prova della Risonanza, con i glifi incisi sulle lastre del pavimento."
+        },
+        {
+          "src": "/shots/fog-occhi.webp",
+          "width": 1120,
+          "height": 462,
+          "alt": "L'ascensione: gli occhi riempiono il cielo prima che la Luna prenda forma."
+        },
+        {
+          "src": "/shots/fog-taglio.webp",
+          "width": 880,
+          "height": 418,
+          "alt": "Il taglio, un istante dopo il colpo. Le due metà non si sono ancora mosse."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "luna",
+          "label": "La Luna Pallida",
+          "detail": "Nata da formule, rifinita in Blender con degli script, mossa da uno shader."
+        },
+        {
+          "partId": "occhi",
+          "label": "Gli occhi",
+          "detail": "Hanno misure diverse. Uno ti trova subito, l'altro arriva in ritardo."
+        },
+        {
+          "partId": "denti",
+          "label": "La bocca",
+          "detail": "Verticale. Si apre un poco a ogni anello che si spezza."
+        },
+        {
+          "partId": "esterni",
+          "label": "Anelli VII, VI, V e IV",
+          "detail": "Si spezzano da fuori verso dentro, uno per rintocco."
+        },
+        {
+          "partId": "interni",
+          "label": "Anelli III, II e I",
+          "detail": "Ogni vertebra si stacca intera e va alla deriva da sola."
+        }
+      ],
+      "interactiveHint": "Ogni rintocco spezza un anello. Al settimo, tocca la Luna."
+    },
+    {
+      "id": "lanternaria",
+      "slug": "lanternaria",
+      "title": "LANTERNARIA",
+      "titleLines": [
+        "LANTERN",
+        "ARIA"
+      ],
+      "kind": "Tavolo di gioco 3D",
+      "mode": "main",
+      "period": "Dal 25 al 28 ottobre 2026",
+      "status": "Prototipo giocabile (0.1.0)",
+      "artifact": "lanternaria",
+      "theme": {
+        "accentHex": "#8FBF4D",
+        "accentOklch": "oklch(0.75 0.153 129)",
+        "secondaryOklch": "oklch(0.81 0.148 80)",
+        "bgOklch": "oklch(0.20 0.014 180)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.27,
+          1.7,
+          0.69
+        ],
+        "tints": [
+          "oklch(0.85 0.014 252)",
+          "oklch(0.55 0.095 146)",
+          "oklch(0.51 0.083 58)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "lantern_door"
+      },
+      "tagline": "Un tavolo per giocare di ruolo con gli amici, con un mondo 3D che non finisce.",
+      "summary": "Volevo un tavolo per giocare di ruolo a turni con un piccolo gruppo di amici, ma con un mondo vero in mezzo. Si apre nel browser: uno crea la stanza, gli altri entrano con un codice e muovono le miniature. Il mondo non ha bordi e nasce a pezzi da un seme, man mano che il gruppo esplora. Il master tiene i segreti e ha sempre l'ultima parola.",
+      "aside": "Le miniature si spostano, ma non camminano: le animazioni non ci sono ancora.",
+      "stack": [
+        "TypeScript",
+        "React 19",
+        "Vite 8",
+        "Babylon.js 9",
+        "WebGPU e WebGL2",
+        "Fastify 5",
+        "WebSocket",
+        "SQLite",
+        "Zod",
+        "Zustand",
+        "Vitest"
+      ],
+      "facts": [
+        {
+          "label": "Biomi",
+          "value": "12, più il mare aperto"
+        },
+        {
+          "label": "Un pezzo di mondo",
+          "value": "32 x 32 celle"
+        },
+        {
+          "label": "Oggetti di scena",
+          "value": "34, tutti fatti dal codice"
+        },
+        {
+          "label": "Test automatici",
+          "value": "226 in 14 file"
+        }
+      ],
+      "features": [
+        {
+          "title": "Un mondo senza bordi",
+          "text": "Fiumi, laghi, strade, villaggi e rovine nascono dallo stesso seme. I pezzi si possono generare in qualunque ordine e sui bordi combaciano sempre."
+        },
+        {
+          "title": "Ogni cripta ha il suo sotterraneo",
+          "text": "Si crea alla prima visita e poi resta quello. Risalendo si torna allo stesso ingresso."
+        },
+        {
+          "title": "Decide il server",
+          "text": "Scegli la miniatura e poi la cella. Il server calcola il percorso e può rifiutarlo, e i dadi li tira lui."
+        },
+        {
+          "title": "I segreti restano segreti",
+          "text": "Di una creatura nascosta il giocatore non riceve nome, posizione né modello. In combattimento il registro dice solo «una creatura nascosta»: chi è lo vede il master."
+        },
+        {
+          "title": "Le case si aprono",
+          "text": "Quando una miniatura entra in casa, tetto e pareti alte spariscono e si vedono letto, tavolo e focolare."
+        },
+        {
+          "title": "Combattimento a turni",
+          "text": "Iniziativa, critici, incantesimi con concentrazione, tiri contro la morte. Quello che il programma non sa fare lo segna il master a mano."
+        },
+        {
+          "title": "Le proprie miniature",
+          "text": "Si importano file GLB, glTF, OBJ e STL. Se li propone un giocatore, li approva il master."
+        }
+      ],
+      "stories": [
+        "C'era un errore nella lettura dei modelli importati con i dati dentro il file: il codice doveva togliere gli spazi e invece toglieva tutte le lettere «s». Adesso c'è un test che rifà proprio quell'errore.",
+        "Con certi modelli FBX lo schermo diventava nero. WebGPU accetta 8 blocchi di vertici per volta e quei file ne chiedevano da 9 a 14. Ora il programma li unisce in uno solo prima di disegnarli.",
+        "Il generatore infilava alberi e arredi dentro le case. La regola delle distanze è stata riscritta con gli ingombri veri di ogni modello e ricontrollata su 74 mappe."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, le regole del progetto in un documento di 224 righe, lo stile e le scelte."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "Il mondo senza bordi, firmato nel commit: 44 file. Una sessione Opus ha iniziato anche l'importazione delle miniature."
+        },
+        {
+          "who": "Codex",
+          "did": "Ha completato l'importazione delle miniature e l'ha ricontrollata nel browser."
+        }
+      ],
+      "limits": [
+        "Non ci sono nebbia di guerra e linea di vista: cosa si vede lo decide il master.",
+        "Manca l'audio, e l'editor delle schede è ancora parziale.",
+        "Nel piano resta da fare la prova con il gruppo vero, ognuno sul suo dispositivo."
+      ],
+      "links": [],
+      "shots": [
+        {
+          "src": "/shots/lanternaria-borgo.webp",
+          "width": 1280,
+          "height": 721,
+          "alt": "Borgo Brace di notte, lo stesso villaggio che sta sotto la lanterna."
+        },
+        {
+          "src": "/shots/lanternaria-autunno.webp",
+          "width": 1280,
+          "height": 721,
+          "alt": "Un bosco autunnale al tramonto, con l'ingresso di una cripta."
+        },
+        {
+          "src": "/shots/lanternaria-foresta.webp",
+          "width": 1280,
+          "height": 721,
+          "alt": "La foresta oscura: fanno luce solo i funghi giganti e la cripta."
+        },
+        {
+          "src": "/shots/lanternaria-bottega.webp",
+          "width": 1251,
+          "height": 704,
+          "alt": "La bottega, il catalogo delle case: qui l'interno in sezione."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "lanterna",
+          "label": "Lanterna",
+          "detail": "Ha il colore delle lanterne del gioco e il tremolio di torce e bracieri."
+        },
+        {
+          "partId": "gancio",
+          "label": "Gancio",
+          "detail": "Di notte fanno luce finestre, lanterne e bracieri, al posto del sole."
+        },
+        {
+          "partId": "tetti",
+          "label": "Tetti",
+          "detail": "Nel gioco si tolgono da soli quando una miniatura entra in casa."
+        },
+        {
+          "partId": "borgo",
+          "label": "Borgo Brace",
+          "detail": "Il primo villaggio della campagna demo, uscito dal generatore."
+        },
+        {
+          "partId": "d20",
+          "label": "Dado",
+          "detail": "Nel gioco lo tira il server, uguale per tutti al tavolo."
+        },
+        {
+          "partId": "disco",
+          "label": "Disco",
+          "detail": "27 celle di larghezza: un pezzo di mondo ne ha 32 per lato."
+        }
+      ],
+      "interactiveHint": "Accendi la lanterna, trascinala sul borgo, tira il dado. Clicca un prato: ci va la miniatura."
+    },
+    {
+      "id": "fsr-4",
+      "slug": "fsr-4",
+      "title": "FSR 4",
+      "kind": "Due mod grafiche",
+      "mode": "main",
+      "period": "Dal 12 al 27 novembre 2026",
+      "status": "Minecraft 0.2.0 funziona, FF7 Remake in alpha",
+      "artifact": "fsr4",
+      "theme": {
+        "accentHex": "#3D6BFF",
+        "accentOklch": "oklch(0.59 0.226 266)",
+        "secondaryOklch": "oklch(0.61 0.245 27)",
+        "bgOklch": "oklch(0.17 0.014 264)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          0.41,
+          0.71,
+          1.7
+        ],
+        "tints": [
+          "oklch(0.6 0.29 308)",
+          "oklch(0.86 0.21 156)",
+          "oklch(0.74 0.13 142)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "plate_slide"
+      },
+      "tagline": "Due giochi disegnati più piccoli e ricostruiti a piena risoluzione.",
+      "summary": "Due mod scritte da zero che portano AMD FSR 4.1.2 in giochi che non lo offrono di serie: Minecraft e Final Fantasy VII Remake Intergrade. Il gioco disegna un fotogramma più piccolo; la mod raccoglie colore, profondità e movimento, e FSR ricostruisce l'immagine a piena risoluzione. In Minecraft il lavoro è un ponte tra OpenGL e DirectX 12. In FF7 Remake è un aggancio dentro il renderer, con le voci nuove nel menu Grafica del gioco.",
+      "aside": "Nella scena che ho misurato, in FF7 Remake la modalità Quality non fa guadagnare fps. Lo scrivo perché è andata così.",
+      "stack": [
+        "Java",
+        "NeoForge 21.1",
+        "C++",
+        "OpenGL",
+        "DirectX 12",
+        "HLSL",
+        "GLSL",
+        "FidelityFX SDK",
+        "Anti-Lag 2 SDK",
+        "MinHook",
+        "Zig 0.13.0"
+      ],
+      "facts": [
+        {
+          "label": "Minecraft con shader",
+          "value": "da 112 a 136 fps in Qualità, 169 in Prestazioni"
+        },
+        {
+          "label": "Minecraft senza shader",
+          "value": "da 917 a 331 fps: lì conviene spegnerlo"
+        },
+        {
+          "label": "FF7 Remake a 1440p",
+          "value": "128,4 fps con FSR spento, 126,3 in Quality, 138,5 in Performance"
+        },
+        {
+          "label": "Prove su FF7 Remake",
+          "value": "66 da 20 secondi: 11 risoluzioni per 6 modalità"
+        }
+      ],
+      "features": [
+        {
+          "title": "Cinque modalità",
+          "text": "Da AA nativo a Ultra prestazioni: il mondo si disegna a piena risoluzione, o a 1/1,5, 1/1,7, 1/2 e 1/3 per lato."
+        },
+        {
+          "title": "Menu e HUD restano nitidi",
+          "text": "In Minecraft si disegnano dopo la ricostruzione, a piena risoluzione."
+        },
+        {
+          "title": "Il movimento, ricavato",
+          "text": "Minecraft non dice come si è spostata l'immagine. Un passaggio in più lo calcola dalla profondità e dalla camera di questo fotogramma e di quello prima."
+        },
+        {
+          "title": "OpenGL parla con DirectX 12",
+          "text": "Minecraft disegna con il primo, FSR lavora con il secondo. I due lati usano la stessa memoria video e si aspettano a vicenda."
+        },
+        {
+          "title": "Una pagina nelle opzioni",
+          "text": "Acceso o spento, modalità e nitidezza. Il cambio si vede subito dietro al menu di pausa e una riga dice a che risoluzione si sta disegnando."
+        },
+        {
+          "title": "Dentro il menu di FF7 Remake",
+          "text": "Sei scelte sotto Risoluzione, applicate entro due secondi. Nello stesso menu ci sono nitidezza, Anti-Lag 2 e una riga di stato."
+        },
+        {
+          "title": "Prove che girano da sole",
+          "text": "Un comando visita tutte le dimensioni di Minecraft e conta gli errori grafici: in una grossa raccolta di mod, 26 dimensioni e 0 errori."
+        }
+      ],
+      "stories": [
+        "In FF7 Remake ogni tanto compariva un fantasma. Era una copia trasparente di tutta l'immagine, grande due terzi e attaccata in alto a sinistra. Cinque correzioni giravano senza errori e nessuna lo toglieva. Alla fine era una passata finale che ogni tanto usava ancora le misure del fotogramma piccolo.",
+        "La versione 0.24 di FF7 Remake non dava errori, ma passando dal menu al gioco l'immagine poteva rompersi. È stata scartata, e da lì è rimasta una regola: zero errori non vuol dire che si vede bene.",
+        "In Minecraft, dopo un cambio di dimensione, la mod faceva circa 1.750 errori grafici al secondo. In una partita è andata avanti così tutta la notte. Da lì è nato il comando che le visita tutte da solo."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, le scelte e le prove in gioco: vedo i difetti che i contatori non segnalano e confermo a schermo ogni correzione."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "La mod di Minecraft. In FF7 Remake 12 commit su 17, tra cui la correzione del fantasma, la nitidezza nel menu e Anti-Lag 2."
+        },
+        {
+          "who": "Senza firma",
+          "did": "La base 0.38 di FF7 Remake e la correzione del vapore sdoppiato: i commit non dicono quale modello le ha scritte."
+        },
+        {
+          "who": "AMD",
+          "did": "FSR 4.1.2 e Anti-Lag 2. L'algoritmo è loro, qui c'è il lavoro per farlo entrare nei due giochi."
+        }
+      ],
+      "limits": [
+        "FF7 Remake è legato a una sola versione Steam ed è provato su una sola scheda, una RX 9060 XT. Mancano prove complete su combattimento, camera veloce e Alt-Tab.",
+        "In Minecraft il movimento segue solo la camera: mob, particelle e acqua possono lasciare una scia.",
+        "Sono mod non ufficiali e private, senza niente da scaricare. Per FF7 Remake un'altra mod, Luma, ha già FSR 4: non ho prove di fare meglio.",
+        "Le lastre di questa pagina rifanno il principio su una scena disegnata apposta. Non è FSR 4 che gira nel browser."
+      ],
+      "links": [],
+      "shots": [],
+      "explodedCallouts": [
+        {
+          "partId": "uscita",
+          "label": "Uscita",
+          "detail": "Minecraft in modalità Qualità: da 2293x913 a 3440x1369 pixel."
+        },
+        {
+          "partId": "jitter",
+          "label": "Jitter",
+          "detail": "Uno spostamento sotto il pixel a ogni fotogramma, in cicli da 8 a 71 fasi."
+        },
+        {
+          "partId": "movimento",
+          "label": "Movimento",
+          "detail": "Da dove arriva ogni pixel. In Minecraft si ricava dalla camera."
+        },
+        {
+          "partId": "profondita",
+          "label": "Profondità",
+          "detail": "Quanto è lontano ogni pixel: dice chi sta davanti a chi."
+        },
+        {
+          "partId": "colore",
+          "label": "Colore",
+          "detail": "Il fotogramma piccolo: in Prestazioni è metà per lato, un quarto dei pixel."
+        },
+        {
+          "partId": "guida",
+          "label": "Selettore",
+          "detail": "Cinque scatti, come le cinque modalità della mod di Minecraft."
+        }
+      ],
+      "interactiveHint": "Muovi l'oggetto e fermati: l'immagine si rifinisce una fase alla volta. È una dimostrazione del principio, non FSR 4."
+    },
+    {
+      "id": "wii-u-achievements",
+      "slug": "wii-u-achievements",
+      "title": "WII U ACHIEVEMENTS",
+      "titleLines": [
+        "WII U",
+        "ACHIEVEMENTS"
+      ],
+      "kind": "Obiettivi per giochi emulati",
+      "mode": "main",
+      "period": "Dal 28 ottobre al 1° novembre 2026",
+      "status": "110 obiettivi, 93 ancora sperimentali. Progetto non ufficiale",
+      "artifact": "wiiu",
+      "theme": {
+        "accentHex": "#23B5E8",
+        "accentOklch": "oklch(0.72 0.135 228)",
+        "secondaryOklch": "oklch(0.94 0.054 91)",
+        "bgOklch": "oklch(0.23 0.043 238)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          0.4,
+          1.33,
+          1.7
+        ],
+        "tints": [
+          "oklch(0.40 0.125 254)",
+          "oklch(0.79 0.140 84)",
+          "oklch(0.68 0.190 139)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "medal_ring"
+      },
+      "tagline": "Legge la partita dall'emulatore e ti dà la medaglia quando te la sei meritata.",
+      "summary": "Un programma per Windows che aggiunge gli obiettivi da sbloccare ai giochi Wii U emulati sul PC. Legge la memoria di Cemu senza scriverci, capisce cosa è successo nella partita e fa comparire una medaglia sopra il gioco. Il primo gioco è The Wind Waker HD. Funziona come app a parte o dentro una versione modificata dell'emulatore.",
+      "aside": "Il primo sblocco dal vivo è stato «Primi spiccioli»: dieci rupie in tasca.",
+      "stack": [
+        "C# 5",
+        ".NET Framework x64",
+        "Windows Forms",
+        "GDI+",
+        "API Win32",
+        "Cemu 2.6",
+        "C++",
+        "Media Foundation",
+        "GitHub Actions",
+        "Claude Code"
+      ],
+      "facts": [
+        {
+          "label": "Obiettivi",
+          "value": "110, di cui 93 sperimentali"
+        },
+        {
+          "label": "Medaglie",
+          "value": "53 di bronzo, 47 d'argento, 10 d'oro"
+        },
+        {
+          "label": "Letture della memoria",
+          "value": "10 al secondo"
+        },
+        {
+          "label": "Codice",
+          "value": "8.879 righe di C#, nessun pacchetto esterno"
+        }
+      ],
+      "features": [
+        {
+          "title": "Guarda e non tocca",
+          "text": "Legge la memoria di Cemu ogni 100 millisecondi, in sola lettura. Se torni al menu o carichi un salvataggio si mette in attesa da solo."
+        },
+        {
+          "title": "Tre conferme",
+          "text": "Una lettura sola può sbagliare. Dopo un caricamento aspetta 750 millisecondi che il luogo sia stabile, poi la condizione deve risultare vera per tre letture di fila."
+        },
+        {
+          "title": "La notifica",
+          "text": "Un cartiglio sopra il gioco che non ruba clic né tastiera. La medaglia arriva grigia, gira come una moneta e prende colore. Dura 5,6 secondi."
+        },
+        {
+          "title": "Quattro stati",
+          "text": "Sbloccato, da sbloccare, sperimentale, non attivo. Si distinguono da icona, parola e forma, mai solo dal colore."
+        },
+        {
+          "title": "Uno stile per ogni gioco",
+          "text": "Il catalogo è neutro. Quando entri in un gioco la finestra cambia aspetto: qui pergamena, onde, cornici blu e oro e una bussola che segna i progressi."
+        },
+        {
+          "title": "Riparte da dove sei",
+          "text": "Se il salvataggio è già avanti, riconosce le condizioni già soddisfatte. Recupera anche i progressi fatti con le versioni precedenti."
+        },
+        {
+          "title": "Dentro l'emulatore",
+          "text": "C'è anche un fork di Cemu 2.6 con motore e pannello nello stesso processo. Si apre dal menu Strumenti."
+        }
+      ],
+      "stories": [
+        "Quando uscivi da una casa, il gioco scriveva «sea» sopra un nome più lungo e in memoria restavano due lettere di troppo. Il lettore non riconosceva più il luogo e l'app aspettava per sempre.",
+        "Il primo Pezzo di cuore bloccava tutto. La salute massima diventava 13, che non è un multiplo di 4, e veniva scartata come dato sbagliato.",
+        "Con tutto il kit grafico sullo schermo era troppo carico. Tolto quasi tutto, mancavano il vento, le onde e la pergamena. La versione finale sta in mezzo."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, le prove in partita sul mio PC, le cornici, 52 medaglie su 110 e le scelte di composizione. Le altre 58 medaglie sono montaggi fatti da uno script con immagini pubbliche del gioco."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "15 commit su 26: interfaccia, stile per gioco, scorrimento veloce, recupero dei progressi, integrazione in Cemu."
+        },
+        {
+          "who": "Codex",
+          "did": "Un ramo con il suo nome rinforza il motore degli obiettivi e aggiunge il catalogo dei giochi. I commit non sono firmati, e nemmeno il primo pacchetto, dove il motore c'era già."
+        },
+        {
+          "who": "Grok 4.7",
+          "did": "Un commit che non compilava, smontato e riparato il giorno dopo."
+        }
+      ],
+      "limits": [
+        "93 rilevamenti su 110 aspettano ancora una prova in partita.",
+        "C'è un solo gioco, in versione europea v0, e solo su Cemu 2.6.",
+        "Nel fork devo ancora provare una partita intera e la notifica a schermo intero."
+      ],
+      "links": [
+        {
+          "label": "Il codice dell'app",
+          "url": "https://github.com/hoffo1987/WiiU-Achievements"
+        },
+        {
+          "label": "Il fork di Cemu",
+          "url": "https://github.com/hoffo1987/Cemu-WiiUAchievements"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/wiiu-finestra.webp",
+          "width": 1000,
+          "height": 750,
+          "alt": "La finestra del programma mentre cerco «cuori di coraggio». Dati dimostrativi, senza la grafica del gioco."
+        },
+        {
+          "src": "/shots/wiiu-avviso.webp",
+          "width": 1280,
+          "height": 448,
+          "alt": "Quattro momenti della notifica: la medaglia arriva grigia, gira di taglio e prende colore. Qui senza la grafica del gioco."
+        },
+        {
+          "src": "/shots/wiiu-motivi.webp",
+          "width": 1280,
+          "height": 380,
+          "alt": "I disegni di riserva: il codice li usa quando una medaglia non ha la sua immagine."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "onde",
+          "label": "Corona di onde",
+          "detail": "La curva con cui il programma disegna le onde quando non ha le immagini."
+        },
+        {
+          "partId": "anello",
+          "label": "Anello",
+          "detail": "Dice la rarità: bronzo, argento o oro."
+        },
+        {
+          "partId": "smalto",
+          "label": "Smalto",
+          "detail": "Grigio finché non sblocchi. A metà giro prende colore."
+        },
+        {
+          "partId": "rilievo",
+          "label": "Rilievo",
+          "detail": "Foglia, casa, chiave, faro, carta: i disegni di riserva del programma."
+        },
+        {
+          "partId": "vetro",
+          "label": "Vetro",
+          "detail": "Il riflesso passa solo sulle medaglie d'argento e d'oro."
+        },
+        {
+          "partId": "bit",
+          "label": "Il bit",
+          "detail": "L'indirizzo è quello vero. A volte un obiettivo è un bit solo."
+        }
+      ],
+      "interactiveHint": "Alza il bit e aspetta le tre conferme. Se tieni premuta la manovella, si ricomincia da capo."
+    },
+    {
+      "id": "solaris-fracta",
+      "slug": "solaris-fracta",
+      "title": "SOLARIS FRACTA",
+      "titleLines": [
+        "SOLARIS",
+        "FRACTA"
+      ],
+      "kind": "JRPG da browser",
       "mode": "bsides",
-      "yearMonth": "2026-11",
-      "status": "SHIPPED",
-      "artifact": "tape-synth",
+      "period": "4 e 5 dicembre 2026",
+      "status": "Atto I giocabile, versione 0.2.0",
+      "artifact": "solaris",
       "theme": {
-        "accentHex": "#F01FD0",
-        "accentOklch": "oklch(0.70 0.29 332)",
-        "secondaryOklch": "oklch(0.92 0.21 110)",
-        "bgOklch": "oklch(0.11 0.03 310)",
+        "accentHex": "#E8606A",
+        "accentOklch": "oklch(0.66 0.169 19)",
+        "secondaryOklch": "oklch(0.79 0.135 84)",
+        "bgOklch": "oklch(0.18 0.046 272)",
         "inkHex": "#09090B",
-        "hdrRimRgb": [1.8, 0.25, 1.6]
+        "hdrRimRgb": [
+          1.7,
+          0.7,
+          0.78
+        ],
+        "tints": [
+          "oklch(0.55 0.115 48)",
+          "oklch(0.52 0.085 195)",
+          "oklch(0.46 0.15 266)"
+        ]
       },
-      "audio": { "bgmUrl": "/audio/bgm/bsides_theme.ogg", "interactSfxId": "tape_clunk" },
-      "stack": ["Suno AI", "Phonetic Engineering", "Kling 4.5", "Web Audio"],
-      "summary": "Il lato B: canzoni satiriche generate con Suno, testi riscritti foneticamente finché l'AI non li pronuncia come si deve, e clip anime girate con Kling. Qui non si presenta niente a nessuno, si ride e basta.",
-      "chaosComment": "Abbiamo scritto parole sbagliate apposta perché venissero cantate giuste. Funziona. Non chiedere perché.",
-      "metrics": [
-        { "label": "Musica", "value": "Suno AI" },
-        { "label": "Testi", "value": "Fonetici" },
-        { "label": "Video", "value": "Kling 4.5" },
-        { "label": "Serietà", "value": "0%" }
+      "audio": {
+        "interactSfxId": "bronze_bell"
+      },
+      "tagline": "Ogni ricordo che trovi si custodisce, o si brucia per diventare più forti.",
+      "summary": "Un gioco di ruolo a turni, ambientato su un ponte di campane sopra un mare di nubi diventate quarzo. Ogni ricordo che trovi si custodisce o si brucia per diventare più forti: se lo bruci, il suo testo sparisce parola per parola e non torna. Oggi si gioca l'Atto I dall'inizio alla fine. Dura tra 4 e 6 minuti, mentre il gioco intero ne prevede tra 15 e 25.",
+      "aside": "Dei venti minuti previsti se ne giocano circa cinque. Il resto è progettato, non costruito.",
+      "stack": [
+        "JavaScript",
+        "three.js",
+        "Ink",
+        "Node 22",
+        "fast-check",
+        "Playwright",
+        "Python"
       ],
-      "aiSquad": [
+      "facts": [
         {
-          "model": "gemini",
-          "share": 40,
-          "role": "Concept & Clip anime",
-          "highlight": "Ha trasformato i testi in sequenze da dare in pasto a Kling, inquadratura per inquadratura."
+          "label": "Atto I",
+          "value": "4-6 minuti"
         },
         {
-          "model": "gpt",
-          "share": 30,
-          "role": "Testi satirici",
-          "highlight": "Ha prodotto battute a raffica. Alcune erano perfino pubblicabili."
+          "label": "Tavolozza",
+          "value": "49 colori"
         },
         {
-          "model": "claude",
-          "share": 30,
-          "role": "Ingegneria fonetica",
-          "highlight": "Ha riscritto le sillabe una a una finché la pronuncia cantata non suonava italiana."
+          "label": "Test automatici",
+          "value": "339, due segnati «da fare»"
+        },
+        {
+          "label": "Commit",
+          "value": "31 in due giorni"
+        }
+      ],
+      "features": [
+        {
+          "title": "Custodisci o Incastona",
+          "text": "Un ricordo custodito resta leggibile nel Cantario, il libro dei ricordi. Uno incastonato dà più forza a un personaggio e brucia: le parole spariscono dalla fine, due ogni 60 millisecondi."
+        },
+        {
+          "title": "L'Ordito",
+          "text": "La fila dei turni, sempre in vista: le prossime 8 caselle. Con il cursore su un'azione si vede come cambia la fila prima di confermare."
+        },
+        {
+          "title": "Il ponte",
+          "text": "44 metri, sette campane, otto lanterne e una torre. Un metro vale 32 pixel, per ogni cosa disegnata."
+        },
+        {
+          "title": "Il Campanaro Sordo",
+          "text": "Lo scontro dell'Atto I, in quattro tempi. All'inizio i colpi gli rimbalzano addosso: per ferirlo bisogna prima rompergli lo scudo."
+        },
+        {
+          "title": "Meno lampi, meno movimento",
+          "text": "Due opzioni del menu. In combattimento i lampi sono al massimo due al secondo, uno solo con «Meno lampi»."
+        },
+        {
+          "title": "Senza mouse",
+          "text": "L'Atto I si gioca per intero da tastiera. Il salvataggio c'è, e dopo una sconfitta si riparte con «Riprova»."
+        }
+      ],
+      "stories": [
+        "I venti minuti che non tornavano. Quattro critici AI hanno letto i documenti prima che si scrivesse il codice, e per tre su quattro il progetto non era pronto. Il piano prometteva venti minuti, ma la somma delle scene diceva altro. È stato riscritto scena per scena: adesso uno script calcola i tempi e respinge ciò che sfora.",
+        "La riga che si poteva togliere. Un controllo ha scoperto che si poteva cancellare una riga del codice e i test passavano tutti lo stesso. Da quel momento ogni regola nuova si prova rompendola apposta, per vedere se i test se ne accorgono. Per l'Atto I gli errori messi così sono stati 47, e i test li hanno presi tutti.",
+        "Le parole degli altri. Alcuni termini somigliavano troppo a quelli di altri giochi. Sono diventati cantomeccanica, Controcanto e Cadenza. Dal codice è sparito anche il nome commerciale di questo stile grafico."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "La direzione del progetto: la durata, i nomi, il titolo, l'aspetto e la scelta di arrivare presto a un Atto I giocabile. Le altre decisioni le ha prese l'AI su mia delega, e nei documenti sono ancora provvisorie."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "Il codice, in tutti i 31 commit."
+        },
+        {
+          "who": "Fable",
+          "did": "Un altro modello AI: ha scritto la struttura della storia."
+        },
+        {
+          "who": "Altri autori",
+          "did": "Con licenze libere: la base degli sprite dei personaggi, quella delle campane («Bell» di SomebodyLarr, CC0) e le musiche di esplorazione e battaglia. Qui si vedono solo le campane: ridipinte nelle vedute, rifatte in 3D nella scena."
+        }
+      ],
+      "limits": [
+        "Mancano gli Atti II e III, il boss in due fasi e i finali.",
+        "Due obiettivi sull'equilibrio dei combattimenti non sono stati raggiunti: nei documenti sono scritti come falliti, con i numeri accanto.",
+        "Nessun giocatore esterno l'ha ancora provato, e non c'è una versione online: si avvia in locale dal codice."
+      ],
+      "links": [
+        {
+          "label": "Il codice del gioco",
+          "url": "https://github.com/hoffo1987/Our-Last-Journey"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/solaris-titolo.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "La schermata del titolo: la torre, le campane, le lanterne e il mare di nubi."
+        },
+        {
+          "src": "/shots/solaris-ponte.webp",
+          "width": 1280,
+          "height": 300,
+          "alt": "Sul ponte, durante l'esplorazione: una campana ogni sei metri."
+        },
+        {
+          "src": "/shots/solaris-cantario.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Il Cantario: due ricordi custoditi e, in fondo, uno incastonato. Di quello resta solo il titolo."
         }
       ],
       "explodedCallouts": [
-        { "partId": "reels", "label": "BOBINE", "owner": "gemini", "detail": "Girano a tempo con il beat vero della traccia." },
-        { "partId": "cassette", "label": "CASSETTA LATO B", "owner": "gpt", "detail": "Quello che non finisce nel lato A finisce qui." },
-        { "partId": "eq", "label": "EQUALIZZATORE", "owner": "claude", "detail": "Bande quantizzate, zero sfumature." },
-        { "partId": "keys", "label": "REW / FF", "owner": "claude", "detail": "Accelera la traccia a 1.6x e la meccanica con lei." },
-        { "partId": "deck", "label": "TAPE DECK", "owner": "gpt", "detail": "Il corpo del reato." }
+        {
+          "partId": "campana",
+          "label": "La campana muta",
+          "detail": "È la seconda del ponte. Nel gioco è l'unica senza batacchio."
+        },
+        {
+          "partId": "campanelle",
+          "label": "Mi e Sol",
+          "detail": "Le prime due note del tema del titolo. La terza è un La."
+        },
+        {
+          "partId": "panno",
+          "label": "Panno",
+          "detail": "Nel gioco non c'è: la fascia solo qui. Cade dopo le prime due note."
+        },
+        {
+          "partId": "batacchio",
+          "label": "Batacchio",
+          "detail": "Quello che le manca. Qui si riaggancia, e la campana trova il La."
+        },
+        {
+          "partId": "ponte",
+          "label": "Assi e lanterna",
+          "detail": "Sul ponte vero le lanterne sono otto, una ogni sei metri circa."
+        }
       ],
-      "interactiveHint": "Tieni REW o FF per accelerare il nastro a 1.6x. PLAY lo rimette in riga."
+      "interactiveHint": "Suona Mi, poi Sol: la campana muta ritrova il suo La."
+    },
+    {
+      "id": "albero-al-tramonto",
+      "slug": "albero-al-tramonto",
+      "title": "L'ALBERO AL TRAMONTO",
+      "titleLines": [
+        "L'ALBERO AL",
+        "TRAMONTO"
+      ],
+      "kind": "Cortometraggio in tempo reale",
+      "mode": "bsides",
+      "period": "19 e 20 novembre 2026",
+      "status": "Finito, versione 2 pubblicata",
+      "artifact": "albero",
+      "theme": {
+        "accentHex": "#FF7A2E",
+        "accentOklch": "oklch(0.72 0.182 46)",
+        "secondaryOklch": "oklch(0.47 0.111 11)",
+        "bgOklch": "oklch(0.21 0.040 278)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          0.81,
+          0.4
+        ],
+        "tints": [
+          "oklch(0.38 0.052 49)",
+          "oklch(0.52 0.072 122)",
+          "oklch(0.64 0.158 40)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "wind_gust"
+      },
+      "tagline": "Trenta secondi di vento su un ulivo, calcolati al momento dentro il browser.",
+      "summary": "Un piano sequenza di 30 secondi, calcolato in tempo reale dentro il browser. Si parte a fuoco su una spiga d'avena, una raffica attraversa l'erba e arriva a un ulivo in controluce, poi il giro si ricuce con l'inizio. Non ci sono modelli, texture o registrazioni: albero, terreno, erba, luce e suono del vento nascono da formule. Io ho scritto la sceneggiatura e ho fatto da regista, il codice lo hanno scritto i modelli.",
+      "aside": "Le prove fatte finora sono girate su una scheda grafica emulata dal processore: su una vera non ho misure.",
+      "stack": [
+        "three.js r187",
+        "WebGPU",
+        "TSL",
+        "Compute shader WGSL",
+        "Web Audio API",
+        "Vite 8",
+        "Playwright",
+        "Claude Code"
+      ],
+      "facts": [
+        {
+          "label": "Durata",
+          "value": "30 secondi, 1.800 fotogrammi, sei atti"
+        },
+        {
+          "label": "Erba e foglie",
+          "value": "fino a 120.832 steli e 30.000 foglie, secondo la qualità"
+        },
+        {
+          "label": "Macchina da presa",
+          "value": "diaframma T 2.0, otturatore 172,8°, bianco 3200 K, guide 2.39:1"
+        },
+        {
+          "label": "File di modelli, texture e suoni",
+          "value": "0"
+        }
+      ],
+      "features": [
+        {
+          "title": "Il cambio di fuoco",
+          "text": "L'inquadratura si apre su una spiga d'avena a 85 centimetri, con l'albero sfocato dietro. Poi il fuoco corre fino all'ulivo, a più di 14 metri."
+        },
+        {
+          "title": "La raffica",
+          "text": "Un fronte d'aria vero, calcolato sulla scheda grafica, attraversa il pendio a 8,2 metri al secondo: piega prima l'erba davanti e circa un secondo e mezzo dopo l'albero. Con il tasto G se ne lancia un altro, un po' più veloce."
+        },
+        {
+          "title": "L'ulivo",
+          "text": "È alto 6 metri, pende di 7 gradi e si biforca a 1,45 metri da terra. Tronco, rami maggiori, rami e foglie oscillano ognuno con la propria frequenza."
+        },
+        {
+          "title": "Le foglie staccate",
+          "text": "Nel punto più forte della raffica si staccano fino a 48 foglie, fra il fotogramma 590 e il 720. Succede anche con la raffica manuale."
+        },
+        {
+          "title": "Lo sguardo da pellicola",
+          "text": "Sfocato ottico, alone rosso attorno alle luci, strisce anamorfiche, grana a 24 fotogrammi al secondo e bordi più scuri."
+        },
+        {
+          "title": "Il monitor",
+          "text": "Con il tasto H compare il monitor di una macchina da presa: timecode, atto in corso, guide 2.39:1 e cursori per vento, sole, raggi e apertura."
+        },
+        {
+          "title": "Il vento che si sente",
+          "text": "Due rumori filtrati generati al momento: un corpo grave per l'albero e un fruscio per le erbe. Nessuna registrazione."
+        }
+      ],
+      "stories": [
+        "La prima versione l'ho bocciata guardando il video: rami staccati con i contorni neri, erbacce tutte in una striscia, particelle grandi come stelle, colline lisce, una barra bianca sul tronco e un ronzio metallico al posto del vento.",
+        "Nel quinto atto il sole doveva entrare nella biforcazione del tronco, ma il tronco lo copriva del tutto. La posizione della camera è stata calcolata invece che tentata a occhio, e al fotogramma 1500 il 90 per cento del disco è libero.",
+        "Una funzione era scritta con i bordi al contrario in 36 punti. Chrome la accetta, per lo standard è un errore, e su Safari o Firefox la scena poteva rompersi. L'ha trovata solo un controllo dedicato."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "La sceneggiatura in sei atti, le specifiche botaniche e fotografiche, il giudizio sul risultato. Ho bocciato la prima versione con otto difetti."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "Direttore tecnico: regole comuni, regia della camera, suono, monitor e integrazione."
+        },
+        {
+          "who": "Quattro agenti Fable 5.2",
+          "did": "Uno per terreno e vento, uno per l'albero, uno per erbe e particelle, uno per atmosfera e ottica."
+        }
+      ],
+      "limits": [
+        "I 60 fotogrammi al secondo sono l'obiettivo, non una misura: su una scheda grafica vera la fluidità non è mai stata misurata.",
+        "Serve un browser con WebGPU. Senza, l'originale mostra solo un avviso."
+      ],
+      "links": [
+        {
+          "label": "Guarda i 30 secondi originali",
+          "url": "https://claude.ai/artifact/RUqBCo6VYQScVHrRHcX7JH"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/albero-spiga.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Atto I: a fuoco la spiga d'avena, l'ulivo è ancora una macchia."
+        },
+        {
+          "src": "/shots/albero-raffica.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Atto III: il fuoco è sull'ulivo e la raffica sta passando."
+        },
+        {
+          "src": "/shots/albero-forca.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Atto V: il sole nella biforcazione del tronco."
+        },
+        {
+          "src": "/shots/albero-monitor.webp",
+          "width": 1280,
+          "height": 720,
+          "alt": "Il monitor da macchina da presa: timecode, atto in corso, guide e cursori."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "chioma",
+          "label": "Foglie",
+          "detail": "Fino a 30.000. La luce le attraversa: ambra dove passa, oliva dove no."
+        },
+        {
+          "partId": "tronco",
+          "label": "Tronco e rami",
+          "detail": "Pende di 7 gradi e si biforca a 1,45 metri da terra."
+        },
+        {
+          "partId": "spiga",
+          "label": "Spiga d'avena",
+          "detail": "Primo fuoco, a 0,85 metri dall'obiettivo. Poi si passa all'ulivo, a 14,3."
+        },
+        {
+          "partId": "sole",
+          "label": "Sole",
+          "detail": "Scende da 5,4 a 3,1 gradi: nel quinto atto entra nella biforcazione."
+        },
+        {
+          "partId": "dosso",
+          "label": "Dosso",
+          "detail": "Il terreno è una formula: nessun modello e nessuna mappa."
+        }
+      ],
+      "interactiveHint": "Tocca la chioma per la raffica, la spiga per spostare il fuoco, trascina il sole."
+    },
+    {
+      "id": "garden-above-the-clouds",
+      "slug": "garden-above-the-clouds",
+      "title": "GARDEN ABOVE THE CLOUDS",
+      "titleLines": [
+        "GARDEN ABOVE",
+        "THE CLOUDS"
+      ],
+      "kind": "Giardino a cubi interattivo",
+      "mode": "bsides",
+      "period": "24 novembre 2026",
+      "status": "Completo e funzionante, per ora privato",
+      "artifact": "garden",
+      "theme": {
+        "accentHex": "#F59AB8",
+        "accentOklch": "oklch(0.79 0.114 359)",
+        "secondaryOklch": "oklch(0.65 0.102 185)",
+        "bgOklch": "oklch(0.21 0.026 311)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          1.07,
+          1.28
+        ],
+        "tints": [
+          "oklch(0.77 0.15 136)",
+          "oklch(0.61 0.205 31)",
+          "oklch(0.81 0.147 86)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "wood_block"
+      },
+      "tagline": "Un'isola di cubi sopra le nuvole, con quattro stagioni e quattro ore del giorno.",
+      "summary": "Un'isola volante fatta di cubi, con una pagoda a cinque piani, i ciliegi, un torii, una cascata e un giardino zen. Ci si gira intorno e si cambiano la stagione e l'ora. Gli stessi cubi prendono altri colori in poco più di un secondo. È una pagina sola, senza suono.",
+      "aside": "Non c'è un repo e non ci sono appunti: esiste solo la pagina.",
+      "stack": [
+        "three.js 0.170",
+        "WebGL",
+        "InstancedMesh",
+        "OrbitControls",
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "facts": [
+        {
+          "label": "La griglia",
+          "value": "148 per 140 per 134 cubi"
+        },
+        {
+          "label": "Tipi di cubo",
+          "value": "52"
+        },
+        {
+          "label": "Stagioni e ore",
+          "value": "4 per 4, sedici giardini"
+        },
+        {
+          "label": "Tutto in un file",
+          "value": "2.250 righe"
+        }
+      ],
+      "features": [
+        {
+          "title": "Quattro stagioni",
+          "text": "Ciliegi rosa, verde d'estate, chiome rosse, neve sui tetti. Ogni cubo passa dal vecchio al nuovo colore in 1,4 secondi."
+        },
+        {
+          "title": "Quattro ore",
+          "text": "Alba, giorno, tramonto e notte. Quando fa buio si accendono le lanterne ed escono la luna e le stelle."
+        },
+        {
+          "title": "Due pagode",
+          "text": "La grande ha cinque piani, i tetti turchesi e la guglia d'oro. La piccola ne ha tre, in ardesia."
+        },
+        {
+          "title": "Sei inquadrature",
+          "text": "L'isola intera, la grande pagoda, il torii, la cima della cascata, il giardino zen con la casa da tè, le nuvole. La camera ci vola in 1,9 secondi."
+        },
+        {
+          "title": "Cose vive",
+          "text": "Gru in volo e carpe di stoffa su un palo. Petali, foglie e fiocchi sono cubetti anche loro, fino a 1.500 insieme."
+        },
+        {
+          "title": "Quattro isolotti",
+          "text": "Galleggiano intorno all'isola grande: uno ha un ciliegio, uno un pino, uno un acero, uno un piccolo santuario."
+        },
+        {
+          "title": "Se il dispositivo fatica",
+          "text": "I cubi nascosti dagli altri non vengono disegnati. Sotto i 40 fotogrammi al secondo la risoluzione si abbassa da sola, e sui telefoni le particelle sono la metà."
+        }
+      ],
+      "stories": [
+        "Le stagioni non sono quattro modelli. La geometria è una sola e cambiano i colori. D'inverno quasi ogni cubo che non ha niente sopra diventa neve, più o meno 93 su 100: per questo la neve arriva da sola su ogni tetto della pagoda.",
+        "Anche il cielo segue la stagione, ma poco. In primavera l'orizzonte prende un 10 per cento di rosa, d'inverno un 24 per cento di azzurro.",
+        "Il titolo chiede un carattere con le grazie, il Cormorant Garamond, ma la pagina non lo carica mai. Chi non l'ha installato vede un altro carattere con le grazie, per esempio Iowan, Palatino o Georgia. Qui c'è quello giusto."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "Ho pubblicato la pagina dal mio account, come artifact su claude.ai. Su come è stata scritta non ci sono appunti."
+        },
+        {
+          "who": "three.js",
+          "did": "Il motore 3D, con OrbitControls per girare intorno all'isola."
+        }
+      ],
+      "limits": [
+        "La pagina originale è ancora privata, quindi da qui non si può aprire.",
+        "Quella che vedi è un'isola più piccola, rifatta per questo sito con gli stessi colori. Mancano la pagoda in ardesia, la casa da tè, l'isolotto con l'acero e le sei inquadrature.",
+        "L'interfaccia originale è in inglese e non c'è audio."
+      ],
+      "links": [],
+      "shots": [],
+      "explodedCallouts": [
+        {
+          "partId": "piano-5",
+          "label": "Quinto piano",
+          "detail": "In cima alla guglia d'oro c'è una lanterna: di notte si accende."
+        },
+        {
+          "partId": "piano-4",
+          "label": "Quarto piano",
+          "detail": "Nell'originale la camera ha sei inquadrature e ci vola in 1,9 secondi."
+        },
+        {
+          "partId": "piano-3",
+          "label": "Terzo piano",
+          "detail": "Quattro ore: alba, giorno, tramonto, notte."
+        },
+        {
+          "partId": "piano-2",
+          "label": "Secondo piano",
+          "detail": "Quattro stagioni con una geometria sola: cambia il colore."
+        },
+        {
+          "partId": "piano-1",
+          "label": "Primo piano",
+          "detail": "52 tipi di cubo, dall'erba alle tegole, dal glicine alla neve."
+        },
+        {
+          "partId": "isola",
+          "label": "L'isola",
+          "detail": "Ciliegi, torii, cascata, giardino zen e carpe di stoffa su un palo."
+        }
+      ],
+      "interactiveHint": "Tocca un ciliegio per cambiare stagione, il sole per cambiare ora. La guglia si tira."
+    },
+    {
+      "id": "plus-ultra",
+      "slug": "plus-ultra",
+      "title": "PLUS ULTRA",
+      "titleLines": [
+        "PLUS",
+        "ULTRA"
+      ],
+      "kind": "Mod per Minecraft, fan project",
+      "mode": "bsides",
+      "period": "Dal 28 novembre al 4 dicembre 2026",
+      "status": "Versione 1.0.0 completa, non pubblicata",
+      "artifact": "plus-ultra",
+      "theme": {
+        "accentHex": "#FFD400",
+        "accentOklch": "oklch(0.88 0.181 94)",
+        "secondaryOklch": "oklch(0.53 0.207 22)",
+        "bgOklch": "oklch(0.16 0.009 274)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          1.7,
+          1.41,
+          0.4
+        ],
+        "tints": [
+          "oklch(0.68 0.215 40)",
+          "oklch(0.86 0.107 213)",
+          "oklch(0.77 0.163 350)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "glass_clink"
+      },
+      "tagline": "Un potere tirato a sorte e un'interfaccia stampata come una tavola di manga.",
+      "summary": "Una mod per Minecraft 1.21.1. Al primo ingresso il gioco tira a sorte tra quindici possibilità: quattordici poteri, ognuno con mosse, costo e indicatore suoi, oppure nessun potere. Un potere si può anche chiudere in una fiala e passare a un altro giocatore. Interfaccia, effetti e quasi tutti i suoni sono fatti in codice.",
+      "aside": "I suoni sono nati su una macchina senza scheda audio: sono stati controllati con i numeri, e l'ascolto in gioco è ancora nella lista.",
+      "stack": [
+        "Java 21",
+        "Minecraft 1.21.1",
+        "NeoForge",
+        "Mixin",
+        "GLSL",
+        "Blockbench",
+        "Gradle",
+        "Python, NumPy e SciPy",
+        "Xvfb e Mesa",
+        "Claude Code"
+      ],
+      "facts": [
+        {
+          "label": "Poteri",
+          "value": "14, più chi resta senza"
+        },
+        {
+          "label": "Suoni sintetizzati",
+          "value": "254 su 268"
+        },
+        {
+          "label": "Mosse nel test automatico",
+          "value": "59, più 15 risvegli"
+        },
+        {
+          "label": "Codice Java",
+          "value": "41.088 righe in 225 file"
+        }
+      ],
+      "features": [
+        {
+          "title": "Il sorteggio",
+          "text": "Cinque fasce di rarità, dal 40% dei poteri comuni al 7% dei più rari. Nel 5% dei casi non si riceve nessun potere."
+        },
+        {
+          "title": "La diagnosi",
+          "text": "Una striscia nera e cremisi taglia lo schermo per 3,5 secondi, con la radiografia di un dito del piede. Una sola articolazione: hai un potere. Due: non ce l'hai."
+        },
+        {
+          "title": "La fiala",
+          "text": "Dieci parallelepipedi di vetro e metallo. Dentro ci sta un potere, e il liquido ne prende il colore."
+        },
+        {
+          "title": "Il patto",
+          "text": "Una schermata a tre schede: ritentare a caso, scegliere fra tre poteri proposti, oppure estrarre il proprio in una fiala da dare a un altro giocatore."
+        },
+        {
+          "title": "Il costo",
+          "text": "Ogni potere ha un indicatore suo. C'è un termometro da -100 a +100, una barra del voltaggio con la zona di cortocircuito, una scala dei pesi sollevati."
+        },
+        {
+          "title": "L'interfaccia",
+          "text": "La disegna un renderer scritto apposta: pannelli inclinati di 12 gradi, bordo d'inchiostro da 2 pixel, ombra rigida, retino a puntini."
+        },
+        {
+          "title": "Il colpo",
+          "text": "Nei colpi pesanti 48 linee cinetiche arrivano dai bordi dello schermo per 2-4 tick, e spesso si ferma per un attimo l'animazione di chi colpisce. Contro un altro giocatore nessun colpo toglie più del 60% della vita massima."
+        }
+      ],
+      "stories": [
+        "A metà lavoro è arrivato lo standard di qualità, con la precedenza su tutto il resto. Interfaccia, texture, modelli e animazioni delle prime tre fasi sono stati rifatti prima di andare avanti.",
+        "Il primo test completo fece emergere un crash, «Pose stack not empty», ed effetti che sparivano perché si contendevano lo stesso buffer del gioco. Ora gli effetti disegnano in buffer propri.",
+        "La mod non partiva in un modpack diffuso perché chiedeva una versione di NeoForge troppo nuova. Da allora si compila contro la più vecchia supportata, ed è stata provata in gioco su tre versioni."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "La specifica, lo standard di qualità, le tavole di riferimento per i modelli, le correzioni giro dopo giro e la scelta di quale modello usare."
+        },
+        {
+          "who": "Claude Opus 5.5",
+          "did": "Le quattro fasi della mod: poteri, interfaccia, effetti, shader, suoni e test in gioco."
+        },
+        {
+          "who": "Claude Fable 5.2",
+          "did": "In un ramo a parte, non ancora unito: la resa di un potere, i modelli a blocchi e una scena animata di 6,4 secondi."
+        }
+      ],
+      "limits": [
+        "È un fan project non ufficiale, ispirato a My Hero Academia e senza legami con chi ne ha i diritti. In questa pagina non ci sono personaggi, mosse o immagini dell'opera.",
+        "Minecraft è di Mojang e Microsoft: la mod non è un loro prodotto.",
+        "Il bilanciamento non è ancora stato provato in partite vere, e la scena animata mai in multiplayer."
+      ],
+      "links": [],
+      "shots": [
+        {
+          "src": "/shots/plus-ultra-fiala.webp",
+          "width": 1200,
+          "height": 750,
+          "alt": "Il modello vero della fiala con due poteri diversi e la sua texture, un foglio da 32 pixel."
+        },
+        {
+          "src": "/shots/plus-ultra-indicatori.webp",
+          "width": 1200,
+          "height": 750,
+          "alt": "Tre indicatori del costo, ridisegnati con le misure e i colori del renderer. In gioco il carattere è quello di Minecraft."
+        },
+        {
+          "src": "/shots/plus-ultra-particelle.webp",
+          "width": 1200,
+          "height": 750,
+          "alt": "Otto delle particelle della mod, fotogramma per fotogramma."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "tappo",
+          "label": "Tappo",
+          "detail": "Metallo a pixel: la texture la disegna uno script Python."
+        },
+        {
+          "partId": "vetro",
+          "label": "Vetro",
+          "detail": "Nel modello ha solo quattro facce: sopra e sotto ci sono i tappi."
+        },
+        {
+          "partId": "liquido",
+          "label": "Liquido",
+          "detail": "La texture è grigia, il gioco la tinge con il colore del potere."
+        },
+        {
+          "partId": "aste",
+          "label": "Aste",
+          "detail": "Quattro, spesse mezzo pixel. Tengono insieme i due tappi."
+        },
+        {
+          "partId": "selettore",
+          "label": "Selettore",
+          "detail": "Solo qui: gira fra quattro effetti presi da tre poteri della mod."
+        }
+      ],
+      "interactiveHint": "Scuoti la fiala, poi tieni premuto il vetro finché non scoppia."
+    },
+    {
+      "id": "today-saver",
+      "slug": "today-saver",
+      "title": "TODAY SAVER",
+      "titleLines": [
+        "TODAY",
+        "SAVER"
+      ],
+      "kind": "App Android",
+      "mode": "bsides",
+      "period": "15 ottobre 2026",
+      "status": "Progetto privato, non distribuito",
+      "artifact": "today-saver",
+      "theme": {
+        "accentHex": "#79E5C1",
+        "accentOklch": "oklch(0.85 0.113 170)",
+        "secondaryOklch": "oklch(0.345 0.058 236)",
+        "bgOklch": "oklch(0.22 0.029 238)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          0.9,
+          1.7,
+          1.43
+        ],
+        "tints": [
+          "oklch(0.48 0.072 225)",
+          "oklch(0.93 0.045 175)",
+          "oklch(0.75 0.155 42)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "press_stamp"
+      },
+      "tagline": "Salva file da un indirizzo HTTPS e sovrappone fino a 12 immagini in un solo PNG.",
+      "summary": "Una piccola app Android in Java, senza librerie esterne, account o statistiche. Salva file da un indirizzo HTTPS, converte immagini in PNG, ne sovrappone fino a dodici e raccoglie gli originali in uno ZIP. Qui la sua icona è diventata una pressa: la freccia scende sui fogli e ne resta uno solo.",
+      "aside": "Di grafica sua ha soltanto l'icona. Il resto sono i bottoni di Android, uno sotto l'altro.",
+      "stack": [
+        "Java",
+        "Android SDK 36",
+        "Android Gradle Plugin 8.13",
+        "Gradle 8.14",
+        "MediaStore",
+        "WebView",
+        "HLS",
+        "Python"
+      ],
+      "facts": [
+        {
+          "label": "Livelli per immagine",
+          "value": "fino a 12"
+        },
+        {
+          "label": "File per volta",
+          "value": "fino a 100"
+        },
+        {
+          "label": "Librerie esterne",
+          "value": "nessuna"
+        },
+        {
+          "label": "Codice",
+          "value": "12 classi Java, 765 righe"
+        }
+      ],
+      "features": [
+        {
+          "title": "Dodici livelli, un PNG",
+          "text": "Sovrappone fino a 12 immagini della stessa misura. Il numero 1 è il fondo, l'ultimo sta davanti, e due frecce cambiano l'ordine."
+        },
+        {
+          "title": "Da un indirizzo HTTPS",
+          "text": "Salva immagini, video e audio da un collegamento diretto. Comincia solo quando si preme il bottone."
+        },
+        {
+          "title": "Video a pezzi",
+          "text": "Se il video è uno streaming HLS non cifrato, prende la versione con il bitrate dichiarato più alto e unisce suono e immagini in un MP4, senza ricodifica."
+        },
+        {
+          "title": "Tutto in uno ZIP",
+          "text": "Raccoglie i file originali con un elenco e una pagina HTML per sfogliarli. I byte restano quelli di partenza."
+        },
+        {
+          "title": "Conversione in PNG",
+          "text": "Trasforma le immagini del telefono in PNG statici e tiene la trasparenza."
+        },
+        {
+          "title": "Pagine in PDF",
+          "text": "Apre una pagina pubblica senza JavaScript e senza cookie, poi la passa alla stampa di Android."
+        },
+        {
+          "title": "Si può annullare",
+          "text": "L'avanzamento sta in una notifica, con il tasto per fermare il salvataggio in corso."
+        }
+      ],
+      "stories": [
+        "Un link condiviso da un'altra app riempie il campo e si ferma lì. Finché non si preme il bottone, l'app non contatta nessun server.",
+        "Davanti a un video cifrato non prova a forzarlo. Si ferma e lo dice: «Questo streaming è cifrato. Sono supportati solo file non cifrati.»",
+        "Convertendo tante immagini, se una non passa il messaggio dice quante sono già salve e quale si è fermata."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "Il progetto: cosa fa e che cosa rifiuta di fare."
+        },
+        {
+          "who": "Android",
+          "did": "Selettore dei file, notifiche, stampa e bottoni sono quelli del sistema."
+        }
+      ],
+      "limits": [
+        "È un progetto privato, non distribuito.",
+        "Mancano una prova completa su un video remoto, su tutti i codec e sulla finestra di stampa.",
+        "Dai documenti del progetto risultano 26 controlli sul codice e 11 su un emulatore Android 16."
+      ],
+      "links": [],
+      "shots": [],
+      "explodedCallouts": [
+        {
+          "partId": "maniglia",
+          "label": "Maniglia",
+          "detail": "Niente parte da solo: ogni salvataggio aspetta un tocco."
+        },
+        {
+          "partId": "freccia",
+          "label": "Freccia",
+          "detail": "È quella dell'icona, con le stesse proporzioni."
+        },
+        {
+          "partId": "guide",
+          "label": "Guide",
+          "detail": "I livelli devono avere tutti la stessa misura, o l'app non li compone."
+        },
+        {
+          "partId": "fogli",
+          "label": "Fogli",
+          "detail": "Qui sono sei, nell'app arrivano a dodici. Il numero 1 è il fondo."
+        },
+        {
+          "partId": "vassoio",
+          "label": "Vassoio",
+          "detail": "Un file lasciato a metà viene tolto: qui arrivano solo quelli finiti."
+        }
+      ],
+      "interactiveHint": "Premi la freccia, poi tocca i fogli per cambiarne l'ordine."
     }
   ]
 }

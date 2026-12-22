@@ -1,0 +1,32 @@
+/* BEYOND THE FOG: Redaction, un graziato che si consuma in pixel. I tagli 35 e 70 sono lo stesso carattere, più eroso. */
+@font-face {
+  font-family: 'Redaction';
+  src: url('/fonts/worlds/redaction-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Redaction';
+  src: url('/fonts/worlds/redaction-400i.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Redaction';
+  src: url('/fonts/worlds/redaction-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Redaction 35';
+  src: url('/fonts/worlds/redaction-35-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Redaction 70';
+  src: url('/fonts/worlds/redaction-70-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

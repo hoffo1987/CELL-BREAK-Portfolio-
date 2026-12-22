@@ -1,15 +1,20 @@
-import { type RefObject, useEffect, useRef } from 'react';
-import { projectFromUrl, SQUAD } from './projects';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import type { PortfolioMode } from '../types/project';
+import { projectFromUrl, railProjects } from './projects';
 import { type Dispatch, store } from './store';
 
 const KEY_REPEAT = 170;
 
 /**
- * Scorciatoie da tastiera, uguali sul palco e in regia. `dispatch` deve essere stabile.
+ * Scorciatoie da tastiera, uguali sul palco e in regia. `dispatch` deve essere stabile, `mode` è il lato del palco comandato.
  * Restituisce l'ultimo dispositivo usato, per sapere se il fuoco va restituito.
  */
-export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean }): RefObject<'key' | 'pointer'> {
+export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: boolean; mode: PortfolioMode }): RefObject<'key' | 'pointer'> {
   const lastInput = useRef<'key' | 'pointer'>('pointer');
+  const side = useRef(mode);
+  useLayoutEffect(() => {
+    side.current = mode;
+  });
 
   useEffect(() => {
     let isHolding = false;
@@ -28,7 +33,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean
         return;
       }
       if (target.closest('input, select, textarea, video')) return;
-      const isOnControl = target.closest('button, a') !== null;
+      const isOnControl = target.closest('button, a, summary') !== null;
       const key = event.key.toLowerCase();
       if (key !== 'tab') tabbing = null;
 
@@ -72,13 +77,11 @@ export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean
         case 'm':
           if (!event.repeat) dispatch({ type: 'mute' });
           break;
-        case '0':
-          dispatch({ type: 'filter', model: null });
-          break;
         default: {
-          const model = SQUAD.find((entry) => entry.key === key);
-          if (!model) return;
-          dispatch({ type: 'filter', model: model.id });
+          // I numeri aprono i progetti nell'ordine del menu.
+          const target = /^[1-9]$/.test(key) ? railProjects(side.current)[Number(key) - 1] : undefined;
+          if (!target) return;
+          dispatch({ type: 'open', id: target.id });
         }
       }
       event.preventDefault();
