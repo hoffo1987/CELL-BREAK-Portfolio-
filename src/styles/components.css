@@ -132,7 +132,8 @@
 .stage {
   position: absolute;
   inset: 0;
-  touch-action: none;
+  /* Un dito comanda la scena, due ingrandiscono la pagina. */
+  touch-action: pinch-zoom;
   cursor: grab;
 }
 .stage[data-cursor='pointer'] {
@@ -167,6 +168,18 @@
   translate: -50% -50%;
   pointer-events: none;
   user-select: none;
+  transition: translate var(--t-in) var(--ease-snap-out), scale var(--t-in) var(--ease-snap-out);
+}
+/* Come la camera 3D: con la scheda aperta l'oggetto si centra nella parte di schermo che resta. */
+@media (min-aspect-ratio: 1/1) {
+  .app[data-drawer='open'] .stage-poster {
+    translate: calc(-50% - min(27vw, 29rem)) -50%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .app[data-drawer='open'] .stage-poster {
+    scale: 0.76;
+  }
 }
 .stage-tip {
   position: absolute;
@@ -353,6 +366,7 @@
   font-stretch: 100%;
   background: var(--c, var(--chalk));
   color: var(--ink);
+  -webkit-text-stroke: 0;
   padding: 0.22rem 0.45rem;
   align-self: center;
 }
@@ -383,9 +397,10 @@
   border: 3px solid var(--ink);
   outline: 2px solid var(--c);
   outline-offset: -5px;
+  box-shadow: var(--shadow);
   font-weight: 750;
   text-align: start;
-  transition: transform var(--t-out) var(--ease-snap-out);
+  transition: transform var(--t-out) var(--ease-snap-out), box-shadow var(--t-out) var(--ease-snap-out);
 }
 .squad-chip b {
   font-weight: 850;
@@ -398,12 +413,14 @@
   background: linear-gradient(var(--c) 0 0) 0 0 / var(--share) 100% no-repeat, rgb(255 255 255 / 0.16);
 }
 .squad-chip:active {
-  transform: translate(3px, 3px);
+  transform: translate(4px, 4px);
+  box-shadow: var(--shadow-active);
   transition-duration: var(--t-press);
 }
 @media (hover: hover) {
   .squad-chip:hover:not(:active) {
-    transform: translateY(-3px);
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hover);
   }
 }
 .squad-chip:focus-visible {
@@ -495,10 +512,29 @@
   height: 3rem;
   background: var(--ink);
   border: 3px solid var(--ink);
-  box-shadow: 0 0 0 2px var(--chalk) inset, var(--shadow);
+  --rim: 0 0 0 2px var(--chalk) inset;
+  box-shadow: var(--rim), var(--shadow);
   font: 900 0.98rem/1 var(--display);
   font-stretch: 100%;
   color: var(--chalk);
+  transition: transform var(--t-out) var(--ease-snap-out), box-shadow var(--t-out) var(--ease-snap-out);
+}
+.mode-switch:active {
+  transform: translate(4px, 4px);
+  box-shadow: var(--rim), var(--shadow-active);
+  transition-duration: var(--t-press);
+}
+@media (hover: hover) {
+  .mode-switch:hover:not(:active) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--rim), var(--shadow-hover);
+  }
+}
+/* Schermi bassi e testo ingrandito: qui la leva finirebbe sopra al pulsante che chiude la scheda. */
+@media (max-width: 60em) and (min-aspect-ratio: 1/1) {
+  .app[data-drawer='open'] .mode-switch {
+    visibility: hidden;
+  }
 }
 .mode-switch span {
   position: relative;
@@ -594,7 +630,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 17.5rem;
+  /* Il secondo limite tiene le due colonne fuori dall'oggetto sui portatili piccoli. */
+  width: min(17.5rem, 17.6vw);
   background: var(--ink);
   color: var(--chalk);
   border-top: 0.42rem solid var(--c);
@@ -656,7 +693,7 @@
   visibility: hidden;
   transition: transform var(--t-out) var(--ease-snap-in), visibility 0s var(--t-out);
 }
-.drawer:focus-visible,
+.drawer-scroll:focus-visible,
 .ultra:focus-visible {
   outline: none;
   box-shadow: none;
@@ -1060,7 +1097,7 @@ label.deck-row:focus-within {
   justify-content: flex-end;
   gap: 0.4rem 1.4rem;
   margin: 0 0.6rem;
-  padding: 0.8rem 0.9rem 1rem;
+  padding: 0.8rem 0.9rem calc(env(safe-area-inset-bottom) + 1rem);
   border-top: 2px solid #fff;
   font-weight: 700;
 }
@@ -1073,6 +1110,21 @@ label.deck-row:focus-within {
   border: 2px solid;
   padding: 0.2rem 0.4rem;
   margin-right: 0.45rem;
+}
+/* Al tocco non servono i tasti ma bersagli grandi: qui Chiudi è l'unica uscita. */
+@media (hover: none) {
+  .deck footer :is(kbd, span) {
+    display: none;
+  }
+  .deck footer button {
+    min-height: 3rem;
+    padding-inline: 1.4rem;
+    border: 3px solid;
+  }
+  .deck-row input[type='range'],
+  .deck-row select {
+    min-height: 2.75rem;
+  }
 }
 .deck-status {
   display: grid;
@@ -1387,6 +1439,20 @@ label.deck-row:focus-within {
   }
 }
 
+/* Schermi stretti o molto bassi: accanto all'oggetto c'è posto solo per titolo e modello. */
+@media (max-aspect-ratio: 3/2), (max-height: 640px) {
+  .callout {
+    width: 10.4rem;
+    padding: 0.7rem 0.7rem 0.6rem;
+  }
+  .callout h3 {
+    font-size: 0.92rem;
+  }
+  .callout p {
+    display: none;
+  }
+}
+
 @media (max-aspect-ratio: 1/1) {
   .hero-title {
     inset: 9.5vh var(--edge) auto;
@@ -1469,6 +1535,11 @@ label.deck-row:focus-within {
     height: 125.4vw;
     translate: -50% calc(-50% - 5vh);
   }
+  .app[data-drawer='open'] .stage-poster {
+    top: calc(19vh + 2rem);
+    translate: -50% -50%;
+    scale: 0.5;
+  }
   .squad {
     right: var(--edge);
     bottom: calc(env(safe-area-inset-bottom) + 1rem);
@@ -1513,10 +1584,6 @@ label.deck-row:focus-within {
     transform: translateY(60vh);
   }
 
-  .callout {
-    width: 10.4rem;
-    padding: 0.7rem 0.7rem 0.6rem;
-  }
   .callouts[data-grid='true'] {
     /* Due schede sopra l'oggetto, le altre sotto. */
     grid-template-rows: auto 1fr auto auto;
@@ -1530,16 +1597,21 @@ label.deck-row:focus-within {
   .callouts[data-grid='true'] .callout:nth-child(n + 5) {
     grid-row: 4;
   }
-  .callout h3 {
-    font-size: 0.92rem;
-  }
-  .callout p {
+}
+
+/* Telefoni corti: tre file di schede lasciano poco spazio, il modello resta detto dal colore. */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .callouts:not([data-grid='true']) .callout b {
     display: none;
   }
 }
 
 /* Telefono in orizzontale: poca altezza, il titolo cede spazio. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .callout {
+    width: min(10.4rem, 22vw);
+    padding: 0.6rem 0.7rem 0.5rem;
+  }
   .brief p {
     display: none;
   }
@@ -1552,6 +1624,24 @@ label.deck-row:focus-within {
   }
   .rail-item[aria-current='true'] {
     font-size: 1.7rem;
+    /* Qui la targhetta passa sul titolo, bianco su bianco: la stacca un bordo di china. */
+    box-shadow: 0 0 0 4px var(--ink), 8px 8px 0 var(--ink);
+  }
+  .squad {
+    gap: 0.5rem;
+  }
+  .squad-chip {
+    grid-template-columns: auto;
+    gap: 0.1rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.86rem;
+    line-height: 1.15;
+  }
+  .squad-chip b {
+    justify-self: start;
+  }
+  .squad-chip i {
+    display: none;
   }
   .drawer {
     width: 62vw;

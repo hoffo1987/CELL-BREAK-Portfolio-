@@ -40,6 +40,8 @@ interface ChipSpec {
   cut: number;
   explode: P3;
   explodeRot: P3;
+  /** Aggancio del callout in frazioni del lato: sul fianco da cui arriva il filo, così non attraversa gli altri chip. */
+  anchor: Point;
   /** Pista: linea di mezzeria dal chip al suo condensatore, solo tratti dritti e a 45°. */
   bus: Point[];
   strands: number;
@@ -56,6 +58,7 @@ const CHIPS: readonly ChipSpec[] = [
     cut: 0.1,
     explode: lift(0.75, -0.62),
     explodeRot: [0, 0.16, 0.08],
+    anchor: [-0.44, -0.2],
     bus: [[-1.22, 0.04], [-1.22, 0.24], [-0.96, 0.5], [-0.41, 0.5], [-0.13, 0.78], [-0.13, 0.9]],
     strands: 3,
     cap: { at: [-0.13, 1.02], radius: 0.24, height: 0.66, sleeve: 'chalk', stripe: 'body' },
@@ -69,6 +72,7 @@ const CHIPS: readonly ChipSpec[] = [
     cut: 0.03,
     explode: lift(1, 0.24, -0.16),
     explodeRot: [0.1, 0, -0.06],
+    anchor: [-0.36, -0.36],
     bus: [[-0.12, -0.24], [-0.12, -0.06], [0.42, 0.48], [0.42, 0.75]],
     strands: 2,
     cap: { at: [0.42, 0.9], radius: 0.27, height: 0.82, sleeve: 'accent', stripe: 'body' },
@@ -82,6 +86,7 @@ const CHIPS: readonly ChipSpec[] = [
     cut: 0.24,
     explode: lift(0.8, 0.8),
     explodeRot: [0, -0.16, -0.06],
+    anchor: [0.3, 0.3],
     bus: [[1.17, -0.1], [1.17, 0.2], [0.92, 0.45], [0.92, 0.9]],
     strands: 3,
     cap: { at: [0.92, 1], radius: 0.21, height: 0.56, sleeve: 'chalk', stripe: 'body' },
@@ -255,7 +260,7 @@ function smd(target: SolidGroup, x: number, y: number, slot: SlotName, vertical 
   target.add(box(size, size * 0.98, 0.075, 0.008), slot, { at: [x, y, 0.038], rot });
 }
 
-export const createModchipBoard: ArtifactFactory = ({ kit, live, project, emit }) => {
+export const createModchipBoard: ArtifactFactory = ({ kit, live, project, interactSfx, emit }) => {
   const inclined: { node: THREE.Object3D; sideLift: number }[] = [];
   /** Pezzo appoggiato alla scheda: il nodo del motore resta dritto, l'inclinazione sta nel figlio. */
   const mount = (id: string, x: number, y: number, explode: P3, anchor: P3, explodeRot: P3 = [0, 0, 0], sideLift = 0): SolidGroup => {
@@ -404,7 +409,7 @@ export const createModchipBoard: ArtifactFactory = ({ kit, live, project, emit }
   // ---------------------------------------------------------------- chip
   const chips = CHIPS.map((chip) => {
     const { model, size, cut } = chip;
-    const holder = mount(`chip-${model}`, chip.at[0], chip.at[1], chip.explode, [size * 0.3, size * 0.3, 0.3], chip.explodeRot);
+    const holder = mount(`chip-${model}`, chip.at[0], chip.at[1], chip.explode, [size * chip.anchor[0], size * chip.anchor[1], 0.3], chip.explodeRot);
     const die = holder.moving('die').asControl(`chip-${model}`);
     die.add(extrude(chamferRect(size, size, cut), 0.12, 0.012), 'gunmetal', { at: [0, 0, 0.12] });
     die.add(extrude(chamferRect(size - 0.06, size - 0.06, cut), 0.17, 0.035), model, { at: [0, 0, 0.235] });
@@ -570,7 +575,7 @@ export const createModchipBoard: ArtifactFactory = ({ kit, live, project, emit }
     setModel(next);
     // Fondo corsa già nel fotogramma congelato dall'hitstop, poi la molla lo restituisce.
     chips[index]!.press.value = 1;
-    emit({ type: 'sfx', id: 'pcb_relay', rate: next ? chip.rate : 0.84 });
+    emit({ type: 'sfx', id: interactSfx, rate: next ? chip.rate : 0.84 });
     emit({ type: 'impact', strength: 0.6, partId: `chip-${chip.model}` });
     emit({ type: 'filter', model: next });
   };
@@ -644,7 +649,7 @@ export const createModchipBoard: ArtifactFactory = ({ kit, live, project, emit }
     onPartClick(partId) {
       if (partId === 'relay') {
         relaySpring.kick(active ? -9 : 9);
-        emit({ type: 'sfx', id: 'pcb_relay', rate: 1.2, gain: 0.7 });
+        emit({ type: 'sfx', id: interactSfx, rate: 1.2, gain: 0.7 });
         emit({ type: 'tap', strength: 0.6 });
         return;
       }

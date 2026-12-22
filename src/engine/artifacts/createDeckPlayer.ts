@@ -229,7 +229,7 @@ function paintBadge(ctx: CanvasRenderingContext2D, live: LiveTextures): void {
 
 // ------------------------------------------------------------------ artefatto
 
-export const createDeckPlayer: ArtifactFactory = ({ kit, live, emit }) => {
+export const createDeckPlayer: ArtifactFactory = ({ kit, live, interactSfx, emit }) => {
   // ---------------------------------------------------------------- cartuccia
   const cartridge = kit.part('cartridge', {
     at: [BAY_X, CART_Y, 0.13],
@@ -361,7 +361,7 @@ export const createDeckPlayer: ArtifactFactory = ({ kit, live, emit }) => {
   }
 
   // ---------------------------------------------------------------- schermo
-  const screen = kit.part('screen', { at: [BAY_X, -0.5, 0.3], explode: [-1.06, -0.22, 0.62], explodeRot: [0, 0.1, 0.03], anchor: [-0.7, -0.24, 0.16] });
+  const screen = kit.part('screen', { at: [BAY_X, -0.5, 0.3], explode: [-1.06, -0.22, 0.62], explodeRot: [0, 0.1, 0.03], anchor: [-0.7, 0.08, 0.16] });
   const displayX = -0.115;
   // La cornice poggia sulla scocca e lo schermo resta incassato: è lì che nasce l'ombra a china.
   const frame = extrude(chamferRect(1.62, 0.72, 0.09), 0.17, 0.025, [rect(displayX - 0.64, -0.31, displayX + 0.64, 0.285), rect(0.555, -0.31, 0.745, 0.285)]);
@@ -530,7 +530,7 @@ export const createDeckPlayer: ArtifactFactory = ({ kit, live, emit }) => {
     lift.target = 1;
     latch.target = 1;
     swing.kick(9);
-    emit({ type: 'sfx', id: 'deck_eject' });
+    emit({ type: 'sfx', id: interactSfx });
     emit({ type: 'impact', strength: 0.8, partId: 'cartridge' });
   };
 

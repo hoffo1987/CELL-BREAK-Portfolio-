@@ -3,13 +3,12 @@ import { adjustDeckValue, stepDeckFocus } from '../components/deckFocus';
 import type { CellBreakEngine } from '../engine/CellBreakEngine';
 import { type Dispatch, store } from './store';
 
-/** Traduce i tasti del pad negli stessi comandi di tastiera e HUD. */
-export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEngine | null): PadHandlers {
+/** Traduce i tasti del pad negli stessi comandi di tastiera e HUD. `onPress` parte a ogni pressione, prima del comando. */
+export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEngine | null, onPress: () => void): PadHandlers {
   let selected = 0;
   let held: string | null = null;
 
   const openDeck = (): HTMLElement | null => (store.get().overlayOpen ? document.getElementById('plancia') : null);
-  const pressable = () => store.get().controls.filter((control) => control.kind !== 'drag-y');
 
   const vertical = (step: 1 | -1): void => {
     const deck = openDeck();
@@ -21,7 +20,7 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
       document.querySelector('#scheda .drawer-scroll')?.scrollBy({ top: step * 180, behavior: 'smooth' });
       return;
     }
-    const controls = pressable();
+    const { controls } = store.get();
     if (controls.length === 0) return;
     selected = (selected + step + controls.length) % controls.length;
     store.set({ notice: `Tasto A: ${controls[selected]!.label}` });
@@ -35,6 +34,7 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
 
   return {
     onAction(action) {
+      onPress();
       switch (action) {
         case 'previous':
           horizontal(-1);
@@ -64,15 +64,16 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
         held = null;
         return;
       }
+      onPress();
       const deck = openDeck();
       if (deck) {
         const active = document.activeElement;
         if (active instanceof HTMLElement && active !== deck && deck.contains(active)) active.click();
         return;
       }
-      const controls = pressable();
+      const { controls, flat } = store.get();
       const control = controls[selected % controls.length];
-      if (!control || store.get().flat) return;
+      if (!control || flat) return;
       held = control.id;
       dispatch({ type: 'control', id: control.id, phase });
     },

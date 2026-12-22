@@ -1,11 +1,11 @@
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { CalloutPoint } from '../engine/CellBreakEngine';
+import type { CalloutBounds, CalloutPoint } from '../engine/CellBreakEngine';
 import { modelName } from '../state/projects';
 import type { AiModelId, ProjectEntry } from '../types/project';
 
 export interface CalloutHandle {
   /** Chiamata dal motore a ogni frame mentre l'oggetto è aperto; lista vuota = chiuso. */
-  update(points: readonly CalloutPoint[], progress: number): void;
+  update(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
 }
 
 interface CalloutLayerProps {
@@ -21,14 +21,35 @@ interface Card {
   lines: SVGPolylineElement[];
   dot: SVGCircleElement;
   side: -1 | 1;
+  /** Schermo verticale: indice del posto occupato. */
+  slot: number;
   x: number;
   y: number;
   height: number;
   placed: boolean;
 }
 
+interface Entry {
+  card: Card;
+  point: CalloutPoint;
+}
+
+/** Un posto sopra o sotto l'oggetto: il filo esce tra `from` e `to` e piega solo arrivato a `bendY`. */
+interface Slot {
+  x: number;
+  y: number;
+  from: number;
+  to: number;
+  bendY: number;
+}
+
 const GAP = 12;
-const REACH = 64;
+/** Scarto dal posto ideale entro cui una scheda resta ferma: metà di GAP, così due vicine non si toccano mai. */
+const SLACK = GAP / 2;
+/** Tratto verticale del filo prima della piega. */
+const STUB = 14;
+/** Pixel da guadagnare perché valga la pena scambiare due schede. */
+const SWAP_GAIN = 16;
 const SHOW_AT = 0.55;
 
 /** Impila le schede di un lato senza sovrapposizioni, restando il più vicino possibile al proprio pezzo. */
@@ -45,14 +66,48 @@ function stack(cards: { card: Card; want: number }[], top: number, bottom: numbe
     ys[i] = Math.min(ys[i]!, limit - cards[i]!.card.height);
     limit = ys[i]! - GAP;
   }
+  // Se la colonna è più alta dello spazio sborda in basso: in alto coprirebbe la testata.
+  cursor = top;
+  for (let i = 0; i < cards.length; i++) {
+    ys[i] = Math.max(ys[i]!, cursor);
+    cursor = ys[i]! + cards[i]!.card.height + GAP;
+  }
   return ys;
+}
+
+const exitX = (slot: Slot, point: CalloutPoint): number => Math.max(slot.from, Math.min(slot.to, point.x));
+const isAbove = (slot: Slot): boolean => slot.bendY > slot.y;
+const reach = (slot: Slot, point: CalloutPoint): number => Math.hypot(exitX(slot, point) - point.x, slot.bendY - point.y);
+
+/**
+ * Scambia le schede finché conviene: sopra restano i pezzi più alti, sotto i più bassi,
+ * e tra vicine vince il filo più corto. A lunghezza minima nessun filo ne incrocia un altro.
+ */
+function untangle(entries: readonly Entry[], slots: readonly Slot[]): void {
+  let isTangled = true;
+  while (isTangled) {
+    isTangled = false;
+    for (const a of entries) {
+      for (const b of entries) {
+        const [slotA, slotB] = [slots[a.card.slot]!, slots[b.card.slot]!];
+        const gain =
+          isAbove(slotA) === isAbove(slotB)
+            ? reach(slotA, a.point) + reach(slotB, b.point) - reach(slotB, a.point) - reach(slotA, b.point)
+            : (a.point.y - b.point.y) * (isAbove(slotA) ? 1 : -1);
+        // Scritto così un NaN non scambia nulla e il ciclo finisce sempre.
+        if (!(gain > SWAP_GAIN)) continue;
+        [a.card.slot, b.card.slot] = [b.card.slot, a.card.slot];
+        isTangled = true;
+      }
+    }
+  }
 }
 
 /** Callout tecnici: una scheda per pezzo, colorata con il modello che lo ha curato. */
 export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<string, Card>());
-  const size = useRef({ width: 0, height: 0, stageWidth: 0, card: 0 });
+  const size = useRef({ width: 0, height: 0, card: 0, top: 0, bottom: 0 });
 
   useLayoutEffect(() => {
     const root = layer.current!;
@@ -65,8 +120,21 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         card.placed = false;
         width = card.element.offsetWidth;
       }
-      size.current = { width: root.clientWidth, height: root.clientHeight, stageWidth: window.innerWidth, card: width };
+      const { clientWidth, clientHeight } = root;
+      const isPortrait = clientWidth < clientHeight;
+      // offsetTop ignora le trasformazioni: vale anche mentre la barra è fuori campo per la scheda aperta.
+      const header = root.parentElement!.querySelector<HTMLElement>('.hud-top')!;
+      const footer = root.parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.squad')!;
+      size.current = {
+        width: clientWidth,
+        height: clientHeight,
+        card: width,
+        top: Math.max(isPortrait ? 0 : clientHeight * 0.115, header.offsetTop + header.offsetHeight + 8),
+        bottom: Math.min(clientHeight * 0.875, footer.offsetTop - 8),
+      };
     };
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
     for (const callout of project.explodedCallouts) {
       const element = root.querySelector<HTMLElement>(`[data-card="${callout.partId}"]`);
       const line = root.querySelector<SVGGElement>(`[data-line="${callout.partId}"]`);
@@ -76,14 +144,15 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         lines: [...line.querySelectorAll('polyline')],
         dot: line.querySelector('circle')!,
         side: 1,
+        slot: 0,
         x: 0,
         y: 0,
         height: 0,
         placed: false,
       });
+      // Anche le schede: cambiano altezza quando arriva il font o il titolo va a capo.
+      observer.observe(element);
     }
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
     measure();
     return () => observer.disconnect();
   }, [project, asGrid]);
@@ -91,7 +160,7 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
   useImperativeHandle(
     ref,
     () => ({
-      update(points, progress) {
+      update(points, progress, bounds) {
         const root = layer.current;
         if (!root) return;
         const visible = progress > SHOW_AT && points.length > 0;
@@ -101,27 +170,26 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         }
         if (!visible) return;
 
-        const { width, height, card: cardWidth } = size.current;
+        const { width, height, card: cardWidth, top, bottom } = size.current;
         const entries = points.flatMap((point) => {
           const card = cards.current.get(point.partId);
           return card ? [{ card, point }] : [];
         });
         if (entries.length === 0 || width === 0) return;
         const xs = entries.map((entry) => entry.point.x);
-        const ys = entries.map((entry) => entry.point.y);
-        const minX = Math.min(...xs);
-        const maxX = Math.max(...xs);
         const edge = Math.max(16, width * 0.022);
+        // Aria tra schede e sagoma: comprende il contorno chiaro, che cresce con l'altezza dello schermo.
+        const air = Math.max(22, height * 0.028);
 
-        const place = (card: Card, x: number, y: number, point: CalloutPoint, from: 'side' | 'above' | 'below' = 'side'): void => {
+        const place = ({ card, point }: Entry, x: number, y: number, slot?: Slot): void => {
           // Le schede seguono l'oggetto con calma; piccole oscillazioni non le spostano.
           if (!card.placed) {
             card.x = x;
             card.y = y;
             card.placed = true;
           } else {
-            if (Math.abs(x - card.x) > 10) card.x += (x - card.x) * 0.22;
-            if (Math.abs(y - card.y) > 10) card.y += (y - card.y) * 0.22;
+            if (Math.abs(x - card.x) > SLACK) card.x += (x - card.x) * 0.22;
+            if (Math.abs(y - card.y) > SLACK) card.y += (y - card.y) * 0.22;
           }
           card.element.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`;
           const isLeft = card.x + cardWidth / 2 < point.x;
@@ -129,12 +197,12 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
           let startY = card.y + Math.min(20, card.height / 2);
           let bendX = startX + (isLeft ? 1 : -1) * Math.min(26, Math.abs(point.x - startX) / 2);
           let bendY = startY;
-          if (from !== 'side') {
+          if (slot) {
             // Scheda sopra o sotto l'oggetto: il filo esce dal bordo che guarda il pezzo.
-            startX = Math.max(card.x + 18, Math.min(card.x + cardWidth - 28, point.x));
-            startY = from === 'above' ? card.y + card.height : card.y;
+            startX = exitX(slot, point) + card.x - slot.x;
+            startY = isAbove(slot) ? card.y + card.height : card.y;
             bendX = startX;
-            bendY = startY + (from === 'above' ? 14 : -14);
+            bendY = slot.bendY;
           }
           const path = `${startX.toFixed(1)},${startY.toFixed(1)} ${bendX.toFixed(1)},${bendY.toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
           for (const line of card.lines) line.setAttribute('points', path);
@@ -143,43 +211,50 @@ export function CalloutLayer({ ref, project, filter, asGrid }: CalloutLayerProps
         };
 
         if (width < height) {
-          // Schermo verticale: le schede vanno sopra e sotto l'oggetto, su due colonne.
-          entries.sort((a, b) => a.point.y - b.point.y);
-          const half = Math.floor(entries.length / 2);
-          const groups = [entries.slice(0, half), entries.slice(half)];
-          groups.forEach((group, g) => {
-            const byX = [...group].sort((a, b) => a.point.x - b.point.x);
-            const tallest = Math.max(...group.map((entry) => entry.card.height), 0) + GAP;
-            byX.forEach(({ card, point }, i) => {
-              const row = Math.floor(i / 2);
-              const isAlone = i === byX.length - 1 && byX.length % 2 === 1;
-              const x = isAlone ? (width - cardWidth) / 2 : i % 2 === 0 ? edge : width - edge - cardWidth;
-              const y =
-                g === 0
-                  ? Math.max(height * 0.1, Math.min(...ys) - 70 - tallest * (Math.ceil(byX.length / 2) - row))
-                  : Math.min(height * 0.8 - tallest * (Math.ceil(byX.length / 2) - row), Math.max(...ys) + 70 + tallest * row);
-              place(card, x, y, point, g === 0 ? 'above' : 'below');
-            });
-          });
+          // Schermo verticale: tre schede sopra e due sotto. Quella in cima è sola e il suo filo passa tra le due che ha sotto.
+          const tall = Math.max(...entries.map((entry) => entry.card.height));
+          const above = Math.max(top + tall + GAP, bounds.minY - air - tall);
+          const below = Math.min(bottom - tall, bounds.maxY + air);
+          const right = width - edge - cardWidth;
+          const seat = (x: number, y: number, bendY: number): Slot => ({ x, y, from: x + 18, to: x + cardWidth - 28, bendY });
+          const slots = [
+            seat(edge, above, above + tall + STUB),
+            seat(right, above, above + tall + STUB),
+            { x: (width - cardWidth) / 2, y: above - GAP - tall, from: width / 2, to: width / 2, bendY: above + tall + STUB },
+            seat(edge, below, below - STUB),
+            seat(right, below, below - STUB),
+          ];
+          if (entries.some((entry) => !entry.card.placed)) {
+            entries.sort((a, b) => a.point.y - b.point.y).forEach((entry, i) => (entry.card.slot = i));
+          }
+          untangle(entries, slots);
+          for (const entry of entries) {
+            const slot = slots[entry.card.slot]!;
+            place(entry, slot.x, slot.y, slot);
+          }
           return;
         }
 
-        const center = (minX + maxX) / 2;
+        const center = (Math.min(...xs) + Math.max(...xs)) / 2;
         for (const { card, point } of entries) {
           const lean = point.x - center;
           // Isteresi: una scheda cambia lato solo se il pezzo ci è passato davvero.
           if (!card.placed || Math.abs(lean) > width * 0.06) card.side = lean < 0 ? -1 : 1;
         }
-        const top = height * 0.115;
-        const bottom = height * 0.875;
+        const most = Math.ceil(entries.length / 2);
+        for (const side of [-1, 1] as const) {
+          // Colonna troppo piena: i pezzi più vicini al centro passano dall'altra parte.
+          const crowd = entries.filter((entry) => entry.card.side === side).sort((a, b) => side * (b.point.x - a.point.x));
+          for (const { card } of crowd.slice(most)) card.side = side < 0 ? 1 : -1;
+        }
         for (const side of [-1, 1] as const) {
           const column = entries
             .filter((entry) => entry.card.side === side)
             .sort((a, b) => a.point.y - b.point.y)
             .map(({ card, point }) => ({ card, point, want: point.y - card.height * 0.5 }));
           const stackY = stack(column, top, bottom);
-          const x = side < 0 ? Math.max(edge, minX - REACH - cardWidth) : Math.min(width - edge - cardWidth, maxX + REACH);
-          column.forEach(({ card, point }, i) => place(card, x, stackY[i]!, point));
+          const x = side < 0 ? Math.max(edge, bounds.minX - air - cardWidth) : Math.min(width - edge - cardWidth, bounds.maxX + air);
+          column.forEach((entry, i) => place(entry, x, stackY[i]!));
         }
       },
     }),

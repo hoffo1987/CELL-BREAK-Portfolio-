@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { documentPip } from '../capabilities/documentPip';
 import { type PopoutView, store } from '../state/store';
+import { applyTheme } from '../state/theme';
 import type { ProjectEntry, ThemeOverride } from '../types/project';
 
 const SIZE: Record<PopoutView, [number, number]> = { deck: [420, 640], player: [400, 230] };
@@ -50,7 +51,7 @@ interface PopOutProps {
 /** Disegna i figli nell'altra finestra. Stesso albero React, quindi stesso stato in tempo reale. */
 export function PopOut({ target, project, palette, children }: PopOutProps) {
   useLayoutEffect(() => {
-    documentPip.syncTheme(target);
+    applyTheme(target.document, project, palette);
   }, [target, project, palette]);
   return createPortal(<div className="deck-window">{children}</div>, target.document.body);
 }

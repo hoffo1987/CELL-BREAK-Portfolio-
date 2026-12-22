@@ -1,13 +1,13 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
-import { type CalloutPoint, CellBreakEngine, type HoverInfo } from '../engine/CellBreakEngine';
+import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type HoverInfo } from '../engine/CellBreakEngine';
 import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
 import type { ProjectEntry } from '../types/project';
 import { InkSlash } from './inkSlash';
 
 export interface StageHooks {
   onArtifactEvent(event: ArtifactEvent): void;
-  onCallouts(points: readonly CalloutPoint[], progress: number): void;
+  onCallouts(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
   onHitstop(ms: number): void;
   /** Il puntatore è entrato su un pezzo o un comando dell'oggetto. */
   onHoverChange(info: HoverInfo | null): void;
@@ -16,6 +16,8 @@ export interface StageHooks {
   /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. */
   onSlash(direction: 1 | -1): void;
   onReady(engine: CellBreakEngine): void;
+  /** WebGPU è caduto: il palco sta ripartendo con WebGL2. */
+  onRestart(error: unknown): void;
   onFailure(error: unknown): void;
 }
 
@@ -57,6 +59,8 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
   const latest = useRef(hooks);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [dragging, setDragging] = useState(false);
+  /** Interruttore di diagnosi `?gl`, oppure secondo tentativo dopo una caduta di WebGPU. */
+  const [forceWebGL, setForceWebGL] = useState(() => new URLSearchParams(location.search).has('gl'));
 
   useLayoutEffect(() => {
     latest.current = hooks;
@@ -69,13 +73,22 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     ink.current = slash;
     let instance: CellBreakEngine | null = null;
     let disposed = false;
+    let hasFailed = false;
 
     const fail = (error: unknown): void => {
-      if (disposed) return;
+      if (disposed || hasFailed) return;
+      hasFailed = true;
+      const wasWebGpu = instance?.telemetry.backend === 'webgpu';
       instance?.dispose();
       instance = null;
       engine.current = null;
-      latest.current.onFailure(error);
+      // Un canvas senza più contesto diventa un rettangolo bianco sopra a tutto.
+      canvas.current!.hidden = true;
+      setHover(null);
+      if (wasWebGpu) {
+        latest.current.onRestart(error);
+        setForceWebGL(true);
+      } else latest.current.onFailure(error);
     };
 
     try {
@@ -83,17 +96,18 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
         canvas.current!,
         {
           onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
-          onCallouts: (points, progress) => latest.current.onCallouts(points, progress),
+          onCallouts: (points, progress, bounds) => latest.current.onCallouts(points, progress, bounds),
           onControls: (controls) => latest.current.onControls(controls),
           onHitstop: (ms) => latest.current.onHitstop(ms),
+          onLost: fail,
           onHover: (info) => {
             setHover(info);
             latest.current.onHoverChange(info);
           },
         },
         project,
-        // Interruttori di diagnosi: ?gl forza WebGL2, ?outline=hull forza il contorno di riserva.
-        { forceWebGL: params.has('gl'), forceHull: params.get('outline') === 'hull' },
+        // Interruttore di diagnosi: ?outline=hull forza il contorno di riserva.
+        { forceWebGL, forceHull: params.get('outline') === 'hull' },
       );
     } catch (error) {
       queueMicrotask(() => fail(error));
@@ -105,7 +119,16 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    resize();
+
+    // Passando a un monitor di densità diversa le dimensioni CSS non cambiano: l'observer non se ne accorge.
+    let density: MediaQueryList | null = null;
+    const onDensity = (): void => {
+      density?.removeEventListener('change', onDensity);
+      density = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      density.addEventListener('change', onDensity);
+      resize();
+    };
+    onDensity();
 
     instance
       ?.init()
@@ -119,13 +142,14 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     return () => {
       disposed = true;
       observer.disconnect();
+      density?.removeEventListener('change', onDensity);
       slash.clear();
       instance?.dispose();
       engine.current = null;
     };
-    // Il motore nasce una volta sola: i progetti successivi arrivano da setProject().
+    // Il motore rinasce solo se cambia tecnologia: i progetti successivi arrivano da setProject().
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [forceWebGL]);
 
   const point = (event: { clientX: number; clientY: number }): [number, number] => {
     const box = stage.current!.getBoundingClientRect();
@@ -201,7 +225,9 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     if (s.target === 'empty') return;
     // Se la mano si è fermata prima di lasciare, non c'è nessuna spinta da trasmettere.
     const idle = event.timeStamp - s.time > 60;
-    engine.current?.pointerUp(idle ? 0 : s.vx * 1000, idle ? 0 : s.vy * 1000, s.moved);
+    // Un tocco interrotto dal browser (per esempio dallo zoom a due dita) non è mai un clic.
+    const isTap = !s.moved && event.type !== 'pointercancel';
+    engine.current?.pointerUp(idle ? 0 : s.vx * 1000, idle ? 0 : s.vy * 1000, !isTap);
     if (event.pointerType !== 'mouse') engine.current?.pointerLeave();
   };
 
@@ -235,7 +261,8 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
           }}
         />
       )}
-      <canvas ref={canvas} aria-hidden="true" />
+      {/* Un canvas usato da WebGPU non può passare a WebGL2: con la chiave ne nasce uno nuovo. */}
+      <canvas key={String(forceWebGL)} ref={canvas} aria-hidden="true" />
       <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
       <div ref={tip} className="stage-tip" hidden={flat || !control || dragging} aria-hidden="true">
         {control?.label}

@@ -14,14 +14,15 @@ interface AskTheBuildProps {
   project: ProjectEntry;
   mode: PortfolioMode;
   availability: Exclude<AskAvailability, 'none'>;
+  /** Il modello è arrivato: da qui in poi vale per tutti i progetti. */
+  onReady(): void;
 }
 
 /** Micro-terminale su un modello locale: le domande non lasciano mai il computer. */
-export function AskTheBuild({ project, mode, availability }: AskTheBuildProps) {
+export function AskTheBuild({ project, mode, availability, onReady }: AskTheBuildProps) {
   const [lines, setLines] = useState<Line[]>([]);
   const [question, setQuestion] = useState('');
   const [isBusy, setBusy] = useState(false);
-  const [needsDownload, setNeedsDownload] = useState(availability === 'download');
   const [progress, setProgress] = useState<number | null>(null);
   const session = useRef<AskSession | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -30,6 +31,7 @@ export function AskTheBuild({ project, mode, availability }: AskTheBuildProps) {
   useEffect(() => {
     const controller = new AbortController();
     abort.current = controller;
+    if (builtInAi.isDownloading) void download();
     return () => {
       controller.abort();
       session.current?.destroy();
@@ -41,7 +43,7 @@ export function AskTheBuild({ project, mode, availability }: AskTheBuildProps) {
   }, [lines]);
 
   const connect = async (): Promise<AskSession | null> => {
-    session.current ??= await builtInAi.open(project, mode, setProgress, abort.current!.signal);
+    session.current ??= await builtInAi.open(project, mode, abort.current!.signal);
     return session.current;
   };
 
@@ -57,20 +59,23 @@ export function AskTheBuild({ project, mode, availability }: AskTheBuildProps) {
       if (open) await open.ask(text.trim(), answer, signal);
       else if (!signal.aborted) answer(FAILED);
     } catch {
+      // Una sessione andata storta non si recupera: la prossima domanda ne apre una nuova.
+      session.current?.destroy();
+      session.current = null;
       if (!signal.aborted) answer(FAILED);
     }
     if (!signal.aborted) setBusy(false);
   };
 
   const download = async (): Promise<void> => {
+    const { signal } = abort.current!;
     setBusy(true);
-    setProgress(0);
-    const open = await connect();
-    if (abort.current!.signal.aborted) return;
+    const isReady = await builtInAi.download(setProgress, signal);
+    if (isReady) onReady();
+    if (signal.aborted) return;
     setBusy(false);
     setProgress(null);
-    if (open) setNeedsDownload(false);
-    else setLines([{ from: 'build', text: FAILED }]);
+    if (!isReady) setLines([{ from: 'build', text: FAILED }]);
   };
 
   return (
@@ -86,7 +91,7 @@ export function AskTheBuild({ project, mode, availability }: AskTheBuildProps) {
           </p>
         ))}
       </div>
-      {needsDownload ? (
+      {availability === 'download' ? (
         <button type="button" className="btn" disabled={isBusy} onClick={() => void download()}>
           {progress === null ? 'Scarica il modello (qualche GB, una volta sola)' : `Scarico il modello: ${Math.round(progress * 100)}%`}
         </button>

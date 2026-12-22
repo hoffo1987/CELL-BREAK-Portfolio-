@@ -62,14 +62,14 @@ function resolveFile(path: string | undefined): string | null {
 
 const publicUrl = (path: string): string => `${import.meta.env.BASE_URL}${path.slice(1)}`;
 
-/** Riparte dal valore attuale, anche a metà di un'altra rampa. */
+/**
+ * Fissa il valore attuale come punto di partenza della prossima rampa, anche a metà di un'altra.
+ * `cancelAndHoldAtTime` non basta: a parametro fermo non lascia nessun punto e la rampa diventa un salto.
+ */
 function hold(param: AudioParam, now: number): void {
-  if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
-  else {
-    const { value } = param;
-    param.cancelScheduledValues(now);
-    param.setValueAtTime(value, now);
-  }
+  const { value } = param;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(value, now);
 }
 
 /**
@@ -181,6 +181,8 @@ export class RealAudioEngine {
           return bytes;
         } catch (error) {
           console.warn(`[cell-break] sample non scaricabile: ${path}`, error);
+          // La rete può tornare: al prossimo uso si riprova.
+          this.bytes.delete(path);
           return null;
         }
       })();
@@ -194,7 +196,12 @@ export class RealAudioEngine {
     if (!pending) {
       pending = (async () => {
         const bytes = await this.fetchBytes(path);
-        if (!bytes || !this.ctx) return null;
+        if (!bytes || !this.ctx) {
+          this.buffers.delete(path);
+          return null;
+        }
+        // La decodifica svuota il buffer: nessun altro deve più riceverlo.
+        this.bytes.delete(path);
         try {
           const buffer = await this.ctx.decodeAudioData(bytes);
           this.ready.set(path, buffer);
@@ -202,8 +209,6 @@ export class RealAudioEngine {
         } catch (error) {
           console.warn(`[cell-break] formato non leggibile da questo browser: ${path}`, error);
           return null;
-        } finally {
-          this.bytes.delete(path);
         }
       })();
       this.buffers.set(path, pending);
@@ -548,6 +553,8 @@ export class RealAudioEngine {
     const { analyser, ctx, bandState } = this;
     if (!analyser || !ctx || ctx.state !== 'running' || !this.deck) {
       bandState.live = false;
+      bandState.bass = bandState.mid = bandState.high = 0;
+      bandState.spectrum.fill(0);
       return bandState;
     }
     if (ctx.currentTime === this.bandTime) return bandState;

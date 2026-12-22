@@ -43,11 +43,13 @@ interface CutTarget {
   direction: 1 | -1;
 }
 
-/** Pausa tra due impact frame: anche tenendo premuta una freccia si resta sotto la soglia dei 3 lampi al secondo (WCAG 2.3.1). */
+/** Un impact frame parte solo se l'ultimo taglio è più vecchio di così: tenendo premuta una freccia lampeggia solo il primo (WCAG 2.3.1). */
 const FLASH_COOLDOWN = 750;
 const NO_CONTROLS: readonly ArtifactControl[] = [];
 /** Distingue questa scheda dalle altre aperte sullo stesso sito, così la regia comanda il palco giusto. */
 const HOST_ID = windowId();
+
+type Panel = 'drawerOpen' | 'overlayOpen';
 
 /** Frazione di schermo coperta dalla scheda: in larghezza sul desktop, in altezza sul telefono. */
 function drawerCoverage(): number {
@@ -99,8 +101,8 @@ export function App() {
   const engine = useRef<CellBreakEngine | null>(null);
   const impact = useRef<ImpactHandle>(null);
   const callouts = useRef<CalloutHandle>(null);
-  const drawerButton = useRef<HTMLButtonElement>(null);
-  const overlayButton = useRef<HTMLButtonElement>(null);
+  /** Il controllo da cui la tastiera ha aperto ciascun pannello: chiudendolo, il fuoco torna lì. */
+  const openers = useRef<Record<Panel, HTMLElement | null>>({ drawerOpen: null, overlayOpen: null });
   const pad = useRef<GamepadController | null>(null);
   const deckHost = useRef<ReturnType<typeof createDeckHost> | null>(null);
   const [audio] = useState(() => new RealAudioEngine(PROJECTS));
@@ -110,8 +112,8 @@ export function App() {
 
   // Taglio in arrivo: finché l'impact frame è a schermo conta solo l'ultima richiesta.
   const pending = useRef<CutTarget | null>(null);
-  const lastFlash = useRef(-Infinity);
-  const lastMain = useRef(PROJECTS.find((p) => p.mode === 'main')?.id ?? projectId);
+  const lastCut = useRef(-Infinity);
+  const lastMain = useRef((project.mode === 'main' ? project : PROJECTS.find((p) => p.mode === 'main'))?.id ?? projectId);
   const pointer = useRef({ x: 0, y: 0 });
 
   // ---------------------------------------------------------------- suono
@@ -129,6 +131,7 @@ export function App() {
     pending.current = null;
     const next = projectById(target.projectId);
     if (next.mode === 'main') lastMain.current = next.id;
+    keepFocus();
     flushSync(() => store.set({ projectId: next.id, mode: target.mode, exploded: false }));
     engine.current?.setExplode(0);
     engine.current?.setProject(next, target.direction);
@@ -140,14 +143,14 @@ export function App() {
     pending.current = target;
     sfx(isModeChange ? 'mode_chaos' : 'impact_cut');
     pad.current?.rumble(1, 0.8, 90);
-    if (isRunning) return;
     const now = performance.now();
-    const canFlash = !detectCapabilities().reducedMotion && now - lastFlash.current > FLASH_COOLDOWN;
+    const canFlash = !detectCapabilities().reducedMotion && now - lastCut.current > FLASH_COOLDOWN;
+    lastCut.current = now;
+    if (isRunning) return;
     if (!canFlash || !impact.current) {
       applyCut();
       return;
     }
-    lastFlash.current = now;
     void impact.current
       .flash()
       .then(() => cutTransition(applyCut, target.direction > 0 ? ['impact-cut'] : ['impact-cut', 'cut-back']));
@@ -176,6 +179,7 @@ export function App() {
   const toggleMode = (): void => {
     const from = current();
     const toChaos = from.mode === 'main';
+    if (toChaos && projectById(from.projectId).mode === 'main') lastMain.current = from.projectId;
     const next = toChaos
       ? (PROJECTS.find((p) => p.mode === 'bsides') ?? projectById(from.projectId))
       : projectById(projectById(from.projectId).mode === 'main' ? from.projectId : lastMain.current);
@@ -184,18 +188,35 @@ export function App() {
 
   // ---------------------------------------------------------------- comandi
 
-  const setPanel = (panel: 'drawerOpen' | 'overlayOpen', isOpen: boolean): void => {
+  /** Se il comando appena dato da tastiera nasconde o elimina l'elemento col fuoco, il fuoco passa al punto utile più vicino. */
+  const keepFocus = (): void => {
+    const active = document.activeElement;
+    if (lastInput.current !== 'key' || !active || active === document.body) return;
+    requestAnimationFrame(() => {
+      if (active.isConnected && active.checkVisibility?.({ visibilityProperty: true }) !== false) return;
+      document.querySelector<HTMLElement>(store.get().drawerOpen ? '#scheda .drawer-scroll' : '.brief-actions [aria-pressed]')?.focus();
+    });
+  };
+
+  const setPanel = (panel: Panel, isOpen: boolean): void => {
     if (store.get()[panel] === isOpen) return;
-    store.set({ [panel]: isOpen });
+    const active = document.activeElement;
+    if (isOpen) openers.current[panel] = lastInput.current === 'key' && active instanceof HTMLElement && active !== document.body ? active : null;
+    // Il fuoco si sposta solo a DOM aggiornato: prima, il pulsante di partenza è ancora nascosto.
+    flushSync(() => store.set({ [panel]: isOpen }));
     sfx(isOpen ? 'ui_confirm' : 'ui_back');
     if (panel === 'drawerOpen') engine.current?.setDrawerOpen(isOpen, drawerCoverage());
-    // Chi naviga da tastiera torna sul pulsante da cui era partito.
-    if (!isOpen && lastInput.current === 'key') (panel === 'drawerOpen' ? drawerButton : overlayButton).current?.focus();
+    if (isOpen || lastInput.current !== 'key') return;
+    const opener = openers.current[panel];
+    // Aperto con una scorciatoia: il fuoco torna sulla pagina, così Spazio, Invio e Tab restano scorciatoie.
+    if (opener?.isConnected) opener.focus();
+    else if (active instanceof HTMLElement) active.blur();
   };
 
   const setExploded = (isOpen: boolean, amount = isOpen ? 1 : 0): void => {
     engine.current?.setExplode(amount);
     if (store.get().exploded === isOpen) return;
+    keepFocus();
     store.set({ exploded: isOpen });
     sfx(isOpen ? 'explode_open' : 'explode_close');
   };
@@ -325,7 +346,7 @@ export function App() {
 
   const stageHooks: StageHooks = {
     onArtifactEvent,
-    onCallouts: (points, progress) => callouts.current?.update(points, progress),
+    onCallouts: (points, progress, bounds) => callouts.current?.update(points, progress, bounds),
     // La vibrazione dura quanto il fermo immagine più il rilascio.
     onHitstop: (ms) => pad.current?.rumble(0.7, 0.5, ms + 50),
     onHoverChange(info) {
@@ -350,13 +371,29 @@ export function App() {
       if (state.flat) instance.setPaused(true);
       else instance.start();
       // L'illustrazione 2D resta finché il primo fotogramma vero non è sullo schermo.
-      requestAnimationFrame(() => requestAnimationFrame(() => store.set({ stage: 'ready' })));
+      const reveal = (): void => {
+        if (engine.current === instance) store.set({ stage: 'ready' });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(reveal));
       runInBackground(() => void instance.prewarm(PROJECTS));
     },
+    onRestart(error) {
+      console.warn('[cell-break] WebGPU si è fermato, il palco riparte con WebGL2', error);
+      engine.current = null;
+      store.set({ stage: 'loading' });
+    },
     onFailure(error) {
+      const wasRunning = store.get().stage === 'ready';
       console.warn('[cell-break] motore 3D non disponibile, il sito prosegue in 2D', error);
       engine.current = null;
-      store.set({ stage: 'failed', flat: true, notice: 'Questo browser non può disegnare il 3D. Il sito continua in 2D.' });
+      store.set({
+        stage: 'failed',
+        flat: true,
+        controls: [],
+        notice: wasRunning
+          ? 'La scheda grafica si è fermata. Il sito continua in 2D: ricarica la pagina per riavere il 3D.'
+          : 'Questo browser non può disegnare il 3D. Il sito continua in 2D.',
+      });
     },
   };
 
@@ -440,6 +477,8 @@ export function App() {
   useEffect(
     () =>
       syncPreferences((patch) => {
+        // Senza 3D Flat Mode è l'unica vista possibile, qualunque cosa dicano le preferenze.
+        if (store.get().stage === 'failed') delete patch.flat;
         store.set(patch);
         if (patch.quality) engine.current?.setQuality(patch.quality);
         if (patch.flat) engine.current?.setPaused(true);
@@ -448,11 +487,11 @@ export function App() {
   );
 
   useEffect(() => {
-    const controller = createGamepadController(createPadHandlers(stableDispatch, () => engine.current));
+    const controller = createGamepadController(createPadHandlers(stableDispatch, () => engine.current, () => audio.unlock()));
     pad.current = controller;
     controller.start();
     return () => controller.stop();
-  }, [stableDispatch]);
+  }, [stableDispatch, audio]);
 
   useEffect(
     () =>
@@ -535,7 +574,6 @@ export function App() {
               {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
             </button>
             <button
-              ref={overlayButton}
               type="button"
               className="btn btn-icon"
               aria-label="Telemetria e impostazioni"
@@ -551,7 +589,7 @@ export function App() {
           <h2 lang="en">{project.subtitle}</h2>
           <p>{brief}</p>
           <div className="brief-actions">
-            <button ref={drawerButton} type="button" className="btn is-accent" {...invokerProps('scheda', '--toggle', () => dispatch({ type: 'drawer' }))}>
+            <button type="button" className="btn is-accent" {...invokerProps('scheda', '--toggle', () => dispatch({ type: 'drawer' }))}>
               Apri scheda <kbd>Invio</kbd>
             </button>
             <button type="button" className="btn" aria-pressed={exploded} onClick={() => dispatch({ type: 'explode' })}>
@@ -569,7 +607,7 @@ export function App() {
         <AiSquadBar project={project} filter={filter} onFilter={(model) => dispatch({ type: 'filter', model })} onHover={hover} />
 
         <ProjectDrawer open={drawerOpen} project={project} mode={mode} filter={filter} controls={flat ? NO_CONTROLS : controls} dispatch={stableDispatch}>
-          {ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} />}
+          {ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} onReady={() => setAsk('ready')} />}
           <BuildNotes project={project} />
         </ProjectDrawer>
 

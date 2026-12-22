@@ -35,20 +35,18 @@
 
 :root {
   /* Tema del progetto attivo: App.tsx riscrive questi valori a ogni cambio. */
-  --accent: oklch(0.64 0.26 24);
-  --secondary: oklch(0.95 0.015 85);
-  --bg: oklch(0.14 0.015 260);
+  --accent: #f5333f;
+  --secondary: #f3eee3;
+  --bg: #06090f;
   --ink: #09090b;
 
-  --chalk: oklch(0.972 0.008 90);
-  --paper: oklch(0.945 0.012 88);
-  --paper-line: oklch(0.8 0.012 88);
-  --claude: oklch(0.7 0.17 42);
-  --gemini: oklch(0.7 0.17 255);
-  --gpt: oklch(0.76 0.15 165);
-
-  /* Testo leggibile sopra l'accento: nero o bianco secondo la luminosità. */
-  --on-accent: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
+  --chalk: #f8f6f0;
+  --paper: #f0ece4;
+  --paper-line: #c1bdb5;
+  --claude: #e8734a;
+  --gemini: #4c9bff;
+  --gpt: #2fcb9a;
+  --on-accent: #000;
 
   --display: Anybody, 'Arial Black', Impact, sans-serif;
   --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
@@ -69,4 +67,25 @@
   --t-press: 45ms;
 
   color-scheme: dark;
+}
+
+/* I valori qui sopra sono il ripiego in sRGB: chi conosce OKLCH usa questi, più saturi sugli schermi P3. */
+@supports (color: oklch(0 0 0)) {
+  :root {
+    --accent: oklch(0.64 0.26 24);
+    --secondary: oklch(0.95 0.015 85);
+    --bg: oklch(0.14 0.015 260);
+    --chalk: oklch(0.972 0.008 90);
+    --paper: oklch(0.945 0.012 88);
+    --paper-line: oklch(0.8 0.012 88);
+    --claude: oklch(0.7 0.17 42);
+    --gemini: oklch(0.7 0.17 255);
+    --gpt: oklch(0.76 0.15 165);
+  }
+}
+/* Testo leggibile sopra l'accento: nero o bianco secondo la luminosità. Senza colori relativi ci pensa state/theme.ts. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --on-accent: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
+  }
 }

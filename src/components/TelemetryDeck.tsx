@@ -30,7 +30,8 @@ function useFpsHistory(fps: number | undefined, sample: unknown): number[] {
 
 /** Su e giù scorrono le voci come nell'overlay Ultrahand; Tab resta quello del browser. */
 export function moveDeckFocus(event: KeyboardEvent<HTMLElement>): void {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  // In un menu a tendina aperto le frecce scelgono la voce.
+  if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || (event.target as Element).closest('option')) return;
   event.preventDefault();
   event.stopPropagation();
   stepDeckFocus(event.currentTarget, event.key === 'ArrowDown' ? 1 : -1);

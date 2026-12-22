@@ -48,6 +48,9 @@ const shapeAxis = (value: number): number => {
 /** "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)" -> "DualSense Wireless Controller" */
 const cleanName = (id: string): string => id.replace(/\s*\(.*\)\s*$/, '').replace(/^[\da-f]{4}-[\da-f]{4}-/i, '').trim() || 'Gamepad';
 
+/** Volanti, joystick e pad sconosciuti numerano assi e tasti a modo loro: comandarci il sito farebbe solo danni. */
+const isUsable = (pad: Gamepad | null): pad is Gamepad => pad?.connected === true && pad.mapping === 'standard';
+
 /** Legge il pad solo mentre ce n'è uno collegato: senza pad non resta nessun loop acceso. */
 export function createGamepadController(handlers: PadHandlers): GamepadController {
   const isSupported = detectCapabilities().gamepad;
@@ -100,7 +103,7 @@ export function createGamepadController(handlers: PadHandlers): GamepadControlle
   };
 
   const attach = (pad: Gamepad): void => {
-    if (index !== null) return;
+    if (index !== null || !isUsable(pad)) return;
     index = pad.index;
     // I pulsanti già premuti al collegamento non contano come pressioni nuove.
     pressed = pad.buttons.map((button) => button.pressed);
@@ -115,7 +118,7 @@ export function createGamepadController(handlers: PadHandlers): GamepadControlle
     index = null;
     handlers.onConnection(null);
     // Un secondo pad già collegato prende il posto del primo.
-    const next = navigator.getGamepads().find((pad) => pad?.connected);
+    const next = navigator.getGamepads().find(isUsable);
     if (next) attach(next);
   };
 
@@ -131,7 +134,7 @@ export function createGamepadController(handlers: PadHandlers): GamepadControlle
       window.addEventListener('gamepadconnected', onConnected);
       window.addEventListener('gamepaddisconnected', onDisconnected);
       try {
-        const already = navigator.getGamepads().find((pad) => pad?.connected);
+        const already = navigator.getGamepads().find(isUsable);
         if (already) attach(already);
       } catch {
         // Bloccato dalla Permissions Policy: il sito resta comandabile da tastiera e mouse.

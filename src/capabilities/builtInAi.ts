@@ -10,10 +10,34 @@ const LANGUAGES = ['en', 'it'];
 
 let language: string | null = null;
 
+/** Lo scaricamento è uno solo per tutta la pagina: chi cambia progetto lo ritrova dov'era. */
+let downloading: Promise<boolean> | null = null;
+let loaded = 0;
+const watchers = new Set<(loaded: number) => void>();
+
 const expectations = (lang: string): Pick<LanguageModelCreateOptions, 'expectedInputs' | 'expectedOutputs'> => ({
   expectedInputs: [{ type: 'text', languages: [lang] }],
   expectedOutputs: [{ type: 'text', languages: [lang] }],
 });
+
+async function fetchModel(): Promise<boolean> {
+  if (!window.LanguageModel || !language) return false;
+  try {
+    const session = await window.LanguageModel.create({
+      ...expectations(language),
+      monitor: (monitor) =>
+        monitor.addEventListener('downloadprogress', (event) => {
+          loaded = event.loaded;
+          for (const watch of watchers) watch(loaded);
+        }),
+    });
+    session.destroy();
+    return true;
+  } catch (error) {
+    console.warn('[cell-break] modello locale non scaricabile', error);
+    return false;
+  }
+}
 
 function systemPrompt(project: ProjectEntry, mode: PortfolioMode): string {
   const facts = [
@@ -60,15 +84,33 @@ export const builtInAi = {
     return best;
   },
 
-  /** `onProgress` va da 0 a 1 durante l'eventuale download. */
-  async open(project: ProjectEntry, mode: PortfolioMode, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<AskSession | null> {
+  get isDownloading(): boolean {
+    return downloading !== null;
+  },
+
+  /** Va chiamato da un clic, o per riagganciarsi a uno scaricamento in corso. `onProgress` va da 0 a 1. */
+  async download(onProgress: (loaded: number) => void, signal: AbortSignal): Promise<boolean> {
+    if (!downloading) {
+      loaded = 0;
+      downloading = fetchModel().finally(() => {
+        downloading = null;
+      });
+    }
+    watchers.add(onProgress);
+    signal.addEventListener('abort', () => watchers.delete(onProgress), { once: true });
+    onProgress(loaded);
+    const isReady = await downloading;
+    watchers.delete(onProgress);
+    return isReady;
+  },
+
+  async open(project: ProjectEntry, mode: PortfolioMode, signal: AbortSignal): Promise<AskSession | null> {
     const model = window.LanguageModel;
     if (!model || !language) return null;
     try {
       const session = await model.create({
         ...expectations(language),
         initialPrompts: [{ role: 'system', content: systemPrompt(project, mode) }],
-        monitor: (monitor) => monitor.addEventListener('downloadprogress', (event) => onProgress(event.loaded)),
         signal,
       });
       return {

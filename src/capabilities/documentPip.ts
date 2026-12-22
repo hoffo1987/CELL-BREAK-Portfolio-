@@ -33,9 +33,4 @@ export const documentPip = {
       return null;
     }
   },
-
-  /** Il tema vive nelle variabili inline di <html>: va rispecchiato a ogni cambio progetto. */
-  syncTheme(pip: Window): void {
-    pip.document.documentElement.style.cssText = document.documentElement.style.cssText;
-  },
 };

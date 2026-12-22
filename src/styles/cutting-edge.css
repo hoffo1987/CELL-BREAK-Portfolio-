@@ -189,18 +189,48 @@
   }
 }
 
-/* ---------------------------------------------------------------- 8. cornici a china disegnate dal PaintWorklet */
+/* ---------------------------------------------------------------- 8. contrasto elevato di Windows: niente contorni di riempimento, stati visibili */
+
+@media (forced-colors: active) {
+  .rail-item,
+  .brief :is(h2, p) {
+    -webkit-text-stroke: 0;
+  }
+  .btn[aria-pressed='true'],
+  .squad-chip[aria-pressed='true'],
+  .mode-switch[aria-checked='false'] span:first-child,
+  .mode-switch[aria-checked='true'] span:last-child {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .squad-chip i,
+  .rail-share,
+  .deck-spark i,
+  .deck-row input[type='range'] {
+    forced-color-adjust: none;
+  }
+  .loadout-bar i[data-on='true'] {
+    background: CanvasText;
+  }
+}
+
+/* ---------------------------------------------------------------- 9. cornici a china disegnate dal PaintWorklet */
 
 @supports (background: paint(manga-frame)) {
   .chaos-quote {
     --frame-ink: var(--on-accent);
     --frame-dots: 1;
+    /* Più chiaro del testo: la fine della frase ci passa sopra. */
+    --frame-dot-ink: color-mix(in oklab, var(--accent) 78%, var(--ink));
+    --frame-corner: bevel;
     --frame-seed: 5;
     background: paint(manga-frame), var(--accent);
   }
   .callout {
     --frame-ink: var(--c);
     --frame-dots: 0;
+    --frame-corner: notch;
     background: paint(manga-frame), var(--ink);
     border-top-width: 0;
     padding-top: 1rem;
@@ -208,7 +238,14 @@
   .ask {
     --frame-ink: var(--accent);
     --frame-dots: 1;
+    --frame-dot-ink: var(--accent);
     --frame-seed: 11;
     background: paint(manga-frame), var(--ink);
   }
+}
+
+@property --frame-dot-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
 }

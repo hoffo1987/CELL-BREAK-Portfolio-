@@ -172,7 +172,7 @@ function keyFace(live: LiveTextures, index: number, active: boolean): THREE.Text
   }).texture;
 }
 
-export const createCrtMonitor: ArtifactFactory = ({ kit, live, project, emit }) => {
+export const createCrtMonitor: ArtifactFactory = ({ kit, live, project, interactSfx, emit }) => {
   // Posa da tre quarti: davanti si legge lo schermo, di lato si vede quanto è profondo.
   kit.root.rotation.set(0.07, -0.13, 0.03);
   kit.root.scale.setScalar(POSE_SCALE);
@@ -511,7 +511,7 @@ export const createCrtMonitor: ArtifactFactory = ({ kit, live, project, emit }) 
       // Il dito spinge oltre lo scatto, poi il tasto torna sulla tacca.
       press.kick(9);
       feed.setChannel(index);
-      emit({ type: 'sfx', id: 'crt_switch', rate: 0.94 + index * 0.04 });
+      emit({ type: 'sfx', id: interactSfx, rate: 0.94 + index * 0.04 });
       emit({ type: 'tap', strength: 0.35 });
     },
     onPartClick(partId, local) {

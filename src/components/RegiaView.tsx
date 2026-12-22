@@ -58,7 +58,6 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
   const { mode, filter, exploded, drawerOpen, controls, flat } = snapshot;
   const project = projectById(snapshot.projectId);
   useThemeVariables(project, snapshot.palette);
-  const pressable = flat ? [] : controls.filter((control) => control.kind !== 'drag-y');
 
   return (
     <main className="regia">
@@ -99,9 +98,7 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
             <button type="button" className="btn" aria-pressed={drawerOpen} onClick={() => dispatch({ type: 'drawer' })}>
               {drawerOpen ? 'Chiudi scheda' : 'Apri scheda'}
             </button>
-            {pressable.map((control) => (
-              <ControlButton key={control.id} control={control} dispatch={dispatch} />
-            ))}
+            {!flat && controls.map((control) => <ControlButton key={control.id} control={control} dispatch={dispatch} />)}
           </div>
         </section>
 

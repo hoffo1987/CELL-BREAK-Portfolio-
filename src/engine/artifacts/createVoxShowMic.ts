@@ -18,7 +18,7 @@ const MIXER_PROFILE: [number, number][] = [
   [-0.62, 0.52],
 ];
 
-export const createVoxShowMic: ArtifactFactory = ({ kit, live, emit }) => {
+export const createVoxShowMic: ArtifactFactory = ({ kit, live, interactSfx, emit }) => {
   // ---------------------------------------------------------------- mixer
   const mixer = kit.part('mixer', { at: [0, -1.12, 0.1], explode: [0, -0.32, 0.5], anchor: [-1.2, -0.1, 0.7] });
   mixer.add(extrude(MIXER_PROFILE, 3, 0.03), 'body', { rot: [0, -Math.PI / 2, 0] });
@@ -57,7 +57,7 @@ export const createVoxShowMic: ArtifactFactory = ({ kit, live, emit }) => {
   for (const x of [-1.28, 1.28]) for (const y of [-0.35, 0.35]) addScrew(panel, [x, y, 0.04], 0.035);
 
   // ---------------------------------------------------------------- pistoni VU
-  const meter = kit.part('meter', { at: [0, -0.62, -0.28], explode: [0, 0.18, -0.75], anchor: [-1.2, 0.35, 0.1] });
+  const meter = kit.part('meter', { at: [0, -0.62, -0.28], explode: [0, 0.18, -0.75], anchor: [1.2, 0.05, 0.2] });
   const pistons = PISTON_X.map((x, i) => {
     meter.add(box(0.36, 0.09, 0.4, 0.02), 'gunmetal', { at: [x, 0.05, 0] });
     const piston = meter.moving(`piston-${i}`, [x, -PISTON_TRAVEL, 0]);
@@ -101,7 +101,7 @@ export const createVoxShowMic: ArtifactFactory = ({ kit, live, emit }) => {
   const LEAN_Y = Math.cos(MIC_LEAN);
   const along = (t: number): [number, number, number] => [LEAN_X * t, 0.12 + LEAN_Y * t, 0.02];
 
-  const capsule = kit.part('capsule', { at: along(0.62), explode: [0.12, 0.42, 0.35], anchor: [0.2, 0.05, 0.1] });
+  const capsule = kit.part('capsule', { at: along(0.62), explode: [0.12, 0.42, 0.35], anchor: [-0.2, 0.05, 0.1] });
   const core = capsule.moving('core');
   core.group.rotation.z = MIC_LEAN;
   core.add(cylinder(0.14, 0.18, 0.2, 24), 'gunmetal', { at: [0, -0.14, 0] });
@@ -142,13 +142,15 @@ export const createVoxShowMic: ArtifactFactory = ({ kit, live, emit }) => {
 
   // ---------------------------------------------------------------- comportamento
   const START = [0.7, 0.45, 0.85, 0.6] as const;
+  const REST = START.reduce<number>((sum, v) => sum + v, 0) / FADERS;
   const faders = START.map((v) => new Spring(SPRINGS.control, v));
   const press = new Spring(SPRINGS.control);
   const levels = [0, 0, 0, 0];
   let isLive = false;
   let lastNotch = START.map((v) => Math.round(v * 8));
 
-  const opening = (): number => faders.reduce((sum, f) => sum + f.target, 0) / FADERS;
+  /** La posizione di partenza vale filtro tutto aperto: il primo tocco non fa saltare la musica. */
+  const opening = (): number => Math.min(1, faders.reduce((sum, f) => sum + f.target, 0) / FADERS / REST);
   const applyLamp = (): void => {
     lampOn.visible = isLive;
     lampOff.visible = !isLive;
@@ -160,7 +162,7 @@ export const createVoxShowMic: ArtifactFactory = ({ kit, live, emit }) => {
   const toggleLive = (): void => {
     isLive = !isLive;
     applyLamp();
-    emit({ type: 'sfx', id: 'mic_switch', rate: isLive ? 1 : 0.92 });
+    emit({ type: 'sfx', id: interactSfx, rate: isLive ? 1 : 0.92 });
     emit({ type: 'rim', power: isLive ? 1.4 : 0.75 });
     if (isLive) emit({ type: 'impact', strength: 0.55, partId: 'onair' });
     else emit({ type: 'tap', strength: 0.5 });

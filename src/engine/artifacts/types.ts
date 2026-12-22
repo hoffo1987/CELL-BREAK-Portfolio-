@@ -97,6 +97,8 @@ export interface ArtifactContext {
   kit: ArtifactKit;
   live: LiveTextures;
   project: ProjectEntry;
+  /** Il suono del gesto principale, scelto da `audio.interactSfxId` in projects.json. */
+  interactSfx: SfxId;
   emit(event: ArtifactEvent): void;
 }
 

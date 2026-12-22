@@ -1,6 +1,7 @@
 import { DisplayP3ColorSpace, DisplayP3ColorSpaceImpl } from 'three/addons/math/ColorSpaces.js';
 import * as THREE from 'three/webgpu';
 import { detectCapabilities, yieldToMain } from '../capabilities/detectCapabilities';
+import { isSfxId, type SfxId } from '../data/audioManifest';
 import type { AiModelId, ProjectEntry, RenderQuality, ThemeOverride } from '../types/project';
 import { createArtifact } from './artifacts';
 import { ArtifactKit } from './artifacts/kit';
@@ -33,6 +34,14 @@ export interface CalloutPoint {
   y: number;
 }
 
+/** Ingombro sullo schermo di tutto l'oggetto aperto, compresi i pezzi senza scheda. */
+export interface CalloutBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
 export interface HoverInfo {
   partId: string;
   control: ArtifactControl | null;
@@ -44,10 +53,12 @@ export interface EngineHooks {
   onArtifactEvent(event: ArtifactEvent): void;
   onHover(info: HoverInfo | null): void;
   /** Coordinate schermo dei pezzi, a ogni frame, solo mentre l'artefatto è aperto. */
-  onCallouts(points: readonly CalloutPoint[], progress: number): void;
+  onCallouts(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
   onHitstop?(ms: number): void;
   /** L'artefatto in scena è cambiato: ecco i suoi comandi. */
   onControls?(controls: readonly ArtifactControl[]): void;
+  /** Il driver ha tolto la GPU alla pagina: questo motore non disegnerà più. */
+  onLost?(reason: unknown): void;
 }
 
 const SILENCE: AudioBands = { live: false, bass: 0, mid: 0, high: 0, spectrum: new Float32Array(16) };
@@ -57,8 +68,16 @@ const FRAME_HALF_W = 1.95;
 const FRAME_HALF_H = 1.95;
 /** Frazione di altezza che la testata del sito occupa sul telefono. */
 const HUD_TOP = 0.09;
-/** Aperto, l'oggetto si allarga: in verticale la camera arretra per tenerlo tutto nello schermo. */
-const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.52 };
+/** Aperto, l'oggetto si allarga: la camera arretra per tenerlo tutto nello schermo. In verticale sopra e sotto servono anche le schede. */
+const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.6 };
+/** Metà ingombro dell'oggetto aperto, in unità mondo. */
+const EXPLODED_HALF_W = 2.9;
+const EXPLODED_HALF_H = 2.45;
+/** Pixel che le schede occupano a sinistra e a destra, o sopra e sotto in verticale. Seguono le misure di `.callout`. */
+function calloutMargin(width: number, height: number): number {
+  if (width < height) return height > 720 ? 259 : 210;
+  return Math.max(185, width * 0.2 + 22);
+}
 const TICK = 1 / 12;
 
 interface RigSlot {
@@ -68,6 +87,8 @@ interface RigSlot {
   holder: THREE.Group;
   byPart: Map<string, ArtifactPart>;
   hulls: THREE.Mesh[];
+  /** Solidi e superfici di cui si proietta l'ingombro. */
+  meshes: THREE.Mesh[];
 }
 
 interface Hit {
@@ -97,6 +118,9 @@ export class CellBreakEngine {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private hoverPending = false;
+  /** Il mouse è fermo sopra il palco: se è l'oggetto a spostarsi, l'etichetta va ricontrollata. */
+  private isHovering = false;
+  private wasMoving = false;
   private hoverKey = '';
   private filter: AiModelId | null = null;
   /** Punto colpito, valido solo durante onPartClick: le scintille partono da lì. */
@@ -117,6 +141,12 @@ export class CellBreakEngine {
   private quality: RenderQuality = 'auto';
   private pixelRatio = 1;
   private slowFrames = 0;
+  private sizeDirty = false;
+  private ratioDirty = false;
+  /** Densità e tempo per fotogramma prima che la risoluzione adattiva iniziasse a scendere. */
+  private beforeDrop: { ratio: number; frameMs: number } | null = null;
+  private isRatioSettled = false;
+  private hasExplodeBurst = false;
   private audio: AudioBands = SILENCE;
   private readAudio: (() => AudioBands) | null = null;
   private steerInput = { x: 0, y: 0 };
@@ -124,8 +154,13 @@ export class CellBreakEngine {
   private lastExplodeEmit = false;
   private readonly stats: Telemetry;
   private readonly callouts: CalloutPoint[] = [];
+  private readonly calloutBounds: CalloutBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   private readonly wantHdr: boolean;
   private readonly tmp = new THREE.Vector3();
+  private readonly tmpBox = new THREE.Box3();
+  private readonly tmpExtent = new THREE.Box3();
+  private readonly tmpMatrix = new THREE.Matrix4();
+  private readonly viewProjection = new THREE.Matrix4();
   private readonly reducedMotion: boolean;
 
   constructor(
@@ -175,6 +210,17 @@ export class CellBreakEngine {
     await Promise.allSettled([document.fonts.load('900 64px Anybody'), document.fonts.load('700 32px Archivo')]);
     await this.renderer.init();
     if (this.disposed) return;
+    // Il gestore di Three va comunque chiamato: è lui a fermare i disegni successivi.
+    const stopRendering = this.renderer.onDeviceLost;
+    this.renderer.onDeviceLost = (info) => {
+      stopRendering.call(this.renderer, info);
+      if (!this.disposed) this.hooks.onLost?.(info);
+    };
+    // Se cade il processo grafico, Chrome dichiara il dispositivo "destroyed" come in una chiusura voluta, e Three non avvisa.
+    void (this.renderer.backend as { device?: GPUDevice }).device?.lost.then((info) => {
+      if (info.reason !== 'destroyed' || this.disposed) return;
+      this.renderer.onDeviceLost({ api: 'WebGPU', message: info.message, reason: info.reason, originalEvent: info });
+    });
     const isWebGPU = this.isWebGpuBackend();
     this.stats.backend = isWebGPU ? 'webgpu' : 'webgl2';
     if (this.wantHdr && isWebGPU) this.enableHdr();
@@ -300,6 +346,7 @@ export class CellBreakEngine {
       kit,
       live: this.live,
       project,
+      interactSfx: this.interactSfx(project),
       emit: (event) => {
         if (this.active?.rig === rig || event.type === 'rim') this.handleArtifactEvent(event);
       },
@@ -307,11 +354,23 @@ export class CellBreakEngine {
     const holder = new THREE.Group();
     holder.add(rig.root);
     this.pivot.add(holder);
-    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [] };
+    const meshes: THREE.Mesh[] = [];
+    rig.root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.geometry.computeBoundingBox();
+      meshes.push(object);
+    });
+    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [], meshes };
     this.rigs.set(project.id, slot);
     if (this.filter) rig.onFilterChange?.(this.filter);
     if (this.stats.outline === 'hull') this.addHulls(slot);
     return slot;
+  }
+
+  private interactSfx({ id, audio }: ProjectEntry): SfxId {
+    if (isSfxId(audio.interactSfxId)) return audio.interactSfxId;
+    console.warn(`[cell-break] projects.json: "${audio.interactSfxId}" (${id}) non è uno slot di audioManifest.ts`);
+    return 'part_tap';
   }
 
   private liveTheme(project: ProjectEntry): LiveTheme {
@@ -357,6 +416,10 @@ export class CellBreakEngine {
   setExplode(target: number): void {
     this.feel.explode.target = clamp(target, 0, 1);
     if (this.reducedMotion) this.feel.explode.snap(this.feel.explode.target);
+    this.updateFraming();
+    // Una sola raffica per apertura, anche se il grilletto analogico ci arriva a piccoli passi.
+    if (target > 0.5 && !this.hasExplodeBurst && this.ready && !this.paused) this.burst(this.tmp.set(0, 0, 0.6), 0.6);
+    this.hasExplodeBurst = target > (this.hasExplodeBurst ? 0 : 0.5);
   }
 
   /** `coverage` è la frazione di schermo occupata dalla scheda: l'oggetto si centra in quella che resta. */
@@ -377,7 +440,7 @@ export class CellBreakEngine {
 
   setQuality(quality: RenderQuality): void {
     this.quality = quality;
-    this.applySize();
+    this.requestSize();
   }
 
   /** Meno scintille quando il sistema è sotto stress (0-1). */
@@ -394,7 +457,7 @@ export class CellBreakEngine {
       this.raf = 0;
       this.ticker?.stop();
       this.releasePointer();
-      this.hooks.onCallouts([], 0);
+      this.hooks.onCallouts([], 0, this.calloutBounds);
       this.stats.fps = 0;
       this.stats.gpuMs = null;
     } else if (this.ready) this.start();
@@ -419,10 +482,19 @@ export class CellBreakEngine {
     if (width < 1 || height < 1) return;
     this.width = width;
     this.height = height;
-    this.applySize();
+    this.requestSize();
+  }
+
+  /** Cambiare misura svuota il canvas: a motore acceso si aspetta l'inizio del fotogramma che lo ridisegna. */
+  private requestSize(): void {
+    if (this.ready) this.sizeDirty = true;
+    else this.applySize();
   }
 
   private applySize(): void {
+    this.sizeDirty = this.ratioDirty = this.isRatioSettled = false;
+    this.beforeDrop = null;
+    this.slowFrames = 0;
     const dpr = window.devicePixelRatio || 1;
     const cap = this.quality === 'performance' ? 1 : this.quality === 'sharp' ? 2 : Math.min(2, dpr);
     this.pixelRatio = this.quality === 'sharp' ? Math.min(2, Math.max(1.5, dpr)) : Math.min(cap, dpr);
@@ -434,6 +506,18 @@ export class CellBreakEngine {
     }
     this.applyLineWeights();
     this.updateFraming(!this.ready);
+  }
+
+  private setRatio(ratio: number): void {
+    this.pixelRatio = ratio;
+    this.stats.pixelRatio = ratio;
+    this.ratioDirty = true;
+  }
+
+  private applyRatio(): void {
+    this.ratioDirty = false;
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.applyLineWeights();
   }
 
   /** I tratti sono in pixel reali: crescono con la densità e con l'altezza dello schermo. */
@@ -455,21 +539,33 @@ export class CellBreakEngine {
     const { shiftX, shiftY, distance: zoom } = this.feel;
     if (this.drawerOpen) {
       const free = 1 - this.drawerCoverage;
+      // Aperto l'oggetto è più largo e la camera arretra (`pullBack`): contano entrambi per centrarlo nello spazio libero.
+      const open = this.feel.explode.target;
+      const pull = 1 + open * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
+      // Il decimo in più è l'aria per il bordo diagonale della scheda.
+      const halfW = FRAME_HALF_W + (EXPLODED_HALF_W * 1.1 - FRAME_HALF_W) * open;
+      const halfH = FRAME_HALF_H + (EXPLODED_HALF_H - FRAME_HALF_H) * open;
       if (portrait) {
         // Scheda dal basso: l'oggetto sale nella fascia libera in alto.
-        zoom.target = Math.max(distance, FRAME_HALF_H / (tan * (free - HUD_TOP)));
+        zoom.target = Math.max(distance, halfH / (tan * (free - HUD_TOP) * pull));
         shiftX.target = 0;
-        shiftY.target = -(this.drawerCoverage - HUD_TOP) * zoom.target * tan;
+        shiftY.target = -(this.drawerCoverage - HUD_TOP) * zoom.target * pull * tan;
       } else {
         // Scheda da destra: l'oggetto scivola nel terzo sinistro, intero e ancora cliccabile.
-        zoom.target = Math.max(distance, FRAME_HALF_W / (tan * aspect * free));
-        shiftX.target = this.drawerCoverage * zoom.target * tan * aspect;
+        zoom.target = Math.max(distance, halfW / (tan * aspect * free * pull));
+        shiftX.target = this.drawerCoverage * zoom.target * pull * tan * aspect;
         shiftY.target = 0;
       }
     } else {
       shiftX.target = 0;
-      shiftY.target = portrait ? -distance * tan * 0.1 : 0;
-      zoom.target = distance;
+      // Chiuso, l'oggetto sta un po' più in alto del centro; aperto scende e lascia sopra il posto alle schede.
+      shiftY.target = portrait ? -distance * tan * 0.1 * (1 - this.feel.explode.target) : 0;
+      // Aperto, l'oggetto deve stare in mezzo alle schede: dove lo spazio è poco la camera arretra ancora.
+      const upright = aspect < 1;
+      const free = 1 - (2 * calloutMargin(this.width, this.height)) / (upright ? this.height : this.width);
+      const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
+      const fit = Math.max(1, need / (tan * distance * Math.max(0.25, free)));
+      zoom.target = distance * (1 + (fit - 1) * this.feel.explode.target);
     }
     if (snap || this.reducedMotion) {
       shiftX.snap(shiftX.target);
@@ -495,6 +591,7 @@ export class CellBreakEngine {
 
   pointerMove(x: number, y: number, dx: number, dy: number): void {
     this.setPointer(x, y);
+    this.isHovering = true;
     if (this.captured) {
       if (this.captured.control.kind === 'drag-y') {
         const worldPerPixel = (2 * this.camera.position.z * Math.tan((19 * Math.PI) / 180)) / this.height;
@@ -524,7 +621,7 @@ export class CellBreakEngine {
   }
 
   pointerLeave(): void {
-    this.hoverPending = false;
+    this.hoverPending = this.isHovering = false;
     this.setHover(null);
   }
 
@@ -625,6 +722,8 @@ export class CellBreakEngine {
     const started = performance.now();
     const rawDt = clamp((now - this.lastTime) / 1000, 0, 0.1);
     this.lastTime = now;
+    if (this.sizeDirty) this.applySize();
+    else if (this.ratioDirty) this.applyRatio();
     this.step(rawDt);
     this.draw();
     this.measure(rawDt, performance.now() - started);
@@ -639,17 +738,13 @@ export class CellBreakEngine {
 
     this.audio = this.readAudio?.() ?? SILENCE;
     if (onTwos) {
-      this.bassHold = Math.floor(this.audio.bass * 4) / 4;
-      this.materials.uniforms.audioBass.value = this.audio.bass;
+      const bass = this.reducedMotion ? 0 : this.audio.bass;
+      this.bassHold = Math.floor(bass * 4) / 4;
+      this.materials.uniforms.audioBass.value = bass;
     }
 
     feel.steer(this.steerInput.x, this.steerInput.y, realDt);
     const { dt } = feel.update(realDt);
-
-    if (this.hoverPending && !feel.isDragging) {
-      this.hoverPending = false;
-      this.setHover(this.pick());
-    }
 
     const slot = this.active;
     if (slot) {
@@ -694,22 +789,38 @@ export class CellBreakEngine {
     u.cameraFar.value = this.camera.far;
     u.tanHalfFov.value = Math.tan((this.camera.fov * Math.PI) / 360);
     this.particles?.update(dt, this.time);
+    this.updateHover();
     this.emitCallouts();
+  }
+
+  /** Va dopo camera e pezzi: con le posizioni del fotogramma prima si accenderebbe la cosa sbagliata. */
+  private updateHover(): void {
+    const { explode, distance, isDragging } = this.feel;
+    const isMoving = Math.abs(explode.value - explode.target) > 0.02 || Math.abs(distance.value - distance.target) > 0.05;
+    if (isMoving !== this.wasMoving && this.isHovering) {
+      if (isMoving) this.setHover(null);
+      else this.hoverPending = true;
+    }
+    this.wasMoving = isMoving;
+    if (!this.hoverPending || isDragging) return;
+    this.hoverPending = false;
+    this.scene.updateMatrixWorld();
+    this.setHover(this.pick());
   }
 
   private emitCallouts(): void {
     const progress = this.feel.explode.value;
     const visible = progress > 0.04 && this.active !== null;
     if (!visible) {
-      if (this.lastExplodeEmit) this.hooks.onCallouts([], 0);
+      if (this.lastExplodeEmit) this.hooks.onCallouts([], 0, this.calloutBounds);
       this.lastExplodeEmit = false;
       return;
     }
     this.lastExplodeEmit = true;
-    const parts = this.active!.rig.parts;
+    const { rig, meshes } = this.active!;
     this.callouts.length = 0;
     this.scene.updateMatrixWorld();
-    for (const part of parts) {
+    for (const part of rig.parts) {
       part.object.localToWorld(this.tmp.copy(part.anchor)).project(this.camera);
       this.callouts.push({
         partId: part.id,
@@ -717,7 +828,23 @@ export class CellBreakEngine {
         y: (-this.tmp.y * 0.5 + 0.5) * this.height,
       });
     }
-    this.hooks.onCallouts(this.callouts, progress);
+    this.measureExtent(meshes);
+    this.hooks.onCallouts(this.callouts, progress, this.calloutBounds);
+  }
+
+  /** Proietta gli 8 vertici del box di ogni solido: segue anche strati, pistoni e bracci che si muovono da soli. */
+  private measureExtent(meshes: readonly THREE.Mesh[]): void {
+    const extent = this.tmpExtent.makeEmpty();
+    this.viewProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    for (const mesh of meshes) {
+      this.tmpMatrix.multiplyMatrices(this.viewProjection, mesh.matrixWorld);
+      extent.union(this.tmpBox.copy(mesh.geometry.boundingBox!).applyMatrix4(this.tmpMatrix));
+    }
+    const { min, max } = extent;
+    this.calloutBounds.minX = (min.x * 0.5 + 0.5) * this.width;
+    this.calloutBounds.maxX = (max.x * 0.5 + 0.5) * this.width;
+    this.calloutBounds.minY = (-max.y * 0.5 + 0.5) * this.height;
+    this.calloutBounds.maxY = (-min.y * 0.5 + 0.5) * this.height;
   }
 
   private draw(): void {
@@ -755,15 +882,18 @@ export class CellBreakEngine {
     s.cpuMs = s.cpuMs * 0.9 + cpuMs * 0.1;
     s.drawCalls = this.renderer.info.render.drawCalls;
     s.particles = this.particles?.count ?? 0;
-    if (this.quality !== 'auto') return;
+    if (this.quality !== 'auto' || this.isRatioSettled) return;
     // Risoluzione adattiva: scende solo sugli schermi densi, mai sotto 1 pixel per pixel CSS.
     this.slowFrames = dt > 1 / 50 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
-    if (this.slowFrames > 90 && this.pixelRatio > 1) {
-      this.slowFrames = 0;
-      this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
-      s.pixelRatio = this.pixelRatio;
-      this.renderer.setPixelRatio(this.pixelRatio);
-      this.applyLineWeights();
+    if (this.slowFrames <= 90) return;
+    this.slowFrames = 0;
+    if (this.pixelRatio > 1) {
+      this.beforeDrop ??= { ratio: this.pixelRatio, frameMs: s.frameMs };
+      this.setRatio(Math.max(1, this.pixelRatio - 0.25));
+    } else {
+      // Nemmeno a 1x va più svelto: il freno è altrove (risparmio energetico, monitor a 30 Hz). Tanto vale tenere la nitidezza.
+      if (this.beforeDrop && s.frameMs > this.beforeDrop.frameMs * 0.9) this.setRatio(this.beforeDrop.ratio);
+      this.isRatioSettled = true;
     }
   }
 

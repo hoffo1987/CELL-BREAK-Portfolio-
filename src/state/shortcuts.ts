@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { projectFromUrl } from './projects';
-import type { Dispatch } from './store';
+import { projectFromUrl, SQUAD } from './projects';
+import { type Dispatch, store } from './store';
 
 const KEY_REPEAT = 170;
 
@@ -14,11 +14,15 @@ export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean
   useEffect(() => {
     let isHolding = false;
     let lastStep = 0;
+    /** `plancia` = l'ha aperta Tab; `uscita` = Tab l'ha appena chiusa e il prossimo Tab entra nei pulsanti. */
+    let tabbing: 'plancia' | 'uscita' | null = null;
 
     const onKeyDown = (event: KeyboardEvent): void => {
       lastInput.current = 'key';
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : document.body;
+      // Un menu a tendina aperto usa per sé frecce, Invio ed Esc.
+      if (target.closest('option')) return;
       if (event.key === 'Escape') {
         dispatch({ type: 'escape' });
         return;
@@ -26,12 +30,19 @@ export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean
       if (target.closest('input, select, textarea, video')) return;
       const isOnControl = target.closest('button, a') !== null;
       const key = event.key.toLowerCase();
+      if (key !== 'tab') tabbing = null;
 
       switch (key) {
         case 'tab':
-          // Tab apre la plancia solo quando il fuoco non è su nessun elemento: la navigazione da tastiera resta intatta.
-          if (!isStage || event.shiftKey || (target !== document.body && target.id !== 'plancia')) return;
+          // Tab comanda la plancia solo a fuoco libero, o se l'ha aperta lui: la navigazione da tastiera resta intatta.
+          if (!isStage || event.shiftKey || (target !== document.body && !(target.id === 'plancia' && tabbing === 'plancia'))) return;
+          if (tabbing === 'uscita') {
+            tabbing = null;
+            document.querySelector<HTMLElement>('.hud-top button')?.focus();
+            break;
+          }
           dispatch({ type: 'overlay' });
+          tabbing = store.get().overlayOpen ? 'plancia' : 'uscita';
           break;
         case 'arrowleft':
         case 'a':
@@ -64,13 +75,11 @@ export function useShortcuts(dispatch: Dispatch, { isStage }: { isStage: boolean
         case '0':
           dispatch({ type: 'filter', model: null });
           break;
-        case '1':
-        case '2':
-        case '3':
-          dispatch({ type: 'filter', model: (['claude', 'gemini', 'gpt'] as const)[Number(key) - 1]! });
-          break;
-        default:
-          return;
+        default: {
+          const model = SQUAD.find((entry) => entry.key === key);
+          if (!model) return;
+          dispatch({ type: 'filter', model: model.id });
+        }
       }
       event.preventDefault();
     };

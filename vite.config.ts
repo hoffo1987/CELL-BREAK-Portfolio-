@@ -42,6 +42,7 @@ function audioFilesPlugin(): Plugin {
         server.ws.send({ type: 'full-reload' });
       };
       server.watcher.on('add', refresh);
+      server.watcher.on('change', refresh);
       server.watcher.on('unlink', refresh);
     },
   };

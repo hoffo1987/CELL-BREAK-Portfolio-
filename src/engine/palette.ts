@@ -1,4 +1,5 @@
-import type { ProjectTheme, ThemeOverride } from '../types/project';
+import { SQUAD } from '../state/projects';
+import type { AiModelId, ProjectTheme, ThemeOverride } from '../types/project';
 
 /** Matematica OKLCH e costruzione delle tre bande tonali. Nessuna dipendenza da Three.js. */
 
@@ -130,11 +131,7 @@ export interface ToneBands {
 
 export type EngineTheme = Pick<ProjectTheme, 'inkHex'> & ThemeOverride;
 
-export const SQUAD_OKLCH: Record<'claude' | 'gemini' | 'gpt', Oklch> = {
-  claude: { l: 0.7, c: 0.17, h: 42 },
-  gemini: { l: 0.7, c: 0.17, h: 255 },
-  gpt: { l: 0.76, c: 0.15, h: 165 },
-};
+const squadColor = (id: AiModelId): Oklch => parseOklch(SQUAD.find((model) => model.id === id)?.oklch ?? '');
 
 /** Avvicina una tinta a un'altra lungo l'arco più corto. */
 function hueToward(from: number, to: number, amount: number): number {
@@ -176,9 +173,9 @@ export function buildPalette(theme: EngineTheme, wide: boolean): ToneBands[] {
     gunmetal: { l: 0.52, c: 0.025, h: shadowHue },
     rubber: { l: 0.24, c: 0.02, h: shadowHue },
     copper: { l: 0.74, c: 0.13, h: 58 },
-    claude: SQUAD_OKLCH.claude,
-    gemini: SQUAD_OKLCH.gemini,
-    gpt: SQUAD_OKLCH.gpt,
+    claude: squadColor('claude'),
+    gemini: squadColor('gemini'),
+    gpt: squadColor('gpt'),
     glow: { l: Math.max(accent.l, 0.72), c: accent.c, h: accent.h },
     signal: { l: 0.64, c: 0.24, h: 27 },
     glass: { l: 0.9, c: 0.04, h: 220 },

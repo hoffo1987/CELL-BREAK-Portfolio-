@@ -32,7 +32,7 @@ export function snapshotOf(state: AppState): DeckSnapshot {
 
 type Message =
   /** Battito della regia: vale anche da richiesta di aggiornamento. `host` è null se cerca un palco qualsiasi. */
-  | { kind: 'hello'; deck: string; host: string | null }
+  | { kind: 'hello'; deck: string; host: string | null; hidden: boolean }
   | { kind: 'bye'; deck: string }
   | { kind: 'snapshot'; host: string; snapshot: DeckSnapshot }
   | { kind: 'command'; host: string; command: Command }
@@ -46,6 +46,8 @@ const CHANNEL = 'cell-break:deck';
 const HEARTBEAT = 1000;
 /** Oltre questo silenzio l'altra finestra si considera chiusa. */
 const TIMEOUT = 3500;
+/** Una finestra nascosta batte al massimo una volta al minuto: i browser rallentano i suoi timer. */
+const HIDDEN_TIMEOUT = 130_000;
 
 function openChannel(): BroadcastChannel | null {
   try {
@@ -58,6 +60,7 @@ function openChannel(): BroadcastChannel | null {
 /** Lato palco: risponde alle regie aperte e ne esegue i comandi. */
 export function createDeckHost(options: { id: string; snapshot(): DeckSnapshot; onCommand: Dispatch; onPresence(connected: boolean): void }) {
   const channel = openChannel();
+  /** Per ogni regia, l'istante oltre il quale si considera chiusa. */
   const decks = new Map<string, number>();
   let isConnected = false;
   let watchdog: ReturnType<typeof setInterval> | undefined;
@@ -68,7 +71,7 @@ export function createDeckHost(options: { id: string; snapshot(): DeckSnapshot; 
 
   const refresh = (): void => {
     const now = performance.now();
-    for (const [deck, seen] of decks) if (now - seen > TIMEOUT) decks.delete(deck);
+    for (const [deck, deadline] of decks) if (now > deadline) decks.delete(deck);
     if (decks.size > 0 === isConnected) return;
     isConnected = decks.size > 0;
     clearInterval(watchdog);
@@ -78,7 +81,7 @@ export function createDeckHost(options: { id: string; snapshot(): DeckSnapshot; 
 
   channel?.addEventListener('message', ({ data }: MessageEvent<Message>) => {
     if (data.kind === 'hello' && (data.host === null || data.host === options.id)) {
-      decks.set(data.deck, performance.now());
+      decks.set(data.deck, performance.now() + (data.hidden ? HIDDEN_TIMEOUT : TIMEOUT));
       refresh();
       sendSnapshot();
     } else if (data.kind === 'bye') {
@@ -97,8 +100,11 @@ export function createDeckHost(options: { id: string; snapshot(): DeckSnapshot; 
         sendSnapshot();
       });
     },
+    /** Il HUD torna subito, anche se una regia si è bloccata e non può più rispondere. */
     dismiss(): void {
       post({ kind: 'dismiss', host: options.id });
+      decks.clear();
+      refresh();
     },
     close(): void {
       clearInterval(watchdog);
@@ -113,16 +119,33 @@ export function connectDeck(preferredHost: string | null, onSnapshot: (snapshot:
   const deck = windowId();
   let host = preferredHost;
   let lastSeen = performance.now();
+  let isLeaving = false;
 
   const post = (message: Message): void => channel?.postMessage(message);
+  const greet = (): void => post({ kind: 'hello', deck, host, hidden: document.hidden });
   const beat = (): void => {
-    if (host !== null && performance.now() - lastSeen > TIMEOUT) {
+    if (isLeaving) return;
+    if (host !== null && performance.now() - lastSeen > (document.hidden ? HIDDEN_TIMEOUT : TIMEOUT)) {
       host = null;
       onSnapshot(null);
     }
-    post({ kind: 'hello', deck, host });
+    greet();
   };
-  const leave = (): void => post({ kind: 'bye', deck });
+  // Tornando visibile la regia ricomincia a contare da adesso: il silenzio di prima era dei timer, non del palco.
+  const onVisibility = (): void => {
+    if (isLeaving) return;
+    lastSeen = performance.now();
+    greet();
+  };
+  // Dopo il congedo la finestra può vivere ancora qualche istante: un altro saluto lo annullerebbe.
+  const leave = (): void => {
+    isLeaving = true;
+    post({ kind: 'bye', deck });
+  };
+  const comeBack = (): void => {
+    isLeaving = false;
+    beat();
+  };
 
   channel?.addEventListener('message', ({ data }: MessageEvent<Message>) => {
     if (data.kind === 'dismiss' && data.host === host) onDismiss();
@@ -133,6 +156,8 @@ export function connectDeck(preferredHost: string | null, onSnapshot: (snapshot:
   });
   const timer = setInterval(beat, HEARTBEAT);
   window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', comeBack);
+  document.addEventListener('visibilitychange', onVisibility);
   beat();
 
   return {
@@ -143,6 +168,8 @@ export function connectDeck(preferredHost: string | null, onSnapshot: (snapshot:
       leave();
       clearInterval(timer);
       window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', comeBack);
+      document.removeEventListener('visibilitychange', onVisibility);
       channel?.close();
     },
   };

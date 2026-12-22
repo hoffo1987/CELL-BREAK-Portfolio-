@@ -33,17 +33,18 @@ export function ProjectDrawer({ open, project, mode, filter, controls, dispatch,
   useInvokerTarget(panel, (command) => dispatch({ type: 'drawer', open: command === '--show' ? true : command === '--hide' ? false : undefined }));
 
   useEffect(() => {
-    if (open) panel.current?.focus({ preventScroll: true });
+    // Il fuoco va sulla parte che scorre: le frecce su e giù funzionano subito.
+    if (open) scroll.current?.focus({ preventScroll: true });
+    else panel.current?.querySelector('video')?.pause();
   }, [open]);
   useEffect(() => {
     scroll.current?.scrollTo(0, 0);
   }, [project]);
 
-  const pressable = controls.filter((control) => control.kind !== 'drag-y');
   const { videoUrl, repoUrl, liveUrl } = project.media ?? {};
 
   return (
-    <aside ref={panel} id="scheda" className="drawer on-paper" aria-label={`Scheda di ${project.title}`} inert={!open} tabIndex={-1}>
+    <aside ref={panel} id="scheda" className="drawer on-paper" aria-label={`Scheda di ${project.title}`} inert={!open}>
       <div className="drawer-bar">
         <button type="button" className="btn btn-icon" aria-label="Chiudi scheda" {...invokerProps('scheda', '--hide', () => dispatch({ type: 'drawer', open: false }))}>
           <X aria-hidden="true" />
@@ -53,7 +54,7 @@ export function ProjectDrawer({ open, project, mode, filter, controls, dispatch,
           <time dateTime={project.yearMonth}>{monthFormat.format(new Date(`${project.yearMonth}-01T00:00:00Z`))}</time>
         </p>
       </div>
-      <div ref={scroll} className="drawer-scroll">
+      <div ref={scroll} className="drawer-scroll" tabIndex={-1}>
         <header>
           <h2>{project.title}</h2>
           <p lang="en">{project.subtitle}</p>
@@ -71,12 +72,12 @@ export function ProjectDrawer({ open, project, mode, filter, controls, dispatch,
           ))}
         </dl>
 
-        {pressable.length > 0 && (
+        {controls.length > 0 && (
           <section aria-labelledby="scheda-comandi">
             <h3 id="scheda-comandi">Prova l’oggetto</h3>
             <p className="drawer-note">{project.interactiveHint}</p>
             <div className="drawer-row">
-              {pressable.map((control) => (
+              {controls.map((control) => (
                 <ControlButton key={control.id} control={control} dispatch={dispatch} />
               ))}
             </div>
@@ -139,12 +140,19 @@ export function ProjectDrawer({ open, project, mode, filter, controls, dispatch,
   );
 }
 
+/** Quanto dura, in ms, una pressione fatta con un semplice clic. */
+const TAP_HOLD = 600;
+
 /** Stesso comando dell'oggetto 3D, raggiungibile da tastiera, touch e lettore di schermo. */
 export function ControlButton({ control, dispatch }: { control: ArtifactControl; dispatch: Dispatch }) {
   const send = (phase: 'down' | 'up'): void => dispatch({ type: 'control', id: control.id, phase });
+  /** Il gesto ha già mandato il suo `down`: il clic che lo segue non deve ripeterlo. */
+  const isHandled = useRef(false);
+  const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(release.current), []);
   if (control.kind !== 'hold') {
     return (
-      <button type="button" className="btn" onClick={() => send('down')}>
+      <button type="button" className="btn" title={control.kind === 'drag-y' ? 'Alza di un quarto' : undefined} onClick={() => send('down')}>
         {control.label}
       </button>
     );
@@ -157,12 +165,24 @@ export function ControlButton({ control, dispatch }: { control: ArtifactControl;
       title="Tieni premuto"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
+        isHandled.current = true;
         send('down');
       }}
       onPointerUp={() => send('up')}
       onPointerCancel={() => send('up')}
       onKeyDown={(event) => {
-        if (isPressKey(event.key) && !event.repeat) send('down');
+        if (!isPressKey(event.key) || event.repeat) return;
+        isHandled.current = true;
+        send('down');
+      }}
+      onClick={() => {
+        // Le tecnologie assistive mandano solo il clic: vale una pressione breve.
+        if (!isHandled.current) {
+          send('down');
+          clearTimeout(release.current);
+          release.current = setTimeout(() => send('up'), TAP_HOLD);
+        }
+        isHandled.current = false;
       }}
       onKeyUp={(event) => {
         if (isPressKey(event.key)) send('up');

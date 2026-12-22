@@ -196,10 +196,10 @@ function paintLabel(ctx: CanvasRenderingContext2D, live: LiveTextures): void {
   stroke(accent, 9, 16, 160, 70, 146, 40, 176, 104, 158, 62, 192);
 }
 
-export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
+export const createTapeSynth: ArtifactFactory = ({ kit, live, interactSfx, emit }) => {
   // ---------------------------------------------------------------- bobine
   const CASSETTE = [-0.36, 0.21] as const;
-  const reels = kit.part('reels', { at: onFace(CASSETTE[0], CASSETTE[1], 0.43), explode: [0.68, -0.14, 1.2], anchor: [0.47, -0.1, 0.1] });
+  const reels = kit.part('reels', { at: onFace(CASSETTE[0], CASSETTE[1], 0.43), explode: [0.68, -0.14, 1.2], anchor: [-0.47, -0.1, 0.1] });
   const reelRig = reels.moving('reel-rig');
   reelRig.group.rotation.set(-LEAN, 0, CASSETTE_TILT);
   const packs = [-1, 1].map((side) => {
@@ -221,7 +221,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
   });
 
   // ---------------------------------------------------------------- cassetta
-  const cassette = kit.part('cassette', { at: onFace(CASSETTE[0], CASSETTE[1], 0.29), explode: [0.24, 0.98, 0.25], explodeRot: [0, 0.1, 0.06], anchor: [-0.9, 0.3, 0.14] });
+  const cassette = kit.part('cassette', { at: onFace(CASSETTE[0], CASSETTE[1], 0.29), explode: [0.24, 0.98, 0.25], explodeRot: [0, 0.1, 0.06], anchor: [0.8, 0.44, 0.14] });
   const shell = cassette.moving('shell');
   shell.group.rotation.set(-LEAN, 0, CASSETTE_TILT);
   shell.add(extrude(chamferRect(1.84, 1.24, 0.1), 0.26, 0.035), 'accent');
@@ -466,7 +466,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
     latchPlay();
     keySprings.play.kick(playing ? 14 : -8);
     swing.kick(playing ? 1.6 : -1.6);
-    emit({ type: 'sfx', id: 'tape_clunk', rate: playing ? 1.06 : 0.9 });
+    emit({ type: 'sfx', id: interactSfx, rate: playing ? 1.06 : 0.9 });
     emit({ type: 'track', playing });
     emit({ type: 'tap', strength: 0.7 });
   };
@@ -484,7 +484,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
     keySprings[id].kick(24);
     spin.kick(dir * 130);
     swing.kick(dir * 2.4);
-    emit({ type: 'sfx', id: 'tape_clunk' });
+    emit({ type: 'sfx', id: interactSfx });
     emit({ type: 'music-rate', rate: WIND_RATE });
     emit({ type: 'tap', strength: 0.6 });
   };
@@ -493,7 +493,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
     if (winding !== (id === 'rew' ? -1 : 1)) return;
     winding = 0;
     keySprings[id].target = 0;
-    emit({ type: 'sfx', id: 'tape_clunk', rate: 0.82 });
+    emit({ type: 'sfx', id: interactSfx, rate: 0.82 });
     emit({ type: 'music-rate', rate: 1 });
   };
 
@@ -574,7 +574,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
     },
     onPartClick(partId) {
       if (partId === 'cassette' || partId === 'reels') {
-        emit({ type: 'sfx', id: 'tape_clunk', rate: 0.88 });
+        emit({ type: 'sfx', id: interactSfx, rate: 0.88 });
         emit({ type: 'impact', strength: 0.7, partId: 'cassette' });
         emit({ type: 'spin', yaw: partId === 'reels' ? -7 : 7 });
         jolt.kick(26);

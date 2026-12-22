@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import type { ThemeOverride } from '../types/project';
+import { SQUAD } from '../state/projects';
+import type { AiModelId, ThemeOverride } from '../types/project';
 
 /**
  * Schermi vivi per gli artefatti: telecamere CRT, VU meter, spettro ed etichette adesive.
@@ -12,11 +13,13 @@ export interface LiveTheme extends ThemeOverride {
   inkHex: string;
 }
 
+const squadHex = (id: AiModelId): string => SQUAD.find((model) => model.id === id)?.hex ?? '#F7F5EF';
+
 const FIXED: Record<Exclude<LabelInk, 'accent' | 'secondary' | 'ink'>, string> = {
   chalk: '#F7F5EF',
-  claude: '#E8734A',
-  gemini: '#4C9BFF',
-  gpt: '#2FCB9A',
+  claude: squadHex('claude'),
+  gemini: squadHex('gemini'),
+  gpt: squadHex('gpt'),
   signal: '#F2353C',
 };
 
