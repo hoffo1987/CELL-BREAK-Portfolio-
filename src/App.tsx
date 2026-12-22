@@ -1,22 +1,39 @@
 import { SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { type PlayOptions, RealAudioEngine } from './audio/RealAudioEngine';
+import { type AskAvailability, builtInAi } from './capabilities/builtInAi';
 import { detectCapabilities, runInBackground } from './capabilities/detectCapabilities';
+import { dualsenseHid } from './capabilities/dualsenseHid';
+import { createGamepadController, type GamepadController } from './capabilities/gamepadController';
+import { multiScreenDeck } from './capabilities/multiScreenDeck';
+import { PARTICLE_BUDGET, pressureMonitor } from './capabilities/pressureMonitor';
 import { AiSquadBar } from './components/AiSquadBar';
+import { AskTheBuild } from './components/AskTheBuild';
 import { type CalloutHandle, CalloutLayer } from './components/CalloutLayer';
+import { DeckDevices } from './components/DeckDevices';
 import { HeroBackdropTitle } from './components/HeroBackdropTitle';
 import { type ImpactHandle, ImpactOverlay } from './components/ImpactOverlay';
 import { invokerProps } from './components/invoker';
+import { MiniPlayer } from './components/MiniPlayer';
 import { ModeSwitch } from './components/ModeSwitch';
+import { PopOut, usePopOut } from './components/PopOut';
 import { BuildNotes, ProjectDrawer } from './components/ProjectDrawer';
 import { ProjectRail } from './components/ProjectRail';
 import { StageCanvas, type StageHooks } from './components/StageCanvas';
-import type { DeckSnapshot } from './components/TelemetryDeck';
+import { TelemetryDeck } from './components/TelemetryDeck';
 import { UltrahandOverlay } from './components/UltrahandOverlay';
-import type { ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
+import type { SfxId } from './data/audioManifest';
+import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
 import type { CellBreakEngine } from './engine/CellBreakEngine';
+import { themeFromHex } from './engine/palette';
+import { createDeckHost, snapshotOf, windowId } from './state/deckLink';
+import { createPadHandlers } from './state/padHandlers';
+import { syncPreferences } from './state/preferences';
 import { projectById, projectFromUrl, PROJECTS, railProjects, writeProjectUrl } from './state/projects';
-import { type AppState, type Command, type Dispatch, store, useApp } from './state/store';
+import { useShortcuts } from './state/shortcuts';
+import { type Command, type Dispatch, store, useApp } from './state/store';
+import { useThemeVariables } from './state/theme';
 import { cutTransition } from './state/transition';
 import type { PortfolioMode } from './types/project';
 
@@ -28,8 +45,9 @@ interface CutTarget {
 
 /** Pausa tra due impact frame: anche tenendo premuta una freccia si resta sotto la soglia dei 3 lampi al secondo (WCAG 2.3.1). */
 const FLASH_COOLDOWN = 750;
-const KEY_REPEAT = 170;
 const NO_CONTROLS: readonly ArtifactControl[] = [];
+/** Distingue questa scheda dalle altre aperte sullo stesso sito, così la regia comanda il palco giusto. */
+const HOST_ID = windowId();
 
 /** Frazione di schermo coperta dalla scheda: in larghezza sul desktop, in altezza sul telefono. */
 function drawerCoverage(): number {
@@ -39,24 +57,22 @@ function drawerCoverage(): number {
   return isSheet ? panel.offsetHeight / window.innerHeight : (panel.offsetWidth * 0.95) / window.innerWidth;
 }
 
-const snapshotOf = (state: AppState): DeckSnapshot => ({
-  projectId: state.projectId,
-  mode: state.mode,
-  filter: state.filter,
-  muted: state.muted,
-  levels: state.levels,
-  flat: state.flat,
-  quality: state.quality,
-  exploded: state.exploded,
-  drawerOpen: state.drawerOpen,
-  stage: state.stage,
-  telemetry: state.telemetry,
-  hasCustomPalette: state.palette !== null,
-});
-
-function OverlayHost({ dispatch }: { dispatch: Dispatch }) {
+/** Si ridisegna a ogni lettura della telemetria: per questo vive fuori da App. */
+function DeckHost({ dispatch }: { dispatch: Dispatch }) {
   const state = useApp((s) => s);
-  return <UltrahandOverlay open={state.overlayOpen} snapshot={snapshotOf(state)} dispatch={dispatch} />;
+  const snapshot = snapshotOf(state);
+  return (
+    <UltrahandOverlay open={state.overlayOpen} snapshot={snapshot} dispatch={dispatch}>
+      <DeckDevices snapshot={snapshot} dispatch={dispatch} />
+    </UltrahandOverlay>
+  );
+}
+
+function PopOutContent({ dispatch, bands }: { dispatch: Dispatch; bands(): AudioBands }) {
+  const state = useApp((s) => s);
+  const snapshot = snapshotOf(state);
+  if (state.popout === 'player') return <MiniPlayer snapshot={snapshot} dispatch={dispatch} bands={bands} />;
+  return <TelemetryDeck snapshot={snapshot} dispatch={dispatch} />;
 }
 
 export function App() {
@@ -69,25 +85,41 @@ export function App() {
   const muted = useApp((s) => s.muted);
   const flat = useApp((s) => s.flat);
   const palette = useApp((s) => s.palette);
+  const levels = useApp((s) => s.levels);
   const stage = useApp((s) => s.stage);
   const notice = useApp((s) => s.notice);
+  const controls = useApp((s) => s.controls);
+  const popoutView = useApp((s) => s.popout);
+  const regia = useApp((s) => s.regia);
 
   const project = projectById(projectId);
   const rail = useMemo(() => railProjects(mode), [mode]);
-  const theme = palette ?? project.theme;
+  const { accentHex } = palette ?? project.theme;
 
   const engine = useRef<CellBreakEngine | null>(null);
   const impact = useRef<ImpactHandle>(null);
   const callouts = useRef<CalloutHandle>(null);
   const drawerButton = useRef<HTMLButtonElement>(null);
   const overlayButton = useRef<HTMLButtonElement>(null);
-  const [controls, setControls] = useState<readonly ArtifactControl[]>(NO_CONTROLS);
+  const pad = useRef<GamepadController | null>(null);
+  const deckHost = useRef<ReturnType<typeof createDeckHost> | null>(null);
+  const [audio] = useState(() => new RealAudioEngine(PROJECTS));
+  const [bands] = useState(() => () => audio.bands());
+  const [ask, setAsk] = useState<AskAvailability | null>(null);
+  const popout = usePopOut();
 
   // Taglio in arrivo: finché l'impact frame è a schermo conta solo l'ultima richiesta.
   const pending = useRef<CutTarget | null>(null);
   const lastFlash = useRef(-Infinity);
   const lastMain = useRef(PROJECTS.find((p) => p.mode === 'main')?.id ?? projectId);
-  const lastInput = useRef<'key' | 'pointer'>('pointer');
+  const pointer = useRef({ x: 0, y: 0 });
+
+  // ---------------------------------------------------------------- suono
+
+  /** Origine dei suoni 3D: il cursore se si usa il mouse, altrimenti il centro dell'oggetto. */
+  const soundOrigin = (): { x: number; y: number } =>
+    lastInput.current === 'pointer' ? pointer.current : { x: store.get().drawerOpen ? -0.4 : 0.1, y: 0 };
+  const sfx = (id: SfxId, options?: PlayOptions): void => audio.play(id, { at: soundOrigin(), ...options });
 
   // ---------------------------------------------------------------- cambio progetto
 
@@ -103,8 +135,11 @@ export function App() {
   };
 
   const cutTo = (target: CutTarget): void => {
+    const isModeChange = target.mode !== current().mode;
     const isRunning = pending.current !== null;
     pending.current = target;
+    sfx(isModeChange ? 'mode_chaos' : 'impact_cut');
+    pad.current?.rumble(1, 0.8, 90);
     if (isRunning) return;
     const now = performance.now();
     const canFlash = !detectCapabilities().reducedMotion && now - lastFlash.current > FLASH_COOLDOWN;
@@ -152,16 +187,32 @@ export function App() {
   const setPanel = (panel: 'drawerOpen' | 'overlayOpen', isOpen: boolean): void => {
     if (store.get()[panel] === isOpen) return;
     store.set({ [panel]: isOpen });
+    sfx(isOpen ? 'ui_confirm' : 'ui_back');
     if (panel === 'drawerOpen') engine.current?.setDrawerOpen(isOpen, drawerCoverage());
     // Chi naviga da tastiera torna sul pulsante da cui era partito.
     if (!isOpen && lastInput.current === 'key') (panel === 'drawerOpen' ? drawerButton : overlayButton).current?.focus();
   };
 
-  const setExploded = (isOpen: boolean): void => {
-    const state = store.get();
-    if (state.exploded === isOpen) return;
+  const setExploded = (isOpen: boolean, amount = isOpen ? 1 : 0): void => {
+    engine.current?.setExplode(amount);
+    if (store.get().exploded === isOpen) return;
     store.set({ exploded: isOpen });
-    engine.current?.setExplode(isOpen ? 1 : 0);
+    sfx(isOpen ? 'explode_open' : 'explode_close');
+  };
+
+  const openRegia = async (): Promise<void> => {
+    if (await multiScreenDeck.open(HOST_ID)) return;
+    store.set({ notice: 'Il browser ha bloccato la finestra della regia. Premi di nuovo il pulsante.' });
+  };
+
+  const toggleDualsense = async (): Promise<void> => {
+    if (store.get().dualsense === 'linked') {
+      await dualsenseHid.unlink();
+      store.set({ dualsense: 'off' });
+      return;
+    }
+    const status = await dualsenseHid.link(accentHex, (dualsense) => store.set({ dualsense }));
+    store.set({ dualsense: status });
   };
 
   const dispatch: Dispatch = (command: Command): void => {
@@ -177,11 +228,13 @@ export function App() {
         toggleMode();
         break;
       case 'filter':
+        if (state.filter === command.model) break;
         store.set({ filter: command.model });
         engine.current?.setFilter(command.model);
+        sfx(command.model ? 'ui_click' : 'ui_back');
         break;
       case 'explode':
-        setExploded(command.open ?? !state.exploded);
+        setExploded(command.open ?? !state.exploded, command.amount);
         break;
       case 'drawer':
         setPanel('drawerOpen', command.open ?? !state.drawerOpen);
@@ -194,6 +247,8 @@ export function App() {
         break;
       case 'mute':
         store.set({ muted: !state.muted });
+        audio.setLevels(state.levels, !state.muted);
+        sfx('ui_click');
         break;
       case 'level':
         store.set({ levels: { ...state.levels, [command.bus]: command.value } });
@@ -202,13 +257,29 @@ export function App() {
         if (state.stage === 'failed') break;
         store.set({ flat: !state.flat });
         engine.current?.setPaused(!state.flat);
+        sfx('ui_click');
         break;
       case 'quality':
         store.set({ quality: command.value });
         engine.current?.setQuality(command.value);
         break;
-      case 'palette-reset':
-        store.set({ palette: null });
+      case 'palette':
+        store.set({ palette: command.hex ? themeFromHex(command.hex) : null });
+        sfx(command.hex ? 'ui_confirm' : 'ui_back');
+        break;
+      case 'playback':
+        audio.togglePlayback();
+        engine.current?.notifyTrack(audio.isArtifactPlaying);
+        break;
+      case 'popout':
+        void popout.toggle(command.view);
+        break;
+      case 'regia':
+        if (state.regia) deckHost.current?.dismiss();
+        else void openRegia();
+        break;
+      case 'dualsense':
+        void toggleDualsense();
         break;
       case 'escape':
         if (state.overlayOpen) setPanel('overlayOpen', false);
@@ -227,22 +298,52 @@ export function App() {
   // ---------------------------------------------------------------- motore
 
   const onArtifactEvent = (event: ArtifactEvent): void => {
-    if (event.type === 'filter') dispatch({ type: 'filter', model: event.model });
+    switch (event.type) {
+      case 'sfx':
+        sfx(event.id, { gain: event.gain, rate: event.rate });
+        break;
+      case 'tap':
+        pad.current?.rumble(0, event.strength * 0.5, 45);
+        break;
+      case 'filter':
+        dispatch({ type: 'filter', model: event.model });
+        break;
+      case 'music-filter':
+        audio.setMusicFilter(event.openness);
+        break;
+      case 'music-rate':
+        audio.setMusicRate(event.rate);
+        break;
+      case 'track':
+        audio.setTrack(event.playing);
+        break;
+      default:
+        // Colpi, rotazioni e rim-light li ha già gestiti il motore 3D.
+        break;
+    }
   };
 
   const stageHooks: StageHooks = {
     onArtifactEvent,
     onCallouts: (points, progress) => callouts.current?.update(points, progress),
-    onHitstop: () => undefined,
-    onHoverChange: () => undefined,
-    onControls: setControls,
+    // La vibrazione dura quanto il fermo immagine più il rilascio.
+    onHitstop: (ms) => pad.current?.rumble(0.7, 0.5, ms + 50),
+    onHoverChange(info) {
+      if (info?.control) sfx('ui_hover');
+    },
+    onControls(next) {
+      store.set({ controls: next });
+      engine.current?.notifyTrack(audio.isArtifactPlaying);
+    },
     onSlash: (direction) => dispatch({ type: 'step', direction }),
     onReady(instance) {
       const state = store.get();
       engine.current = instance;
+      instance.setAudioSource(bands);
       instance.setQuality(state.quality);
       instance.setThemeOverride(state.palette);
       instance.setFilter(state.filter);
+      if (state.pressure) instance.setParticleBudget(PARTICLE_BUDGET[state.pressure]);
       instance.setProject(projectById(state.projectId), 1, true);
       instance.setDrawerOpen(state.drawerOpen, drawerCoverage());
       instance.setExplode(state.exploded ? 1 : 0);
@@ -261,14 +362,7 @@ export function App() {
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
-  useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    style.setProperty('--accent', theme.accentOklch);
-    style.setProperty('--secondary', theme.secondaryOklch);
-    style.setProperty('--bg', theme.bgOklch);
-    style.setProperty('--ink', project.theme.inkHex);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bgOklch);
-  }, [theme, project]);
+  useThemeVariables(project, palette);
 
   useEffect(() => {
     engine.current?.setThemeOverride(palette);
@@ -286,122 +380,118 @@ export function App() {
   }, [notice]);
 
   // La telemetria si legge quattro volte al secondo, e solo se qualcuno la guarda.
+  const isWatched = overlayOpen || regia || popoutView === 'deck';
   useEffect(() => {
-    if (!overlayOpen) return;
+    if (!isWatched) return;
     const read = (): void => {
       if (engine.current) store.set({ telemetry: { ...engine.current.telemetry } });
     };
     read();
     const timer = setInterval(read, 250);
     return () => clearInterval(timer);
-  }, [overlayOpen]);
+  }, [isWatched]);
 
-  // ---------------------------------------------------------------- tastiera
+  // ---------------------------------------------------------------- audio
 
   useEffect(() => {
-    let isHolding = false;
-    let lastStep = 0;
-    const run = stableDispatch;
-
-    const onKeyDown = (event: KeyboardEvent): void => {
-      lastInput.current = 'key';
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target instanceof Element ? event.target : document.body;
-      if (event.key === 'Escape') {
-        run({ type: 'escape' });
-        return;
-      }
-      if (target.closest('input, select, textarea, video')) return;
-      const isOnControl = target.closest('button, a') !== null;
-      const key = event.key.toLowerCase();
-
-      switch (key) {
-        case 'tab':
-          // Tab apre la plancia solo quando il fuoco non è su nessun elemento: la navigazione da tastiera resta intatta.
-          if (event.shiftKey || (target !== document.body && target.id !== 'plancia')) return;
-          run({ type: 'overlay' });
-          break;
-        case 'arrowleft':
-        case 'a':
-        case 'arrowright':
-        case 'd':
-          if (event.repeat && event.timeStamp - lastStep < KEY_REPEAT) return;
-          lastStep = event.timeStamp;
-          run({ type: 'step', direction: key === 'arrowleft' || key === 'a' ? -1 : 1 });
-          break;
-        case ' ':
-          if (isOnControl) return;
-          if (!event.repeat) {
-            isHolding = true;
-            run({ type: 'explode', open: true });
-          }
-          break;
-        case 'enter':
-          if (isOnControl) return;
-          if (!event.repeat) run({ type: 'drawer' });
-          break;
-        case 'e':
-          if (!event.repeat) run({ type: 'explode' });
-          break;
-        case 'c':
-          if (!event.repeat) run({ type: 'mode' });
-          break;
-        case 'm':
-          if (!event.repeat) run({ type: 'mute' });
-          break;
-        case '0':
-          run({ type: 'filter', model: null });
-          break;
-        case '1':
-        case '2':
-        case '3':
-          run({ type: 'filter', model: (['claude', 'gemini', 'gpt'] as const)[Number(key) - 1]! });
-          break;
-        default:
-          return;
-      }
-      event.preventDefault();
+    store.set({ audio: audio.report });
+    audio.onTrackChange = (track) => store.set({ track });
+    const unlock = (): void => audio.unlock();
+    const onPointerMove = (event: PointerEvent): void => {
+      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = 1 - (event.clientY / window.innerHeight) * 2;
     };
-    const release = (): void => {
-      if (!isHolding) return;
-      isHolding = false;
-      run({ type: 'explode', open: false });
-    };
-    const onKeyUp = (event: KeyboardEvent): void => {
-      if (event.key === ' ') release();
-    };
-    const onPointerDown = (): void => {
-      lastInput.current = 'pointer';
-    };
-    const onClick = (event: MouseEvent): void => {
-      // Dopo un click col mouse il pulsante non trattiene il fuoco: Spazio e Invio tornano scorciatoie.
-      const active = document.activeElement;
-      if (event.detail > 0 && active instanceof HTMLButtonElement) active.blur();
-    };
-    const onHashChange = (): void => {
-      const linked = projectFromUrl();
-      if (linked) run({ type: 'open', id: linked.id });
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', release);
-    window.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('click', onClick);
-    window.addEventListener('hashchange', onHashChange);
+    // Col tocco vale come gesto solo il rilascio, col mouse già la pressione.
+    const gestures = ['pointerdown', 'pointerup', 'keydown'] as const;
+    for (const type of gestures) window.addEventListener(type, unlock, { capture: true, passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', release);
-      window.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('click', onClick);
-      window.removeEventListener('hashchange', onHashChange);
+      for (const type of gestures) window.removeEventListener(type, unlock, { capture: true });
+      window.removeEventListener('pointermove', onPointerMove);
+      audio.dispose();
+    };
+  }, [audio]);
+
+  useEffect(() => {
+    audio.setScene(project, mode);
+  }, [audio, project, mode]);
+  useEffect(() => {
+    audio.setLevels(levels, muted);
+  }, [audio, levels, muted]);
+  useEffect(() => {
+    audio.setDuck(drawerOpen || exploded);
+  }, [audio, drawerOpen, exploded]);
+  useEffect(() => {
+    // I sample si scaricano quando il palco è già in piedi: prima viene ciò che si vede.
+    if (stage !== 'loading') runInBackground(() => void audio.preload());
+  }, [audio, stage]);
+
+  // Scheda in secondo piano: la musica si ferma, a meno che non sia proprio il mini-player a tenerla viva.
+  const keepsPlaying = popoutView !== null || regia;
+  useEffect(() => {
+    const onVisibility = (): void => audio.setSuspended(document.hidden && !keepsPlaying);
+    onVisibility();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [audio, keepsPlaying]);
+
+  // ---------------------------------------------------------------- preferenze, dispositivi, altre finestre
+
+  useEffect(
+    () =>
+      syncPreferences((patch) => {
+        store.set(patch);
+        if (patch.quality) engine.current?.setQuality(patch.quality);
+        if (patch.flat) engine.current?.setPaused(true);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    const controller = createGamepadController(createPadHandlers(stableDispatch, () => engine.current));
+    pad.current = controller;
+    controller.start();
+    return () => controller.stop();
+  }, [stableDispatch]);
+
+  useEffect(
+    () =>
+      pressureMonitor.watch((pressure) => {
+        engine.current?.setParticleBudget(PARTICLE_BUDGET[pressure]);
+        if (store.get().pressure !== pressure) store.set({ pressure });
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    dualsenseHid.setColor(accentHex);
+  }, [accentHex]);
+
+  useEffect(() => {
+    const host = createDeckHost({
+      id: HOST_ID,
+      snapshot: () => snapshotOf(store.get()),
+      onCommand: stableDispatch,
+      onPresence: (isConnected) => store.set({ regia: isConnected }),
+    });
+    deckHost.current = host;
+    const unsubscribe = store.subscribe(host.publish);
+    return () => {
+      unsubscribe();
+      host.close();
     };
   }, [stableDispatch]);
 
+  useEffect(() => {
+    // Il modello locale si cerca solo quando qualcuno apre davvero una scheda.
+    if (drawerOpen && ask === null) void builtInAi.availability().then(setAsk);
+  }, [drawerOpen, ask]);
+
+  const lastInput = useShortcuts(stableDispatch, { isStage: true });
+
   // ---------------------------------------------------------------- composizione
 
-  const hover = (): void => undefined;
+  const hover = (): void => sfx('ui_hover');
   const brief = mode === 'bsides' && project.mode === 'main' ? project.chaosComment : project.interactiveHint;
 
   return (
@@ -413,6 +503,7 @@ export function App() {
       data-overlay={overlayOpen ? 'open' : 'closed'}
       data-exploded={exploded}
       data-flat={flat}
+      data-regia={regia}
     >
       <div className="layer-bg backdrop">
         <div className="slab" />
@@ -478,16 +569,22 @@ export function App() {
         <AiSquadBar project={project} filter={filter} onFilter={(model) => dispatch({ type: 'filter', model })} onHover={hover} />
 
         <ProjectDrawer open={drawerOpen} project={project} mode={mode} filter={filter} controls={flat ? NO_CONTROLS : controls} dispatch={stableDispatch}>
+          {ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} />}
           <BuildNotes project={project} />
         </ProjectDrawer>
 
-        <OverlayHost dispatch={stableDispatch} />
+        <DeckHost dispatch={stableDispatch} />
         <p className="toast" role="status" hidden={!notice}>
           {notice}
         </p>
       </div>
 
       <ImpactOverlay ref={impact} />
+      {popout.window && (
+        <PopOut target={popout.window} project={project} palette={palette}>
+          <PopOutContent dispatch={stableDispatch} bands={bands} />
+        </PopOut>
+      )}
     </main>
   );
 }

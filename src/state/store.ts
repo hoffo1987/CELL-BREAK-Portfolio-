@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import type { AudioReport, TrackInfo } from '../audio/RealAudioEngine';
+import type { DualSenseStatus } from '../capabilities/dualsenseHid';
+import type { ArtifactControl } from '../engine/artifacts/types';
 import type { Telemetry } from '../engine/CellBreakEngine';
 import type { AiModelId, MixerLevels, PortfolioMode, RenderQuality, ThemeOverride } from '../types/project';
 import { PROJECTS, projectFromUrl } from './projects';
@@ -20,7 +23,22 @@ export interface AppState {
   stage: 'loading' | 'ready' | 'failed';
   telemetry: Telemetry | null;
   notice: string | null;
+  /** Comandi fisici dell'artefatto in scena. */
+  controls: readonly ArtifactControl[];
+  audio: AudioReport;
+  track: TrackInfo | null;
+  /** Nome del gamepad collegato. */
+  pad: string | null;
+  dualsense: DualSenseStatus;
+  /** Carico della macchina, null se il browser non lo espone. */
+  pressure: PressureState | null;
+  /** Cosa mostra la finestra in primo piano, null se è chiusa. */
+  popout: PopoutView | null;
+  /** Una regia su un'altra finestra sta comandando il palco. */
+  regia: boolean;
 }
+
+export type PopoutView = 'deck' | 'player';
 
 /** Ogni comando del sito passa da qui: HUD, tastiera, gamepad, finestra PiP e regia remota. */
 export type Command =
@@ -28,7 +46,8 @@ export type Command =
   | { type: 'open'; id: string }
   | { type: 'mode' }
   | { type: 'filter'; model: AiModelId | null }
-  | { type: 'explode'; open?: boolean }
+  /** `amount` 0-1 per l'apertura analogica del grilletto. */
+  | { type: 'explode'; open?: boolean; amount?: number }
   | { type: 'drawer'; open?: boolean }
   | { type: 'overlay'; open?: boolean }
   | { type: 'control'; id: string; phase: 'down' | 'up' }
@@ -36,7 +55,13 @@ export type Command =
   | { type: 'level'; bus: keyof MixerLevels; value: number }
   | { type: 'flat' }
   | { type: 'quality'; value: RenderQuality }
-  | { type: 'palette-reset' }
+  /** null = torna ai colori del progetto. */
+  | { type: 'palette'; hex: string | null }
+  /** Play o pausa della musica. */
+  | { type: 'playback' }
+  | { type: 'popout'; view: PopoutView }
+  | { type: 'regia' }
+  | { type: 'dualsense' }
   | { type: 'escape' };
 
 export type Dispatch = (command: Command) => void;
@@ -58,6 +83,14 @@ let state: AppState = {
   stage: 'loading',
   telemetry: null,
   notice: null,
+  controls: [],
+  audio: { found: 0, total: 0 },
+  track: null,
+  pad: null,
+  dualsense: 'off',
+  pressure: null,
+  popout: null,
+  regia: false,
 };
 
 const listeners = new Set<() => void>();

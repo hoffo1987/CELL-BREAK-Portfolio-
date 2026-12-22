@@ -144,7 +144,8 @@ export class CellBreakEngine {
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
-      forceWebGL: options.forceWebGL ?? false,
+      // Senza WebGPU si passa dritti a WebGL2: Three arriverebbe allo stesso punto, ma con un avviso in console.
+      forceWebGL: options.forceWebGL || !caps.webgpu,
       ...(this.wantHdr ? { outputType: THREE.HalfFloatType } : {}),
     });
     this.renderer.toneMapping = THREE.NoToneMapping;

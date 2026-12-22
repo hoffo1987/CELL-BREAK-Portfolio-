@@ -661,7 +661,7 @@ export const createDeckPlayer: ArtifactFactory = ({ kit, live, emit }) => {
       emit({ type: 'rim', power: playing ? 1.1 : 0.75 });
     },
     onLeave() {
-      if (playing) emit({ type: 'track', playing: false });
+      // Nessun evento 'track': a ogni cambio scena il motore audio riparte già da zero.
       emit({ type: 'rim', power: 0.75 });
       ejected = false;
       playing = false;

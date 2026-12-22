@@ -33,7 +33,13 @@ export function modelName(id: AiModelId): string {
 /** Riconosce sia /#voxshow sia /projects/voxshow. */
 export function projectFromUrl(): ProjectEntry | null {
   const fromPath = /\/projects\/([^/]+)\/?$/.exec(location.pathname)?.[1];
-  const slug = decodeURIComponent(location.hash.slice(1) || fromPath || '');
+  const raw = location.hash.slice(1) || fromPath || '';
+  let slug = raw;
+  try {
+    slug = decodeURIComponent(raw);
+  } catch {
+    // Indirizzo con un % spaiato: si confronta il testo così com'è.
+  }
   return PROJECTS.find((project) => project.slug === slug || project.id === slug) ?? null;
 }
 

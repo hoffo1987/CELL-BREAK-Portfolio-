@@ -3,7 +3,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   background: var(--bg);
 }
 .slab,
@@ -836,12 +836,34 @@
   padding: 1.1rem 1.2rem 1.2rem;
   box-shadow: 0 0 0 0 transparent;
 }
+.ask-note {
+  margin-bottom: 0.9rem;
+}
 .ask-log {
   display: grid;
   gap: 0.7rem;
   max-height: 18rem;
   overflow-y: auto;
+}
+.ask-log:not(:empty) {
   margin-bottom: 0.9rem;
+}
+.ask-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+.ask-ideas button {
+  border: 2px solid var(--chalk);
+  padding: 0.45rem 0.8rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  text-align: start;
+}
+.ask-ideas button:hover {
+  background: var(--chalk);
+  color: var(--ink);
 }
 .ask-log p {
   max-width: 60ch;
@@ -1079,40 +1101,199 @@ label.deck-row:focus-within {
   color: #9a9eaa;
 }
 
-/* Regia sul secondo schermo e finestra Picture-in-Picture */
+/* Finestra Picture-in-Picture: un documento a parte, con gli stessi stili */
 .deck-window {
-  min-height: 100vh;
+  position: absolute;
+  inset: 0;
   background: #101114;
   color: #fff;
-  overflow: auto;
+  color-scheme: dark;
 }
+
+/* Mini-player: l'etichetta di una cassetta, con lo spettro stampato dietro al titolo */
+.mini {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 11rem;
+  padding: 1.1rem 1.3rem 1.2rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.deck-window .mini {
+  height: 100%;
+}
+.mini h2 {
+  font-size: clamp(1.7rem, 9vw, 2.6rem);
+  line-height: 1;
+}
+.regia .mini h2 {
+  font-size: 2rem;
+}
+.mini-bars {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.mini-bars i {
+  flex: 1;
+  height: calc(var(--h, 0) * 100%);
+  background: color-mix(in oklab, var(--accent) 74%, var(--ink));
+}
+.mini-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.mini input[type='range'] {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 2.6rem;
+  background: linear-gradient(var(--ink) 0 0) 0 50% / calc(var(--v) * 100%) 0.7rem no-repeat, linear-gradient(var(--chalk) 0 0) 0 50% / 100%
+    0.7rem no-repeat;
+  cursor: ew-resize;
+}
+.mini input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 2.2rem;
+  background: var(--chalk);
+  border: 4px solid var(--ink);
+}
+.mini input[type='range']::-moz-range-thumb {
+  width: 0.6rem;
+  height: 1.8rem;
+  background: var(--chalk);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+}
+
+/* Regia: i comandi del palco su un'altra finestra o un altro schermo */
 .regia {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
   background: #101114;
+  color: #fff;
+  color-scheme: dark;
   display: grid;
-  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  grid-template: 100% / minmax(0, 27rem) minmax(0, 1fr);
 }
 .regia-main {
-  padding: 2rem;
+  overflow-y: auto;
+  padding: 1.8rem 2.2rem 2.4rem;
   display: grid;
   align-content: start;
-  gap: 1.6rem;
+  gap: 1.9rem;
   border-left: 2px solid #353841;
 }
+.regia-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
 .regia-main h1 {
-  font-size: clamp(2rem, 5vw, 5rem);
+  font: 900 clamp(2.2rem, 5vw, 4.6rem) / 0.95 var(--display);
+  color: var(--accent);
+}
+.regia-main h2 {
+  font-size: 1.15rem;
+}
+.regia-main section > h2 {
+  margin-bottom: 0.8rem;
 }
 .regia-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr));
+  gap: 0.9rem;
+}
+.regia-card {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+  border: 4px solid #000;
+}
+.regia-card img {
+  position: absolute;
+  inset: -12% -6% auto;
+  width: 112%;
+  height: auto;
+}
+.regia-card span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.3rem 0.6rem;
+  background: var(--ink);
+  color: var(--chalk);
+  font-size: 0.92rem;
+  font-weight: 850;
+  text-align: start;
+}
+.regia-card[aria-current='true'] {
+  outline: 5px solid #fff;
+}
+.regia-card[aria-current='true'] span {
+  background: #fff;
+  color: var(--ink);
+}
+.regia-card:focus-visible {
+  outline: 5px solid var(--accent);
+  outline-offset: 3px;
+}
+.regia-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+.regia-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.2rem;
+  padding: 8vw;
+}
+.regia-wait h1 {
+  font: 900 clamp(2.6rem, 9vw, 7rem) / 0.95 var(--display);
+}
+.regia-wait p {
+  max-width: 46ch;
+  font-size: 1.15rem;
 }
 @media (max-width: 800px) {
   .regia {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
   }
+  .regia .deck {
+    order: 1;
+    height: auto;
+    flex: none;
+  }
+  .regia-main {
+    flex: none;
+    border-left: 0;
+    padding: 1.4rem 1.1rem 2rem;
+  }
+}
+
+/* Con la regia collegata il palco resta pulito: spariscono menu e comandi, restano muto e impostazioni. */
+.app[data-regia='true'] :is(.rail, .squad, .brief, .mode-switch) {
+  visibility: hidden;
 }
 
 /* ================================================================== impact frame */

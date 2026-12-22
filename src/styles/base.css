@@ -90,7 +90,8 @@ button {
 .app {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* clip e non hidden: ciò che è solo nascosto si può ancora scorrere portando il fuoco fuori campo. */
+  overflow: clip;
 }
 .layer-bg,
 .layer-stage,

@@ -1,11 +1,9 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import type { AppState, Dispatch } from '../state/store';
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { paletteHijack } from '../capabilities/paletteHijack';
+import type { DeckSnapshot } from '../state/deckLink';
+import type { Dispatch } from '../state/store';
 import type { MixerLevels, RenderQuality } from '../types/project';
-
-/** Fotografia serializzabile dello stato: la stessa plancia vive nell'overlay, in PiP e sul secondo schermo. */
-export type DeckSnapshot = Pick<AppState, 'projectId' | 'mode' | 'filter' | 'muted' | 'levels' | 'flat' | 'quality' | 'exploded' | 'drawerOpen' | 'stage' | 'telemetry'> & {
-  hasCustomPalette: boolean;
-};
+import { stepDeckFocus } from './deckFocus';
 
 const BUSES: { id: keyof MixerLevels; label: string }[] = [
   { id: 'master', label: 'Volume generale' },
@@ -33,15 +31,9 @@ function useFpsHistory(fps: number | undefined, sample: unknown): number[] {
 /** Su e giù scorrono le voci come nell'overlay Ultrahand; Tab resta quello del browser. */
 export function moveDeckFocus(event: KeyboardEvent<HTMLElement>): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('button.deck-row:not(:disabled), .deck-row input, .deck-row select')];
-  if (rows.length === 0) return;
   event.preventDefault();
   event.stopPropagation();
-  const index = rows.indexOf(event.currentTarget.ownerDocument.activeElement as HTMLElement);
-  const step = event.key === 'ArrowDown' ? 1 : -1;
-  const next = index < 0 ? (step > 0 ? 0 : rows.length - 1) : (index + step + rows.length) % rows.length;
-  rows[next]!.focus();
-  rows[next]!.scrollIntoView({ block: 'nearest' });
+  stepDeckFocus(event.currentTarget, event.key === 'ArrowDown' ? 1 : -1);
 }
 
 export function DeckAction({ label, note, value, disabled, pressed, onPress }: { label: string; note?: string; value: string; disabled?: boolean; pressed?: boolean; onPress(): void }) {
@@ -78,11 +70,10 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
   const { telemetry, flat, muted, levels, quality } = snapshot;
   const history = useFpsHistory(flat ? undefined : telemetry?.fps, telemetry);
   const peak = Math.max(60, ...history);
-  const root = useRef<HTMLDivElement>(null);
   const backend = telemetry?.backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
 
   return (
-    <div ref={root} className="deck" onKeyDown={moveDeckFocus}>
+    <div className="deck" onKeyDown={moveDeckFocus}>
       <header>
         <h2>{title}</h2>
         <p>
@@ -115,6 +106,7 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
             <DeckValue label="Scintille disponibili" value={String(telemetry.particles)} />
           </>
         )}
+        {snapshot.pressure && <DeckValue label="Carico della macchina" value={snapshot.pressure.toUpperCase()} />}
 
         <h3 className="deck-group">Audio</h3>
         {BUSES.map((bus) => (
@@ -132,6 +124,8 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
           </label>
         ))}
         <DeckAction label="Muto" value={muted ? 'Attivo' : 'Spento'} pressed={muted} onPress={() => dispatch({ type: 'mute' })} />
+        {snapshot.audio.found === 0 && <DeckValue label="Suoni del sito" value="Non ancora caricati" />}
+        {import.meta.env.DEV && snapshot.audio.found > 0 && <DeckValue label="Sample trovati" value={`${snapshot.audio.found} su ${snapshot.audio.total}`} />}
 
         <h3 className="deck-group">Grafica</h3>
         <DeckAction
@@ -152,8 +146,16 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Telemetria', childr
             ))}
           </select>
         </label>
-        {snapshot.hasCustomPalette && (
-          <DeckAction label="Palette personalizzata" value="Ripristina" onPress={() => dispatch({ type: 'palette-reset' })} />
+        {paletteHijack.isSupported && (
+          <DeckAction
+            label="Palette Hijack"
+            note="Prendi un colore da qualsiasi punto dello schermo"
+            value="Contagocce"
+            onPress={() => void paletteHijack.pick().then((hex) => hex && dispatch({ type: 'palette', hex }))}
+          />
+        )}
+        {snapshot.palette && (
+          <DeckAction label="Palette personalizzata" value="Ripristina" onPress={() => dispatch({ type: 'palette', hex: null })} />
         )}
         {children}
       </div>

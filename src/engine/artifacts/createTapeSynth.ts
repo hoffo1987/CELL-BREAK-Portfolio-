@@ -593,8 +593,7 @@ export const createTapeSynth: ArtifactFactory = ({ kit, live, emit }) => {
       latchPlay();
     },
     onLeave() {
-      if (!playing) emit({ type: 'track', playing: true });
-      emit({ type: 'music-rate', rate: 1 });
+      // Nessun evento 'track' o 'music-rate': a ogni cambio scena il motore audio riparte già da zero.
       playing = true;
       winding = 0;
       keySprings.rew.snap(0);

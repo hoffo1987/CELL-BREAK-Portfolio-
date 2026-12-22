@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import type { DeckSnapshot } from '../state/deckLink';
 import type { Dispatch } from '../state/store';
 import { useInvokerTarget } from './invoker';
-import { type DeckSnapshot, TelemetryDeck } from './TelemetryDeck';
+import { moveDeckFocus, TelemetryDeck } from './TelemetryDeck';
 
 interface UltrahandOverlayProps {
   open: boolean;
@@ -29,12 +30,7 @@ export function UltrahandOverlay({ open, snapshot, dispatch, children }: Ultraha
       tabIndex={-1}
       onKeyDown={(event) => {
         // Il pannello ha il fuoco ma nessuna voce scelta: le frecce entrano nell'elenco.
-        if (event.target === event.currentTarget && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-          event.preventDefault();
-          event.stopPropagation();
-          const rows = event.currentTarget.querySelectorAll<HTMLElement>('button.deck-row:not(:disabled), .deck-row input, .deck-row select');
-          (event.key === 'ArrowDown' ? rows[0] : rows[rows.length - 1])?.focus();
-        }
+        if (event.target === event.currentTarget) moveDeckFocus(event);
       }}
     >
       <TelemetryDeck

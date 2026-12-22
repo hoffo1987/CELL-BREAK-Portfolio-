@@ -12,5 +12,11 @@ if (detectCapabilities().paintWorklet) {
     .catch((error: unknown) => console.warn('[cell-break] cornici Houdini non disponibili', error));
 }
 
-// Niente StrictMode: il doppio montaggio creerebbe due renderer sullo stesso canvas.
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+if (new URLSearchParams(location.search).get('view') === 'deck') {
+  // Regia: nessun motore 3D e nessun audio, solo i comandi del palco aperto nell'altra finestra.
+  void import('./components/RegiaView').then(({ RegiaView }) => root.render(<RegiaView />));
+} else {
+  // Niente StrictMode: il doppio montaggio creerebbe due renderer sullo stesso canvas.
+  root.render(<App />);
+}
