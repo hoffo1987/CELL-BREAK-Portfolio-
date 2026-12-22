@@ -1,0 +1,245 @@
+import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { detectCapabilities } from '../capabilities/detectCapabilities';
+import { type CalloutPoint, CellBreakEngine, type HoverInfo } from '../engine/CellBreakEngine';
+import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
+import type { ProjectEntry } from '../types/project';
+import { InkSlash } from './inkSlash';
+
+export interface StageHooks {
+  onArtifactEvent(event: ArtifactEvent): void;
+  onCallouts(points: readonly CalloutPoint[], progress: number): void;
+  onHitstop(ms: number): void;
+  /** Il puntatore è entrato su un pezzo o un comando dell'oggetto. */
+  onHoverChange(info: HoverInfo | null): void;
+  /** L'oggetto in scena è cambiato: questi sono i suoi comandi. */
+  onControls(controls: readonly ArtifactControl[]): void;
+  /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. */
+  onSlash(direction: 1 | -1): void;
+  onReady(engine: CellBreakEngine): void;
+  onFailure(error: unknown): void;
+}
+
+interface StageCanvasProps {
+  project: ProjectEntry;
+  /** Flat Mode o motore non disponibile: resta l'illustrazione 2D. */
+  flat: boolean;
+  ready: boolean;
+  hooks: StageHooks;
+}
+
+interface PointerSession {
+  id: number;
+  target: 'control' | 'artifact' | 'empty';
+  startX: number;
+  startY: number;
+  startTime: number;
+  x: number;
+  y: number;
+  time: number;
+  vx: number;
+  vy: number;
+  moved: boolean;
+  cut: boolean;
+}
+
+const CURSOR = { press: 'pointer', hold: 'pointer', 'drag-y': 'ns-resize' } as const;
+/** Pixel al millisecondo oltre i quali un gesto sullo sfondo diventa un taglio. */
+const SLASH_SPEED = 0.7;
+
+export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const inkCanvas = useRef<HTMLCanvasElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  const engine = useRef<CellBreakEngine | null>(null);
+  const ink = useRef<InkSlash | null>(null);
+  const session = useRef<PointerSession | null>(null);
+  const latest = useRef(hooks);
+  const [hover, setHover] = useState<HoverInfo | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  useLayoutEffect(() => {
+    latest.current = hooks;
+  });
+
+  useEffect(() => {
+    const host = stage.current!;
+    const params = new URLSearchParams(location.search);
+    const slash = new InkSlash(inkCanvas.current!);
+    ink.current = slash;
+    let instance: CellBreakEngine | null = null;
+    let disposed = false;
+
+    const fail = (error: unknown): void => {
+      if (disposed) return;
+      instance?.dispose();
+      instance = null;
+      engine.current = null;
+      latest.current.onFailure(error);
+    };
+
+    try {
+      instance = new CellBreakEngine(
+        canvas.current!,
+        {
+          onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
+          onCallouts: (points, progress) => latest.current.onCallouts(points, progress),
+          onControls: (controls) => latest.current.onControls(controls),
+          onHitstop: (ms) => latest.current.onHitstop(ms),
+          onHover: (info) => {
+            setHover(info);
+            latest.current.onHoverChange(info);
+          },
+        },
+        project,
+        // Interruttori di diagnosi: ?gl forza WebGL2, ?outline=hull forza il contorno di riserva.
+        { forceWebGL: params.has('gl'), forceHull: params.get('outline') === 'hull' },
+      );
+    } catch (error) {
+      queueMicrotask(() => fail(error));
+    }
+
+    const resize = (): void => {
+      instance?.resize(host.clientWidth, host.clientHeight);
+      slash.resize(host.clientWidth, host.clientHeight);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+    resize();
+
+    instance
+      ?.init()
+      .then(() => {
+        if (disposed || !instance) return;
+        engine.current = instance;
+        latest.current.onReady(instance);
+      })
+      .catch(fail);
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      slash.clear();
+      instance?.dispose();
+      engine.current = null;
+    };
+    // Il motore nasce una volta sola: i progetti successivi arrivano da setProject().
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const point = (event: { clientX: number; clientY: number }): [number, number] => {
+    const box = stage.current!.getBoundingClientRect();
+    return [event.clientX - box.left, event.clientY - box.top];
+  };
+
+  const onPointerDown = (event: ReactPointerEvent): void => {
+    if (event.button !== 0 || session.current) return;
+    const [x, y] = point(event);
+    const target = flat || !engine.current ? 'empty' : engine.current.pointerDown(x, y);
+    session.current = {
+      id: event.pointerId,
+      target,
+      startX: x,
+      startY: y,
+      startTime: event.timeStamp,
+      x,
+      y,
+      time: event.timeStamp,
+      vx: 0,
+      vy: 0,
+      moved: false,
+      cut: false,
+    };
+    stage.current!.setPointerCapture(event.pointerId);
+    if (target === 'empty') ink.current?.begin(x, y, performance.now());
+    else setDragging(true);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent): void => {
+    const [x, y] = point(event);
+    if (tip.current) tip.current.style.transform = `translate(${x + 20}px, ${y + 22}px)`;
+    const s = session.current;
+    if (!s) {
+      if (!flat) engine.current?.pointerMove(x, y, 0, 0);
+      return;
+    }
+    if (event.pointerId !== s.id) return;
+    const elapsed = Math.max(1, event.timeStamp - s.time);
+    s.vx += ((x - s.x) / elapsed - s.vx) * 0.5;
+    s.vy += ((y - s.y) / elapsed - s.vy) * 0.5;
+    if (Math.hypot(x - s.startX, y - s.startY) > 6) s.moved = true;
+
+    if (s.target === 'empty') {
+      // Tutti i campioni che il mouse ha prodotto dall'ultimo frame, non solo l'ultimo.
+      const samples = detectCapabilities().coalescedEvents ? event.nativeEvent.getCoalescedEvents() : [];
+      const offset = performance.now() - event.timeStamp;
+      for (const sample of samples.length > 0 ? samples : [event.nativeEvent]) {
+        const [sx, sy] = point(sample);
+        ink.current?.add(sx, sy, sample.timeStamp + offset);
+      }
+      const reach = Math.min(320, Math.max(90, stage.current!.clientWidth * 0.14));
+      const dx = x - s.startX;
+      const isSwipe = Math.abs(dx) > reach && Math.abs(dx) > Math.abs(y - s.startY) * 1.1;
+      // Conta la punta di velocità oppure la media: con pochi campioni al secondo la prima da sola mente.
+      const average = Math.abs(dx) / Math.max(1, event.timeStamp - s.startTime);
+      if (!s.cut && isSwipe && Math.max(Math.abs(s.vx), average) > SLASH_SPEED) {
+        s.cut = true;
+        hooks.onSlash(dx < 0 ? 1 : -1);
+      }
+    } else engine.current?.pointerMove(x, y, x - s.x, y - s.y);
+
+    s.x = x;
+    s.y = y;
+    s.time = event.timeStamp;
+  };
+
+  const onPointerEnd = (event: ReactPointerEvent): void => {
+    const s = session.current;
+    if (!s || event.pointerId !== s.id) return;
+    session.current = null;
+    setDragging(false);
+    if (s.target === 'empty') return;
+    // Se la mano si è fermata prima di lasciare, non c'è nessuna spinta da trasmettere.
+    const idle = event.timeStamp - s.time > 60;
+    engine.current?.pointerUp(idle ? 0 : s.vx * 1000, idle ? 0 : s.vy * 1000, s.moved);
+    if (event.pointerType !== 'mouse') engine.current?.pointerLeave();
+  };
+
+  const showPoster = flat || !ready;
+  const control = hover?.control ?? null;
+  const cursor = flat || !hover ? 'crosshair' : control ? CURSOR[control.kind] : 'grab';
+
+  return (
+    <div
+      ref={stage}
+      className="layer-stage stage"
+      data-cursor={cursor}
+      data-dragging={dragging && !control}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onPointerLeave={() => {
+        if (!session.current) engine.current?.pointerLeave();
+      }}
+    >
+      {showPoster && (
+        <img
+          key={project.id}
+          className="stage-poster"
+          src={`${import.meta.env.BASE_URL}posters/${project.artifact}.webp`}
+          alt=""
+          draggable={false}
+          onError={(event) => {
+            event.currentTarget.hidden = true;
+          }}
+        />
+      )}
+      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
+      <div ref={tip} className="stage-tip" hidden={flat || !control || dragging} aria-hidden="true">
+        {control?.label}
+      </div>
+    </div>
+  );
+}

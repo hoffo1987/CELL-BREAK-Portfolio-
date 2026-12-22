@@ -1,0 +1,72 @@
+@font-face {
+  font-family: Anybody;
+  src: url('/fonts/anybody-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+}
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo-italic-var.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* I bordi del taglio diagonale sono interpolabili, così il cambio progetto li fa scorrere. */
+@property --slab-a {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 29%;
+}
+@property --slab-b {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 68%;
+}
+
+:root {
+  /* Tema del progetto attivo: App.tsx riscrive questi valori a ogni cambio. */
+  --accent: oklch(0.64 0.26 24);
+  --secondary: oklch(0.95 0.015 85);
+  --bg: oklch(0.14 0.015 260);
+  --ink: #09090b;
+
+  --chalk: oklch(0.972 0.008 90);
+  --paper: oklch(0.945 0.012 88);
+  --paper-line: oklch(0.8 0.012 88);
+  --claude: oklch(0.7 0.17 42);
+  --gemini: oklch(0.7 0.17 255);
+  --gpt: oklch(0.76 0.15 165);
+
+  /* Testo leggibile sopra l'accento: nero o bianco secondo la luminosità. */
+  --on-accent: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
+
+  --display: Anybody, 'Arial Black', Impact, sans-serif;
+  --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Un solo angolo per tutto: taglio di sfondo, menu, targhette. tan(14deg) = 0.2493 */
+  --slant: 14deg;
+  --tan: 0.2493;
+
+  --edge: clamp(1rem, 2.2vw, 3.4rem);
+  --shadow: 6px 6px 0 var(--ink);
+  --shadow-hover: 8px 8px 0 var(--ink);
+  --shadow-active: 2px 2px 0 var(--ink);
+
+  --ease-snap-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --t-in: 200ms;
+  --t-out: 110ms;
+  --t-press: 45ms;
+
+  color-scheme: dark;
+}

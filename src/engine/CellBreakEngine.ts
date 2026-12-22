@@ -46,12 +46,19 @@ export interface EngineHooks {
   /** Coordinate schermo dei pezzi, a ogni frame, solo mentre l'artefatto è aperto. */
   onCallouts(points: readonly CalloutPoint[], progress: number): void;
   onHitstop?(ms: number): void;
+  /** L'artefatto in scena è cambiato: ecco i suoi comandi. */
+  onControls?(controls: readonly ArtifactControl[]): void;
 }
 
 const SILENCE: AudioBands = { live: false, bass: 0, mid: 0, high: 0, spectrum: new Float32Array(16) };
 const REST_DISTANCE = 7.1;
 /** Metà larghezza e metà altezza che devono sempre stare nell'inquadratura. */
 const FRAME_HALF_W = 1.95;
+const FRAME_HALF_H = 1.95;
+/** Frazione di altezza che la testata del sito occupa sul telefono. */
+const HUD_TOP = 0.09;
+/** Aperto, l'oggetto si allarga: in verticale la camera arretra per tenerlo tutto nello schermo. */
+const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.52 };
 const TICK = 1 / 12;
 
 interface RigSlot {
@@ -104,6 +111,7 @@ export class CellBreakEngine {
   private disposed = false;
   private ready = false;
   private drawerOpen = false;
+  private drawerCoverage = 0.5;
   private width = 1;
   private height = 1;
   private quality: RenderQuality = 'auto';
@@ -257,6 +265,7 @@ export class CellBreakEngine {
       this.active = slot;
       this.hoverKey = '';
       this.hooks.onHover(null);
+      this.hooks.onControls?.(slot.rig.controls);
       if (!instant && !this.reducedMotion) {
         this.feel.enter(direction);
         this.feel.fovKick(1);
@@ -349,8 +358,10 @@ export class CellBreakEngine {
     if (this.reducedMotion) this.feel.explode.snap(this.feel.explode.target);
   }
 
-  setDrawerOpen(open: boolean): void {
+  /** `coverage` è la frazione di schermo occupata dalla scheda: l'oggetto si centra in quella che resta. */
+  setDrawerOpen(open: boolean, coverage = 0.5): void {
     this.drawerOpen = open;
+    this.drawerCoverage = clamp(coverage, 0, 0.8);
     this.updateFraming();
   }
 
@@ -380,6 +391,7 @@ export class CellBreakEngine {
     if (paused) {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
+      this.ticker?.stop();
       this.releasePointer();
       this.hooks.onCallouts([], 0);
       this.stats.fps = 0;
@@ -390,7 +402,16 @@ export class CellBreakEngine {
   start(): void {
     if (this.raf !== 0 || this.paused || this.disposed) return;
     this.lastTime = performance.now();
+    this.ticker?.start();
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /**
+   * WebGPURenderer tiene un proprio requestAnimationFrame sempre acceso, senza un'API pubblica per fermarlo.
+   * In Flat Mode deve tacere anche lui; se un giorno sparisse, il sito perderebbe solo questo risparmio.
+   */
+  private get ticker(): { start(): void; stop(): void } | null {
+    return (this.renderer as unknown as { _animation: { start(): void; stop(): void } | null })._animation ?? null;
   }
 
   resize(width: number, height: number): void {
@@ -432,9 +453,18 @@ export class CellBreakEngine {
     const distance = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
     const { shiftX, shiftY, distance: zoom } = this.feel;
     if (this.drawerOpen) {
-      shiftX.target = portrait ? 0 : 1.35 * clamp(aspect / 1.78, 0.9, 1.7);
-      shiftY.target = portrait ? -distance * tan * 0.52 : 0;
-      zoom.target = portrait ? distance * 1.35 : distance;
+      const free = 1 - this.drawerCoverage;
+      if (portrait) {
+        // Scheda dal basso: l'oggetto sale nella fascia libera in alto.
+        zoom.target = Math.max(distance, FRAME_HALF_H / (tan * (free - HUD_TOP)));
+        shiftX.target = 0;
+        shiftY.target = -(this.drawerCoverage - HUD_TOP) * zoom.target * tan;
+      } else {
+        // Scheda da destra: l'oggetto scivola nel terzo sinistro, intero e ancora cliccabile.
+        zoom.target = Math.max(distance, FRAME_HALF_W / (tan * aspect * free));
+        shiftX.target = this.drawerCoverage * zoom.target * tan * aspect;
+        shiftY.target = 0;
+      }
     } else {
       shiftX.target = 0;
       shiftY.target = portrait ? -distance * tan * 0.1 : 0;
@@ -653,7 +683,7 @@ export class CellBreakEngine {
     }
 
     // Esplodendo i pezzi occupano più spazio: la camera arretra quanto basta.
-    const pullBack = 1 + Math.max(0, feel.explode.value) * 0.17;
+    const pullBack = 1 + Math.max(0, feel.explode.value) * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
     this.camera.position.set(feel.shiftX.value, feel.shiftY.value, feel.distance.value * pullBack);
     if (this.camera.fov !== feel.fov.value) this.camera.fov = feel.fov.value;
     this.camera.updateProjectionMatrix();

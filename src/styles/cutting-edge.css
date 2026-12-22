@@ -1,0 +1,214 @@
+/*
+ * CSS 2025-2026. Ogni blocco è un di più: senza supporto resta la versione di components.css.
+ * La build consegna questo file intatto (build.cssMinify: false in vite.config.ts).
+ */
+
+/* ---------------------------------------------------------------- 1. contrasto automatico */
+
+@supports (color: contrast-color(red)) {
+  :root {
+    --on-accent: contrast-color(var(--accent));
+  }
+}
+
+/* ---------------------------------------------------------------- 2. angoli mecha: il bordo e l'ombra seguono il taglio */
+
+@supports (corner-shape: bevel) {
+  .btn,
+  .mode-switch {
+    border-radius: 0 0.8rem 0 0.8rem;
+    corner-shape: bevel;
+  }
+  .btn-icon {
+    border-radius: 0 0.65rem 0 0.65rem;
+  }
+  .mode-switch::before {
+    border-radius: 0 0.5rem 0 0.5rem;
+    corner-shape: bevel;
+  }
+  .squad-chip {
+    border-radius: 0 0.7rem 0 0;
+    corner-shape: bevel;
+  }
+  .rail-item[aria-current='true'] {
+    border-radius: 0 1.1rem 0 0;
+    corner-shape: bevel;
+  }
+  .callout {
+    border-radius: 0 0 1rem 0;
+    corner-shape: notch;
+  }
+  .loadout-share {
+    border-radius: 0 0 1rem 0;
+    corner-shape: bevel;
+  }
+  .tags li {
+    border-radius: 0.5rem 0;
+    corner-shape: bevel;
+  }
+  .chaos-quote {
+    border-radius: 0 1.3rem 0 1.3rem;
+    corner-shape: bevel;
+  }
+}
+
+/* ---------------------------------------------------------------- 3. squarcio: due schegge si staccano dal taglio di sfondo */
+
+@supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
+  .slab {
+    /* Ogni punto resta sulla stessa diagonale: x = quota + 12.5vh - y * tan(14deg). */
+    clip-path: shape(
+      from calc(var(--slab-a) + 12.5vh) 0%,
+      line to calc(var(--slab-b) + 12.5vh) 0%,
+      line to calc(var(--slab-b) - 12.5vh) 100%,
+      line to calc(var(--slab-a) - 12.5vh) 100%,
+      close,
+      move to calc(var(--slab-a) - 3.6vh) 52%,
+      line to calc(var(--slab-a) - 1.9vh) 52%,
+      line to calc(var(--slab-a) - 13.9vh) 100%,
+      line to calc(var(--slab-a) - 15.6vh) 100%,
+      close,
+      move to calc(var(--slab-a) + 10.4vh) 0%,
+      line to calc(var(--slab-a) + 11.1vh) 0%,
+      line to calc(var(--slab-a) + 8.6vh) 10%,
+      line to calc(var(--slab-a) + 7.9vh) 10%,
+      close
+    );
+  }
+}
+
+/* ---------------------------------------------------------------- 4. titolo tagliato a filo delle maiuscole */
+
+@supports (text-box: trim-both cap alphabetic) {
+  .hero-line {
+    text-box: trim-both cap alphabetic;
+    top: var(--y);
+  }
+  .rail-item > span:first-child,
+  .drawer h2,
+  .metrics dd,
+  .deck header h2 {
+    text-box: trim-both cap alphabetic;
+  }
+  .rail-item {
+    padding-block: 0.75rem;
+  }
+  .rail-item[aria-current='true'] {
+    padding-block: 1.05rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 5. menu diagonale senza indici inline, scheda agganciata */
+
+@supports (margin-left: calc(sibling-index() * 1px)) {
+  .rail li {
+    margin-left: calc((sibling-count() - sibling-index() + 1) * 0.72rem);
+  }
+  .callout {
+    animation-delay: calc(sibling-index() * 28ms);
+  }
+}
+
+@supports (container-type: scroll-state) {
+  @media (max-aspect-ratio: 1/1) {
+    .rail li {
+      margin-left: 0;
+      container-type: scroll-state;
+    }
+    /* La voce al centro del menu si solleva mentre scorre, prima ancora di essere scelta. */
+    @container scroll-state(snapped: x) {
+      .rail-item:not([aria-current='true']) {
+        background: var(--ink);
+        transform: translateY(-4px);
+      }
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- 6. MAIN // B-SIDES deciso nel CSS, dal valore dell'attributo */
+
+@supports (color: if(else: red)) and (width: attr(data-x type(<length>), 1px)) {
+  .mode-switch {
+    --side: attr(data-mode type(<custom-ident>), main);
+  }
+  .mode-switch::before {
+    background: if(style(--side: bsides): var(--accent) ; else: var(--chalk));
+  }
+}
+
+/* ---------------------------------------------------------------- 7. select nativo con pannello su misura */
+
+@supports (appearance: base-select) {
+  .deck-row select,
+  .deck-row select::picker(select) {
+    appearance: base-select;
+  }
+  .deck-row select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .deck-row select::picker-icon {
+    content: '';
+    width: 0.7rem;
+    height: 0.45rem;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transition: rotate var(--t-out) var(--ease-snap-out);
+  }
+  .deck-row select:open::picker-icon {
+    rotate: 180deg;
+  }
+  .deck-row select::picker(select) {
+    background: #000;
+    color: #fff;
+    border: 3px solid #fff;
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 0;
+    margin-top: 0.35rem;
+  }
+  .deck-row option {
+    padding: 0.6rem 0.9rem;
+    font-weight: 700;
+  }
+  .deck-row option::checkmark {
+    content: '';
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--accent);
+    align-self: center;
+  }
+  .deck-row option:is(:hover, :focus-visible) {
+    background: var(--accent);
+    color: var(--on-accent);
+    outline: none;
+    box-shadow: none;
+  }
+  .deck-row option:is(:hover, :focus-visible)::checkmark {
+    background: currentColor;
+  }
+}
+
+/* ---------------------------------------------------------------- 8. cornici a china disegnate dal PaintWorklet */
+
+@supports (background: paint(manga-frame)) {
+  .chaos-quote {
+    --frame-ink: var(--on-accent);
+    --frame-dots: 1;
+    --frame-seed: 5;
+    background: paint(manga-frame), var(--accent);
+  }
+  .callout {
+    --frame-ink: var(--c);
+    --frame-dots: 0;
+    background: paint(manga-frame), var(--ink);
+    border-top-width: 0;
+    padding-top: 1rem;
+  }
+  .ask {
+    --frame-ink: var(--accent);
+    --frame-dots: 1;
+    --frame-seed: 11;
+    background: paint(manga-frame), var(--ink);
+  }
+}
