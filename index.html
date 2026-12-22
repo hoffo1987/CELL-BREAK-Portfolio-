@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CELL-BREAK</title>
+    <link rel="preload" href="/fonts/anybody-var.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face { font-family: Anybody; src: url(/fonts/anybody-var.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; }
+      @font-face { font-family: Archivo; src: url(/fonts/archivo-var.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+      html, body, #root { margin: 0; height: 100%; }
+      body { background: oklch(0.14 0.015 260); overflow: hidden; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+      .slab { position: fixed; inset: 0; background: oklch(0.64 0.26 24); clip-path: polygon(38% 0, 88% 0, 66% 100%, 16% 100%); }
+    </style>
+  </head>
+  <body>
+    <div class="slab"></div>
+    <canvas id="c"></canvas>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

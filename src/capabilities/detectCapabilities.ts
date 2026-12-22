@@ -31,20 +31,13 @@ const probe = (test: () => boolean): boolean => {
 
 const media = (query: string): boolean => probe(() => window.matchMedia(query).matches);
 
-function detectWebGl2(): boolean {
-  return probe(() => {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return gl !== null;
-  });
-}
-
 let cached: Capabilities | null = null;
 
 export function detectCapabilities(): Capabilities {
   cached ??= {
     webgpu: probe(() => 'gpu' in navigator && navigator.gpu !== undefined),
-    webgl2: detectWebGl2(),
+    // Niente contesto di prova: perderlo apposta può trascinare giù anche il device WebGPU.
+    webgl2: probe(() => 'WebGL2RenderingContext' in window),
     hdr: media('(dynamic-range: high)'),
     wideGamut: media('(color-gamut: p3)'),
     viewTransitions: probe(() => typeof document.startViewTransition === 'function'),
