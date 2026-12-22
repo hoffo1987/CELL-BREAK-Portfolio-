@@ -193,12 +193,13 @@ export class CellBreakEngine {
   /** Canvas in virgola mobile, Display-P3 ed Extended Range. Se il driver rifiuta, resta sRGB. */
   private enableHdr(): void {
     try {
-      const context = this.canvas.getContext('webgpu') as GPUCanvasContext | null;
-      const device = (this.renderer.backend as { device?: GPUDevice }).device;
+      // Il getter di Three configura il canvas al primo accesso: va letto prima, o sovrascrive la nostra scelta.
+      const { context, device } = this.renderer.backend as { context?: GPUCanvasContext; device?: GPUDevice };
       if (!context || !device) return;
       context.configure({
         device,
         format: 'rgba16float',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
         alphaMode: 'premultiplied',
         colorSpace: 'display-p3',
         toneMapping: { mode: 'extended' },
