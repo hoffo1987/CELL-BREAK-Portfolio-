@@ -86,6 +86,8 @@ export interface ArtifactRig {
   onPartClick(partId: string, local: THREE.Vector3): void;
   /** Il filtro squadra del HUD è cambiato. */
   onFilterChange?(model: AiModelId | null): void;
+  /** La traccia è partita o si è fermata per una causa esterna: allinea tasti e luci senza rimandare `track`. */
+  onTrackChange?(playing: boolean): void;
   /** Chiamata quando l'artefatto esce di scena: riporta a zero audio e luci. */
   onLeave?(): void;
   dispose(): void;

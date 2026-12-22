@@ -28,6 +28,7 @@ import {
   screenSize,
   screenUV,
   smoothstep,
+  sqrt,
   step,
   texture,
   uniform,
@@ -195,7 +196,10 @@ export class CelMaterials {
       // Superfici accese e pezzo sotto il cursore.
       const lightUp = lit.mul(u.hdrBoost.mul(1.12));
       const glowing = mix(withRim, lightUp, glow.clamp(0, 1));
-      return vec4(mix(glowing, mix(glowing, vec3(1), 0.28), hover.clamp(0, 1)), 1);
+      // Sulle superfici già bianche schiarire non si vedrebbe: lì il cursore tinge d'accento.
+      const isPale = step(0.72, dot(glowing, vec3(0.2126, 0.7152, 0.0722)));
+      const hoverTint = mix(vec3(1), u.hdrRimColor.min(1), isPale);
+      return vec4(mix(glowing, mix(glowing, hoverTint, isPale.mul(0.2).add(0.28)), hover.clamp(0, 1)), 1);
     })() as unknown as THREE.Node<'vec4'>;
   }
 
@@ -316,7 +320,12 @@ export function createCelComposer(
     );
     const N = normalize(normalTex.sample(screenUV).rgb.mul(2).sub(1).add(vec3(0, 0, 0.0001)));
     const facing = abs(dot(N, viewDir));
-    const depthThresh = u.baseDepthThresh.mul(float(1).add(float(1).sub(facing).mul(4)));
+    // Oltre alla modulazione di base, la soglia non scende mai sotto la pendenza vera del piano:
+    // un piano inclinato, da solo, non può mai superarla.
+    const pixelAngle = u.tanHalfFov.mul(2).div(screenSize.y);
+    const slope = sqrt(float(1).sub(facing.mul(facing)).max(0)).div(facing.max(0.04));
+    const planar = u.outlineThickness.mul(1.415).mul(pixelAngle).mul(slope);
+    const depthThresh = max(u.baseDepthThresh.mul(float(1).add(float(1).sub(facing).mul(4))), planar.mul(1.7));
 
     const depthEdge = smoothstep(depthThresh.mul(0.85), depthThresh.mul(1.6), depthDiff);
     const normalEdge = smoothstep(u.normalThresh.mul(0.8), u.normalThresh.mul(1.4), normalDiff);

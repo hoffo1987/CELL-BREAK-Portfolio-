@@ -91,6 +91,9 @@ export class CellBreakEngine {
   private readonly pointer = new THREE.Vector2();
   private hoverPending = false;
   private hoverKey = '';
+  private filter: AiModelId | null = null;
+  /** Punto colpito, valido solo durante onPartClick: le scintille partono da lì. */
+  private hitPoint: THREE.Vector3 | null = null;
   private captured: { control: ArtifactControl; lastY: number } | null = null;
 
   private raf = 0;
@@ -296,6 +299,7 @@ export class CellBreakEngine {
     this.pivot.add(holder);
     const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [] };
     this.rigs.set(project.id, slot);
+    if (this.filter) rig.onFilterChange?.(this.filter);
     if (this.stats.outline === 'hull') this.addHulls(slot);
     return slot;
   }
@@ -319,7 +323,13 @@ export class CellBreakEngine {
   }
 
   setFilter(model: AiModelId | null): void {
+    this.filter = model;
     for (const slot of this.rigs.values()) slot.rig.onFilterChange?.(model);
+  }
+
+  /** La musica è partita o si è fermata da fuori: il tasto PLAY dell'artefatto si allinea. */
+  notifyTrack(playing: boolean): void {
+    this.active?.rig.onTrackChange?.(playing);
   }
 
   get controls(): readonly ArtifactControl[] {
@@ -476,7 +486,10 @@ export class CellBreakEngine {
     this.feel.endDrag(moved ? vx : 0, moved ? vy : 0);
     if (moved || !this.active) return;
     const hit = this.pick();
-    if (hit && !hit.control) this.active.rig.onPartClick(hit.partId, this.active.rig.root.worldToLocal(hit.point.clone()));
+    if (!hit || hit.control) return;
+    this.hitPoint = hit.point;
+    this.active.rig.onPartClick(hit.partId, this.active.rig.root.worldToLocal(hit.point.clone()));
+    this.hitPoint = null;
   }
 
   pointerLeave(): void {
@@ -558,7 +571,8 @@ export class CellBreakEngine {
   impact(strength = 1, partId?: string): void {
     const origin = new THREE.Vector3();
     const part = partId ? this.active?.byPart.get(partId) : undefined;
-    if (part) part.object.localToWorld(origin.copy(part.anchor));
+    if (this.hitPoint) origin.copy(this.hitPoint);
+    else if (part) part.object.localToWorld(origin.copy(part.anchor));
     else origin.set(0, 0, 0.8);
     this.hooks.onHitstop?.(40);
     this.feel.hitstop(() => {
