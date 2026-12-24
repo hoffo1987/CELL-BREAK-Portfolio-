@@ -21,7 +21,8 @@ export class InkSlash {
   private smoothed = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    this.ctx = canvas.getContext('2d', { desynchronized: true });
+    // Mai `desynchronized`: su Android il canvas diventa un livello opaco e al primo tocco copre di nero tutto il palco.
+    this.ctx = canvas.getContext('2d');
   }
 
   resize(width: number, height: number): void {
