@@ -17,6 +17,9 @@ export type SfxId =
   | 'paper_slide'
   | 'dial_click'
   | 'crystal_break'
+  | 'mask_swap'
+  | 'crown_tick'
+  | 'moon_fall'
   | 'wire_spark'
   | 'bone_crack'
   | 'lantern_door'
@@ -112,6 +115,19 @@ export const SFX: Record<SfxId, SfxSlot> = {
   },
   dial_click: { ...FOLEY, files: ['/audio/sfx/dial_click.ogg'], gain: 0.75, expects: "VERSUS: scatto della ghiera sulla tacca" },
   crystal_break: { ...FOLEY, files: ['/audio/sfx/crystal_break.ogg'], gain: 0.75, expects: "LAST ONE STANDING: lume di cristallo che si rompe" },
+  mask_swap: {
+    ...FOLEY,
+    files: ['/audio/sfx/mask_swap_01.ogg', '/audio/sfx/mask_swap_02.ogg', '/audio/sfx/mask_swap_03.ogg'],
+    gain: 0.8,
+    expects: "MOTIVO: la maschera si stacca, vola e si posa sul legno, 3 varianti",
+  },
+  crown_tick: {
+    ...FOLEY,
+    files: ['/audio/sfx/crown_tick_01.ogg', '/audio/sfx/crown_tick_02.ogg', '/audio/sfx/crown_tick_03.ogg'],
+    gain: 0.75,
+    expects: "MOTIVO: un dente della corona, 3 varianti",
+  },
+  moon_fall: { ...FOLEY, files: ['/audio/sfx/moon_fall.ogg'], gain: 0.95, expects: "MOTIVO: la luna che tocca la corona" },
   wire_spark: { ...FOLEY, files: ['/audio/sfx/wire_spark.ogg'], gain: 0.75, expects: "IL CIRCUITO: scintilla sul filo di rame" },
   bone_crack: { ...FOLEY, files: ['/audio/sfx/bone_crack.ogg'], gain: 0.75, expects: "BEYOND THE FOG: anello che si spezza" },
   lantern_door: { ...FOLEY, files: ['/audio/sfx/lantern_door.ogg'], gain: 0.75, expects: "LANTERNARIA: sportello della lanterna" },

@@ -5,6 +5,7 @@ export type ArtifactType =
   | 'voxshow'
   | 'versus'
   | 'last-one'
+  | 'motivo'
   | 'circuito'
   | 'fog'
   | 'lanternaria'

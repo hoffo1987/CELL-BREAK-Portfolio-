@@ -64,6 +64,13 @@
   border-radius: 0px;
   font: 700 1rem/1.4 Figtree, sans-serif;
 }
+.app[data-drawer='open'][data-artifact='motivo'] .stage-tip {
+  background: #efe4cc;
+  color: #1b1512;
+  border: 0;
+  border-radius: 2px;
+  font: 600 1.0625rem/1.4 Grenze, serif;
+}
 .app[data-drawer='open'][data-artifact='circuito'] .stage-tip {
   background: #f6f3e9;
   color: #0c1d1a;

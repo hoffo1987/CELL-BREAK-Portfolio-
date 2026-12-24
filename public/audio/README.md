@@ -15,7 +15,7 @@ Conta il nome, non l'estensione: `ui_confirm.mp3` vale quanto `ui_confirm.ogg`. 
 
 Gli effetti ci sono tutti: sono registrazioni vere in pubblico dominio, elencate con autore e fonte in [CREDITI.md](CREDITI.md). Per cambiarne una basta sostituire il file tenendo lo stesso nome.
 
-Ogni progetto ha il suo suono, scelto da `audio.interactSfxId` in `src/data/projects.json`: `mic_switch`, `dial_click`, `crystal_break`, `wire_spark`, `bone_crack`, `lantern_door`, `plate_slide`, `medal_ring`, `bronze_bell`, `wind_gust`, `wood_block`, `glass_clink`, `press_stamp`. L'elenco completo degli slot è in `src/data/audioManifest.ts`.
+Ogni progetto ha il suo suono, scelto da `audio.interactSfxId` in `src/data/projects.json`: `mic_switch`, `dial_click`, `crystal_break`, `mask_swap`, `wire_spark`, `bone_crack`, `lantern_door`, `plate_slide`, `medal_ring`, `bronze_bell`, `wind_gust`, `wood_block`, `glass_clink`, `press_stamp`. MOTIVO ne ha altri due per la corona e per la luna: `crown_tick` e `moon_fall`. L'elenco completo degli slot è in `src/data/audioManifest.ts`.
 
 ## Cosa manca
 

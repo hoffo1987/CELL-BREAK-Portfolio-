@@ -6,6 +6,7 @@ const SCENES: Record<ArtifactType, () => Promise<WorldFactory>> = {
   voxshow: async () => (await import('./voxshow/scene')).loadScene(),
   versus: async () => (await import('./versus/scene')).loadScene(),
   'last-one': async () => (await import('./last-one/scene')).loadScene(),
+  motivo: async () => (await import('./motivo/scene')).loadScene(),
   circuito: async () => (await import('./circuito/scene')).loadScene(),
   fog: async () => (await import('./fog/scene')).loadScene(),
   lanternaria: async () => (await import('./lanternaria/scene')).loadScene(),

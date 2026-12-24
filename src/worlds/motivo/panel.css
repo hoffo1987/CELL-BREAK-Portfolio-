@@ -1,0 +1,816 @@
+/* MOTIVO: carta col filo, legno dipinto, una luna appesa. Ogni bordo è tagliato a mano e niente sta dritto.
+   I colori accesi appartengono alle maschere: qui compaiono solo sul volto che porti. */
+
+.world[data-world='motivo'] {
+  --mo-osso: #efe4cc;
+  --mo-nero: #071016;
+  --mo-china: #1b1512;
+  --mo-spago: #d8c497;
+  --mo-fuori: cubic-bezier(0.16, 1, 0.3, 1);
+  --mo-molla: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --mo-largo: 39vw;
+  --mo-sinistra: 6.4vw;
+  font: 400 clamp(1.125rem, 1.2vw, 1.45rem) / 1.42 Grenze, Georgia, serif;
+  color: var(--mo-osso);
+}
+.mo {
+  --mo-taglio: polygon(
+    17px 1px, 38% 2px, 70% 0, calc(100% - 4px) 2px, 100% 7px, calc(100% - 2px) 54%, 100% calc(100% - 6px), calc(100% - 5px) calc(100% - 1px),
+    58% calc(100% - 2px), 24% 100%, 16px calc(100% - 1px), 1px calc(100% - 15px), 2px 52%, 0 17px
+  );
+  --mo-asse: polygon(
+    0 7px, 5px 1px, 34% 2px, 68% 0, calc(100% - 8px) 2px, 100% 9px, calc(100% - 2px) 52%, 100% calc(100% - 8px), calc(100% - 6px) calc(100% - 1px),
+    61% calc(100% - 2px), 27% 100%, 7px calc(100% - 1px), 0 calc(100% - 9px), 2px 47%
+  );
+  --mo-nastro: polygon(
+    4px 10px, 13px 3px, 21% 4px, 21.6% 1px, 57% 0, 57.7% 3px, calc(100% - 24px) 1px, calc(100% - 5px) 6px, 100% 39%, calc(100% - 4px) 45%,
+    calc(100% - 1px) calc(100% - 13px), calc(100% - 15px) calc(100% - 3px), 72% calc(100% - 1px), 71.3% calc(100% - 4px), 31% 100%, 30.4% calc(100% - 3px),
+    11px calc(100% - 2px), 0 calc(100% - 15px), 5px 57%, 1px 50%
+  );
+  --accent: var(--mo-osso);
+  --on-accent: var(--mo-china);
+  --mo-colonna: 79%;
+}
+/* Il testo chiaro sta sulla notte: la tela è scura fino a dove finisce la colonna, poi si apre. */
+.mo::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 58vw;
+  background: linear-gradient(90deg, #071016e0 0, #071016c4 46%, #071016a8 var(--mo-colonna), #0710160f 96%, #07101600);
+  transition: opacity 500ms;
+}
+.mo :is(h2, h3, .mo-regole dt, .mo-conti dd) {
+  font-family: 'Grenze Gotisch', Grenze, serif;
+  font-weight: 500;
+}
+.mo :focus-visible {
+  outline: 3px solid #fff3d8;
+  outline-offset: 3px;
+}
+.mo :is(button, .w-links a):focus-visible {
+  outline: 3px solid var(--mo-china);
+  outline-offset: -8px;
+}
+
+.mo-finestra {
+  position: absolute;
+  inset: 9vh 1.5vw 19vh 48vw;
+}
+
+/* ------------------------------------------------------------ la luna al filo */
+
+.mo-luna {
+  --mo-nodo: min(6.4vh, 3.6rem);
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 2.2vw;
+  width: 2.6rem;
+  height: calc(var(--mo-nodo) * 10.4);
+  filter: drop-shadow(0 1px 0 #04090c) drop-shadow(0 0 3px #04090cb3);
+  transition: translate 700ms var(--mo-fuori) 200ms;
+}
+.mo-nodi {
+  position: absolute;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 100%;
+  fill: none;
+  stroke: var(--mo-spago);
+  stroke-width: 1.8;
+}
+.mo-luna i {
+  position: absolute;
+  left: calc(50% - 0.27rem);
+  top: calc(var(--mo-nodo) * (var(--n) + 1.6));
+  width: 0.56rem;
+  height: 0.46rem;
+  border-radius: 45% 55% 60% 40%;
+  background: var(--mo-osso);
+  transition: opacity 400ms, scale 400ms;
+}
+.mo-luna i[data-passato='true'] {
+  opacity: 0;
+  scale: 0.2;
+}
+/* In fondo al filo, la pietra dove cadrà. */
+.mo-luna::after {
+  content: '';
+  position: absolute;
+  left: 0.15rem;
+  bottom: -0.5rem;
+  width: 2.3rem;
+  height: 0.6rem;
+  background: #9aa39c;
+  clip-path: polygon(8% 12%, 40% 0, 92% 14%, 100% 60%, 84% 100%, 14% 92%, 0 52%);
+}
+.mo-tonda {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mo-nodo) * 0.9);
+  left: -0.3rem;
+  width: 3.2rem;
+  translate: 0 calc(var(--scesi) * var(--mo-nodo));
+  transition: translate 620ms var(--mo-molla), filter 900ms;
+  transform-origin: 50% -9rem;
+  animation: mo-dondola 6.2s ease-in-out infinite alternate;
+}
+.mo-tonda circle {
+  fill: #e6dcc4;
+}
+.mo-tonda .mo-ombra {
+  fill: #8d8794;
+  opacity: 0.55;
+}
+.mo-tonda .mo-crateri {
+  fill: #b9ab94;
+}
+.mo-tonda :is(.mo-faccia, .mo-crepa) {
+  fill: none;
+  stroke: #2b2420;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.mo-tonda .mo-crepa {
+  stroke: #d99a2b;
+  stroke-width: 1.9;
+}
+.mo[data-vicina='true'] .mo-tonda {
+  filter: sepia(0.55) saturate(1.9) hue-rotate(-22deg) brightness(1.02);
+}
+@keyframes mo-dondola {
+  from {
+    rotate: -3.2deg;
+  }
+  to {
+    rotate: 2.6deg;
+  }
+}
+
+/* ------------------------------------------------------------ uscita: un'icona appesa al filo in alto */
+
+.mo-esci {
+  position: absolute;
+  z-index: 3;
+  top: 2.3rem;
+  right: 10rem;
+  min-width: 5.4rem;
+  min-height: 2.9rem;
+  padding: 0.3rem 1.4rem 0.5rem;
+  font: 600 1.3rem/1 Grenze, serif;
+  color: var(--mo-china);
+  isolation: isolate;
+  transform-origin: 50% -2.3rem;
+  transition: rotate 300ms var(--mo-molla), filter 160ms;
+  rotate: -2deg;
+}
+.mo-esci::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('/models/motivo/legno.webp') 30% 20% / 40rem;
+  clip-path: var(--mo-asse);
+}
+.mo-esci::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: calc(100% - 0.35rem);
+  width: 2px;
+  height: 7rem;
+  background: var(--mo-spago);
+  pointer-events: none;
+}
+.mo-esci:hover {
+  rotate: 1.5deg;
+  filter: brightness(1.12);
+}
+
+/* ------------------------------------------------------------ il foglio */
+
+.mo-rotolo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--mo-sinistra) + var(--mo-largo) + 2vw);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  transition: translate 640ms var(--mo-fuori) 120ms, opacity 400ms 120ms;
+}
+.mo-foglio {
+  width: var(--mo-largo);
+  margin-left: var(--mo-sinistra);
+  padding: 4.2vh 0 12vh;
+}
+.mo-foglio :is(p, dd) {
+  text-wrap: pretty;
+}
+.mo-genere {
+  font-size: 1.25em;
+  text-shadow: 0 1px 3px #04090c;
+}
+.mo-foglio h2 {
+  width: max-content;
+  margin: 0.04em 0 0.02em -0.04em;
+  font-size: min(11.4vw, 25vh);
+  line-height: 0.86;
+  text-transform: lowercase;
+  color: var(--mo-osso);
+  -webkit-text-stroke: 0.045em #6a4a1f;
+  paint-order: stroke fill;
+  text-shadow: 0 0.012em 0 #fff6de, 0 0.07em 0.02em #04090c, 0 0.02em 0.2em #04090ccc;
+}
+.mo-foglio h2::first-letter {
+  text-transform: uppercase;
+}
+.mo-stato {
+  margin-top: 0.7rem;
+  text-shadow: 0 1px 3px #04090c;
+}
+
+/* ------------------------------------------------------------ il cartellino: carta, occhiello, spago */
+
+.mo-carta {
+  position: relative;
+  margin-left: var(--sposta, 0);
+  padding: 1.05rem 1.7rem 1.3rem 3.4rem;
+  color: var(--mo-china);
+  isolation: isolate;
+  rotate: var(--storta, 0deg);
+}
+.mo-carta::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 24px 30px, #2b211a 0 4.6px, #b99f74 5.2px 8.4px, #0000 9px), linear-gradient(90deg, #cdbb92a0 0, #0000 40px),
+    url('/models/motivo/carta.webp') 0 0 / 256px;
+  clip-path: var(--mo-taglio);
+}
+/* L'ombra ha la stessa sagoma del foglio, un passo più in là. */
+.mo-carta::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  translate: 4px 7px;
+  background: #04090c80;
+  clip-path: var(--mo-taglio);
+}
+.mo-apre {
+  margin-top: 1.5rem;
+}
+.mo-motto {
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px dashed #1b151266;
+  font-size: 1.32em;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+/* ------------------------------------------------------------ targhe di legno: il collegamento e i comandi */
+
+.mo .w-links {
+  margin: 1.7rem 0 0 2.6rem;
+}
+.mo .w-links a {
+  display: inline-block;
+  padding: 0.7rem 2.9rem 0.95rem;
+  color: #1c1214;
+  font: 600 1.6rem/1.1 Grenze, serif;
+  text-decoration: none;
+  text-shadow: 0 1px 0 #fff3d899;
+  background:
+    radial-gradient(circle at 1.2rem 50%, #6f6048 0 3px, #2b211a 3.4px 4.6px, #0000 5.4px), radial-gradient(circle at calc(100% - 1.2rem) 46%, #6f6048 0 3px, #2b211a 3.4px 4.6px, #0000 5.4px),
+    url('/models/motivo/legno.webp') 0 40% / 46rem;
+  clip-path: var(--mo-asse);
+  transform-origin: 1.2rem 50%;
+  rotate: -1.4deg;
+  transition: rotate 700ms var(--mo-molla), filter 160ms;
+}
+.mo .w-links a:hover {
+  /* Un chiodo cede. */
+  rotate: 1.8deg;
+  filter: brightness(1.1);
+}
+
+/* ------------------------------------------------------------ i conti: cifre incise in fila */
+
+.mo-conti {
+  margin-top: 2.4rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.9rem;
+  text-shadow: 0 2px 4px #04090c;
+}
+.mo-conti div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.mo-conti dt {
+  max-width: 7.6rem;
+  min-height: 2.5em;
+  font-size: 0.95em;
+  line-height: 1.22;
+}
+.mo-conti div:last-child dt {
+  max-width: 11rem;
+}
+.mo-conti dd {
+  font-size: clamp(3rem, 3.9vw, 4.8rem);
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ le regole */
+
+.mo-regole {
+  margin-top: 2.2rem;
+  padding-block: 1.3rem 1.6rem;
+}
+.mo-regole div + div {
+  margin-top: 0.95rem;
+  padding-top: 0.85rem;
+  border-top: 2px dashed #1b15124d;
+}
+.mo-regole dt {
+  font-size: 1.62em;
+  line-height: 1;
+}
+.mo-regole dd {
+  margin-top: 0.25rem;
+}
+
+/* ------------------------------------------------------------ stampe appese allo spago */
+
+.mo-stampe {
+  margin-top: 2.6rem;
+  display: grid;
+  gap: 1.8rem;
+}
+.mo-stampe figure {
+  position: relative;
+  margin-right: 1.6rem;
+  margin-left: var(--sposta, 0);
+  padding: 0.55rem 0.55rem 0.9rem;
+  color: var(--mo-china);
+  background: url('/models/motivo/carta.webp') 0 0 / 256px;
+  clip-path: var(--mo-asse);
+  rotate: var(--storta);
+}
+.mo-stampe img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mo-stampe figcaption {
+  padding: 0.6rem 0.7rem 0;
+  line-height: 1.32;
+}
+
+/* ------------------------------------------------------------ storie, elenchi, limiti */
+
+.mo h3 {
+  font-size: 2.35em;
+  line-height: 1;
+  text-shadow: 0 2px 4px #04090c;
+}
+.mo-storie {
+  margin-top: 3rem;
+}
+.mo-storie .mo-carta {
+  margin-top: 1.25rem;
+}
+.mo-regola {
+  margin: 1.9rem 0 0 0.4rem;
+  font-size: 1.35em;
+  font-style: italic;
+  line-height: 1.28;
+  text-shadow: 0 1px 3px #04090c;
+}
+.mo-elenco {
+  margin-top: 3rem;
+  text-shadow: 0 1px 3px #04090c;
+}
+.mo-elenco dl {
+  margin-top: 0.9rem;
+}
+.mo-elenco dl div {
+  display: grid;
+  grid-template-columns: 9.4rem 1fr;
+  gap: 1.1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid #d8c49759;
+}
+.mo-elenco dt {
+  font-weight: 600;
+}
+.mo-elenco > p {
+  margin-top: 1rem;
+}
+.mo-manca {
+  margin-top: 3rem;
+}
+.mo-manca h3 {
+  text-shadow: none;
+}
+.mo-manca p {
+  margin-top: 0.75rem;
+}
+.mo .ask {
+  --ink: var(--mo-nero);
+  --chalk: var(--mo-osso);
+  margin-top: 2.6rem;
+  padding: 1.2rem 1.6rem 1.5rem;
+  background: #071016d9;
+  border: 0;
+  clip-path: var(--mo-nastro);
+}
+.mo .ask::before,
+.mo .ask::after {
+  content: none;
+}
+.mo .ask-note {
+  margin-top: 0.5rem;
+}
+.mo .ask input {
+  color: var(--mo-china);
+  background: var(--mo-osso);
+  border: 0;
+}
+.mo .ask input::placeholder {
+  color: #1b1512c9;
+}
+.mo .ask-ideas button {
+  border-width: 1px;
+  font-weight: 600;
+}
+.mo .ask .btn {
+  padding: 0.6rem 1.3rem 0.8rem;
+  color: var(--mo-china);
+  font: 600 1.15rem/1.15 Grenze, serif;
+  background: url('/models/motivo/carta.webp') 0 0 / 256px;
+  border: 0;
+  clip-path: var(--mo-asse);
+}
+.mo .w-pager {
+  margin-top: 2.6rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.mo .w-pager button {
+  min-height: 3.4rem;
+  padding: 0.55rem 1.3rem 0.7rem;
+  text-align: left;
+  color: var(--mo-china);
+  font: 600 1.25rem/1.1 Grenze, serif;
+  background: url('/models/motivo/carta.webp') 0 0 / 256px;
+  clip-path: var(--mo-asse);
+}
+.mo .w-pager button:last-child {
+  text-align: right;
+}
+.mo .w-pager small {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.mo .w-pager button:hover {
+  filter: brightness(1.06);
+}
+
+/* ------------------------------------------------------------ il listello dello scambio */
+
+.mo-listello {
+  position: absolute;
+  z-index: 2;
+  bottom: 3.2vh;
+  left: 48vw;
+  right: 1.5vw;
+  margin-inline: auto;
+  width: fit-content;
+  padding: 0.55rem 1.3rem 0.75rem;
+  background: #071016d9;
+  clip-path: var(--mo-nastro);
+  transform-origin: 50% 100%;
+  transition: transform 420ms var(--mo-molla) 420ms, opacity 240ms 420ms, visibility 660ms;
+}
+.mo-addosso {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0.3rem 0.35rem;
+  font-size: 1.15em;
+  line-height: 1;
+}
+.mo-addosso output {
+  font-weight: 600;
+  color: var(--verbo);
+}
+.mo-addosso span {
+  margin-left: auto;
+  padding-left: 1.4rem;
+}
+.mo[data-vicina='true'] .mo-addosso span {
+  color: #ffc2a6;
+}
+.mo-volto {
+  width: 2.5rem;
+  fill: none;
+  stroke: var(--verbo);
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  animation: mo-arriva 380ms var(--mo-molla);
+}
+@keyframes mo-arriva {
+  from {
+    scale: 0.5;
+    rotate: -24deg;
+  }
+}
+.mo .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.mo .w-key {
+  min-height: 3rem;
+  padding: 0.35rem 1.15rem 0.55rem;
+  color: var(--mo-china);
+  font: 600 1.25rem/1.05 Grenze, serif;
+  white-space: nowrap;
+  background: url('/models/motivo/carta.webp') 0 0 / 256px;
+  clip-path: var(--mo-asse);
+  user-select: none;
+  touch-action: manipulation;
+}
+/* Il gesto del gioco è uno: solo il suo tasto è di legno. */
+.mo .w-key:first-child {
+  background: url('/models/motivo/legno.webp') 0 60% / 40rem;
+  text-shadow: 0 1px 0 #fff3d899;
+}
+.mo .w-key:hover {
+  filter: brightness(1.1);
+}
+.mo .w-key:active {
+  translate: 0 2px;
+}
+.mo .w-key[aria-pressed='true'] {
+  color: var(--mo-osso);
+  background: #3a2c33;
+}
+.mo .w-key[aria-pressed='true']:focus-visible {
+  outline-color: var(--mo-osso);
+}
+
+/* ------------------------------------------------------------ nomi dei pezzi, quando la notte è smontata */
+
+.mo-cartigli {
+  position: absolute;
+  inset: 0;
+  opacity: var(--smontato, 0);
+  pointer-events: none;
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.mo-cartigli {
+  color: var(--mo-china);
+}
+/* Il cartellino sta fuori dalla sagoma, in --lx --ly; uno spago lo lega al suo pezzo, in --x --y, dove c'è il nodo. */
+.mo-cartigli li {
+  --dx: calc(var(--x, 0) * 100vw - var(--lx));
+  --dy: calc(var(--y, 0) * 100vh - var(--ly));
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  width: 0;
+  height: 0;
+}
+.mo-cartigli span {
+  position: absolute;
+  padding: 0.5rem 1rem 0.65rem 2rem;
+  white-space: nowrap;
+  translate: -0.95rem -50%;
+  background: radial-gradient(circle at 0.95rem 50%, #2b211a 0 4px, #b99f74 4.6px 7.4px, #0000 8px), url('/models/motivo/carta.webp') 0 0 / 256px;
+  clip-path: var(--mo-asse);
+}
+/* Chi ha il pezzo a destra porta l'occhiello a destra: lo spago non passa sul nome. */
+.mo-cartigli :is([data-pezzo='luna'], [data-pezzo='corona'], [data-pezzo='pietra']) span {
+  right: 0;
+  padding: 0.5rem 2rem 0.65rem 1rem;
+  translate: 0.95rem -50%;
+  background: radial-gradient(circle at calc(100% - 0.95rem) 50%, #2b211a 0 4px, #b99f74 4.6px 7.4px, #0000 8px), url('/models/motivo/carta.webp') 0 0 / 256px;
+}
+.mo-cartigli li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  width: hypot(var(--dx), var(--dy));
+  height: 2px;
+  background: var(--mo-spago);
+  box-shadow: 0 1px 2px #04090c;
+  transform-origin: 0 50%;
+  rotate: atan2(var(--dy), var(--dx));
+}
+.mo-cartigli li::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--dx) - 5px);
+  top: calc(var(--dy) - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mo-osso);
+  box-shadow: 0 0 0 3px #2b211a;
+}
+.mo-cartigli [data-pezzo='luna'] {
+  --lx: 57vw;
+  --ly: 7vh;
+}
+.mo-cartigli [data-pezzo='figura'] {
+  --lx: 78vw;
+  --ly: 22vh;
+}
+.mo-cartigli [data-pezzo='maschere'] {
+  --lx: 86vw;
+  --ly: 30vh;
+}
+.mo-cartigli [data-pezzo='corona'] {
+  --lx: 58vw;
+  --ly: 68vh;
+}
+.mo-cartigli [data-pezzo='pietra'] {
+  --lx: 63vw;
+  --ly: 77vh;
+}
+.mo-cartigli [data-pezzo='manovella'] {
+  --lx: 86vw;
+  --ly: 76vh;
+}
+
+/* ------------------------------------------------------------ entrata e uscita */
+
+.world[data-world='motivo'][data-open='false'] {
+  & .mo::before {
+    opacity: 0;
+  }
+  & .mo-rotolo {
+    translate: -8vw 0;
+    opacity: 0;
+  }
+  & .mo-luna {
+    translate: 0 -110%;
+  }
+  & .mo-listello {
+    transform: perspective(620px) rotateX(-96deg);
+    opacity: 0;
+  }
+  & .mo-esci {
+    translate: 0 -200%;
+  }
+}
+
+/* Finché il mondo sta arrivando i comandi non fanno niente che si veda: arrivano con lui. */
+.app:not([data-scene='live']) .mo-listello {
+  visibility: hidden;
+}
+
+@media (max-width: 1180px) {
+  /* La colonna è vicina al filo: la luna più piccola non tocca le parole. */
+  .mo-luna {
+    left: 1.2vw;
+  }
+  .mo-tonda {
+    left: 0;
+    width: 2.6rem;
+  }
+  .mo-elenco dl div {
+    grid-template-columns: 7.4rem 1fr;
+    gap: 0.8rem;
+  }
+  .mo .w-key {
+    padding-inline: 0.65rem;
+    font-size: 1.12rem;
+  }
+  .mo .w-controls {
+    gap: 0.35rem;
+  }
+  .mo-conti {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .mo-carta {
+    padding-right: 1.2rem;
+  }
+}
+
+/* In verticale: la notte sopra, i cartellini sotto, i comandi a portata di pollice. */
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='motivo'] {
+    --mo-largo: calc(100vw - 2.4rem);
+    --mo-sinistra: 1.2rem;
+  }
+  .mo::before {
+    inset: 47vh 0 0;
+    width: 100%;
+    background: linear-gradient(#07101600 0, #071016d9 9vh, #071016f0);
+  }
+  .mo-finestra {
+    inset: 5.2rem 0 53vh 0;
+  }
+  .mo-rotolo {
+    inset: 47.5vh 0 0;
+    width: 100%;
+    mask: linear-gradient(#0000 0, #000 1.6rem);
+  }
+  .mo-foglio {
+    padding: 2rem 0 13rem;
+  }
+  .mo-foglio h2 {
+    font-size: min(27vw, 9rem);
+  }
+  .mo-esci {
+    right: 1.35rem;
+    top: 5.4rem;
+    transform-origin: 50% -5.4rem;
+  }
+  .mo-luna {
+    --mo-nodo: 1.75rem;
+    left: 0.9rem;
+  }
+  .mo-listello {
+    left: 0;
+    right: 0;
+    bottom: -0.6rem;
+    width: auto;
+    padding: 0.6rem 0.9rem 1.5rem;
+    background: #0a141a;
+  }
+  .mo .w-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .mo .w-links {
+    margin-left: 0.4rem;
+  }
+  .mo-stampe figure {
+    margin-right: 0;
+    margin-left: 0;
+  }
+  .mo-carta {
+    margin-left: 0;
+  }
+  .mo-cartigli {
+    font-size: 1.05rem;
+  }
+  .mo-cartigli [data-pezzo='maschere'] span {
+    padding-right: 0.7rem;
+  }
+  .mo-cartigli [data-pezzo='luna'] {
+    --lx: 8.4rem;
+    --ly: 2rem;
+  }
+  .mo-cartigli [data-pezzo='figura'] {
+    --lx: calc(100vw - 9rem);
+    --ly: 17.2vh;
+  }
+  .mo-cartigli [data-pezzo='maschere'] {
+    --lx: calc(100vw - 7.2rem);
+    --ly: 22.6vh;
+  }
+  .mo-cartigli [data-pezzo='corona'] {
+    --lx: 5.9rem;
+    --ly: 40vh;
+  }
+  .mo-cartigli [data-pezzo='pietra'] {
+    --lx: 8rem;
+    --ly: 45.6vh;
+  }
+  .mo-cartigli [data-pezzo='manovella'] {
+    --lx: calc(100vw - 7rem);
+    --ly: 42.5vh;
+  }
+  .world[data-world='motivo'][data-open='false'] .mo-rotolo {
+    translate: 0 40vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo *,
+  .mo::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

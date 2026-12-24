@@ -7,6 +7,7 @@ const PANELS: Record<ArtifactType, () => Promise<{ Panel: ComponentType<PanelPro
   voxshow: () => import('./voxshow/Panel'),
   versus: () => import('./versus/Panel'),
   'last-one': () => import('./last-one/Panel'),
+  motivo: () => import('./motivo/Panel'),
   circuito: () => import('./circuito/Panel'),
   fog: () => import('./fog/Panel'),
   lanternaria: () => import('./lanternaria/Panel'),

@@ -563,6 +563,182 @@
       "interactiveHint": "Spegni i lumi uno alla volta, finché ne resta uno."
     },
     {
+      "id": "motivo",
+      "slug": "motivo",
+      "title": "MOTIVO",
+      "kind": "Puzzle 3D nel browser",
+      "mode": "main",
+      "period": "22 e 23 dicembre 2026",
+      "status": "Versione 1.0.0, completa e giocabile",
+      "artifact": "motivo",
+      "theme": {
+        "accentHex": "#6480B4",
+        "accentOklch": "oklch(0.60 0.085 262)",
+        "secondaryOklch": "oklch(0.725 0.182 46)",
+        "bgOklch": "oklch(0.20 0.052 314)",
+        "inkHex": "#09090B",
+        "hdrRimRgb": [
+          0.66,
+          0.93,
+          1.7
+        ],
+        "tints": [
+          "oklch(0.778 0.140 168)",
+          "oklch(0.60 0.180 272)",
+          "oklch(0.68 0.200 5)"
+        ]
+      },
+      "audio": {
+        "interactSfxId": "mask_swap"
+      },
+      "tagline": "Scambi il volto con chi hai davanti, prima che cada la luna.",
+      "summary": "Una figura incappucciata e senza volto vive su una piccola isola di pietra, dentro una corona d'ottone. Ha un gesto solo: scambiare la maschera con chi le sta davanti. Ogni maschera è un verbo, e cambia quello che si può fare. A ogni passo la luna scende di un nodo: quando cade, tutti tornano al loro posto, ma ognuno tiene il volto che gli hai dato.",
+      "aside": "La regola di tutto il lavoro: ogni cosa esiste per un motivo, e nel gioco un tasto permette di chiederglielo.",
+      "stack": [
+        "Three.js 0.180",
+        "WebGL 2",
+        "Shader GLSL",
+        "JavaScript a moduli ES",
+        "Interfaccia in SVG e CSS",
+        "WebAudio",
+        "Risolutore in Node.js",
+        "GitHub Actions"
+      ],
+      "facts": [
+        {
+          "label": "Notti",
+          "value": "9"
+        },
+        {
+          "label": "Passi, il minimo per finirlo",
+          "value": "97"
+        },
+        {
+          "label": "Registrazioni vere",
+          "value": "64"
+        },
+        {
+          "label": "Situazioni provate, nessuna senza uscita",
+          "value": "1,8 milioni"
+        }
+      ],
+      "features": [
+        {
+          "title": "Un gesto solo",
+          "text": "Scambi la maschera con chi hai davanti. Prendi il suo verbo e gli lasci il tuo."
+        },
+        {
+          "title": "Quattro verbi",
+          "text": "Ardere rende vere le pietre d'ombra vicine. Andare salta i vuoti, e gli altri che lo portano camminano da soli. Chi porta restare non torna a casa quando cade la luna. Chiamare attira chi va."
+        },
+        {
+          "title": "La luna cade",
+          "text": "Scende a ogni passo e all'ultimo tocca terra. Alcune notti si risolvono solo lasciandola cadere."
+        },
+        {
+          "title": "Perché?",
+          "text": "Ogni cosa che si vede può rispondere perché esiste. Pietre e oggetti sono stati tolti uno alla volta, per vedere se servivano davvero."
+        },
+        {
+          "title": "Il carillon",
+          "text": "Ogni passo suona la nota dopo. La melodia si sente intera solo quando la notte è risolta."
+        },
+        {
+          "title": "Un sussurro che spiega",
+          "text": "L'aiuto dice con chi scambiare il volto e a che cosa serve la mossa."
+        }
+      ],
+      "stories": [
+        "Nella sesta notte si poteva restare bloccati senza saperlo. Non mancava un aiuto, era sbagliato il livello: 2.166 situazioni non avevano più una via d'uscita, e il gioco non lo diceva. Le notti dalla seconda alla nona sono state ridisegnate, ognuna con un'idea sola. La soluzione più breve della sesta è passata da 16 passi a 7.",
+        "Il batacchio di una maschera usciva dalla campana. Era appeso al telaio e non al bronzo, e oscillando lo bucava. Adesso la campana è cava davvero e il batacchio è un pendolo.",
+        "Cinque giudici artificiali hanno dato al gioco tra 6 e 7 su 10, ognuno per una parte. Quello della caduta ha visto che, nel momento dell'urto, il viso della luna usciva dallo schermo. Ora gli occhi restano in quadro fino al colpo."
+      ],
+      "credits": [
+        {
+          "who": "Io",
+          "did": "L'idea, la regola guida, la direzione e le prove."
+        },
+        {
+          "who": "Claude",
+          "did": "Codice, modelli, enigmi, testi e montaggio dei suoni, con molti agenti in parallelo. Anche chi ha provato gli enigmi alla cieca era artificiale."
+        },
+        {
+          "who": "Autori dei suoni",
+          "did": "Musica, strumenti e rumori sono registrazioni libere. Nel gioco sono accreditate una per una."
+        }
+      ],
+      "limits": [
+        "Provato solo in Chrome su Windows, anche con uno schermo da telefono simulato. Mai su telefoni veri, Safari o Firefox.",
+        "È pesante: circa 1,1 GB di memoria video, e il primo avvio può durare decine di secondi.",
+        "L'ottava notte ha troppe situazioni per controllarle tutte: è verificata solo a campione. Nelle altre otto non ci sono vicoli ciechi."
+      ],
+      "links": [
+        {
+          "label": "Gioca a Motivo",
+          "url": "https://claude.ai/artifact/SD3ZsKaDwVroCEERRCFCJF"
+        }
+      ],
+      "shots": [
+        {
+          "src": "/shots/motivo-titolo.webp",
+          "width": 960,
+          "height": 540,
+          "alt": "Il titolo. La crepa nel mezzo della luna è già ricucita con l'oro."
+        },
+        {
+          "src": "/shots/motivo-terza.webp",
+          "width": 960,
+          "height": 540,
+          "alt": "Terza notte, La nonna: otto passi, e la strada è più lunga della notte."
+        },
+        {
+          "src": "/shots/motivo-carnevale.webp",
+          "width": 960,
+          "height": 540,
+          "alt": "Ottava notte, Il carnevale: ognuno porta il volto di un altro."
+        },
+        {
+          "src": "/shots/motivo-luna.webp",
+          "width": 960,
+          "height": 540,
+          "alt": "Quinta notte, a quattro passi dalla caduta: la luna è vicina e tutto diventa rosso."
+        }
+      ],
+      "explodedCallouts": [
+        {
+          "partId": "luna",
+          "label": "La luna",
+          "detail": "Scende di un nodo a ogni passo. Le crepe si ricuciono con l'oro, una a notte."
+        },
+        {
+          "partId": "corona",
+          "label": "Corona",
+          "detail": "Una candela per passo. È quella del carnevale, accorciata da venti a otto."
+        },
+        {
+          "partId": "manovella",
+          "label": "Manovella",
+          "detail": "Se la giri il tempo torna indietro, e una candela si riaccende."
+        },
+        {
+          "partId": "figura",
+          "label": "Tu",
+          "detail": "Non hai un volto, e per questo puoi prestare quello degli altri."
+        },
+        {
+          "partId": "maschere",
+          "label": "Quattro verbi",
+          "detail": "Ardere, andare, restare, chiamare. Chi porta la maschera fa quello che dice."
+        },
+        {
+          "partId": "pietra",
+          "label": "Pietra",
+          "detail": "Dentro c'è una stanza. La luce calda vuol dire che qualcuno è in casa."
+        }
+      ],
+      "interactiveHint": "Scambia il volto, poi fai scendere la luna un passo alla volta."
+    },
+    {
       "id": "il-circuito",
       "slug": "il-circuito",
       "title": "IL CIRCUITO",

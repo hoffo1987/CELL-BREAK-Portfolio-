@@ -6,6 +6,7 @@ const LOADERS: Record<ArtifactType, () => Promise<ArtifactFactory>> = {
   voxshow: async () => (await import('./createVoxShow')).load(),
   versus: async () => (await import('./createVersus')).load(),
   'last-one': async () => (await import('./createLastOne')).load(),
+  motivo: async () => (await import('./createMotivo')).load(),
   circuito: async () => (await import('./createCircuito')).load(),
   fog: async () => (await import('./createFog')).load(),
   lanternaria: async () => (await import('./createLanternaria')).load(),

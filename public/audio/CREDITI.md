@@ -20,6 +20,9 @@ Registrazioni vere, tutte in pubblico dominio (Creative Commons 0). Vengono dai 
 | `paper_slide_02` | SpaceJoe, Quiet Page Turn 8 | https://freesound.org/s/484968/ |
 | `dial_click` | pbimal, clock-tick-01 | https://freesound.org/people/pbimal/sounds/534094/ |
 | `crystal_break`, `glass_clink`, `bone_crack` | rubberduck, 100 CC0 SFX #2 | https://opengameart.org/content/100-cc0-sfx-2 |
+| `mask_swap_01`-`03` | IENBA, Fabric Flapping, poi Anthousai, hit - wooden 09, e OverlookHotelRecords (già rodincoil), Rummaging Through Wooden Toys v2 | https://freesound.org/s/701647/, https://freesound.org/s/406278/, https://freesound.org/s/271375/ |
+| `crown_tick_01`-`03` | csnmedia, Clock ticking | https://freesound.org/s/381175/ |
+| `moon_fall` | BehanSean, Jump end, rallentato, con i legni di `mask_swap` e Vurca, Running Gear | https://freesound.org/s/422419/, https://freesound.org/s/315753/ |
 | `wire_spark` | mialena24, Luz fluorescente | https://freesound.org/s/364341/ |
 | `lantern_door` | w_ortiz, siege_cinema_grinçant_seul | https://freesound.org/s/709778/ |
 | `plate_slide` | hanneswannerberger, Close switch/hatch on tape machine | https://freesound.org/s/275630/ |
