@@ -200,6 +200,7 @@
 }
 .stage-tip {
   position: absolute;
+  z-index: 5;
   left: 0;
   top: 0;
   background: var(--ink);
@@ -211,6 +212,10 @@
   white-space: nowrap;
   pointer-events: none;
   will-change: transform;
+}
+/* Un filo chiaro la stacca dalle strisce nere dei comandi. Nei mondi ha la carta del suo progetto. */
+.app[data-drawer='closed'] .stage-tip {
+  outline: 2px solid var(--chalk);
 }
 
 /* ================================================================== pulsanti */

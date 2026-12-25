@@ -20,6 +20,8 @@ export interface CoverStage {
 const SEEN = 'cell-break:cover';
 /** Oltre questi millisecondi il sito si apre comunque, anche se il 3D non è pronto: intanto c'è la sua immagine. */
 const PATIENCE = 5000;
+/** Dopo questa pausa, in millisecondi, la rotella è un gesto nuovo e non l'inerzia di quello di prima. */
+const WHEEL_REST = 200;
 
 class CoverHost {
   private readonly worker = new CoverWorker({ name: 'copertina' });
@@ -45,8 +47,25 @@ class CoverHost {
     );
     // Chi ha fretta la salta.
     canvas.addEventListener('pointerdown', () => this.leave(), { signal });
-    addEventListener('keydown', () => this.leave(), { signal, capture: true });
-    addEventListener('wheel', () => this.leave(), { signal, passive: true });
+    this.listen();
+  }
+
+  /** Il gesto che la manda via finisce lì, anche col tasto ancora premuto o la rotella che scorre per inerzia: sotto non deve cambiare progetto né aprirsi l'indice. */
+  private listen(): void {
+    let lastWheel = -Infinity;
+    const onKey = (event: KeyboardEvent): void => {
+      if (cover !== this && !event.repeat) return removeEventListener('keydown', onKey, true);
+      event.stopPropagation();
+      if (cover === this) this.leave();
+    };
+    const onWheel = (event: WheelEvent): void => {
+      if (cover !== this && event.timeStamp - lastWheel > WHEEL_REST) return removeEventListener('wheel', onWheel, true);
+      lastWheel = event.timeStamp;
+      event.stopPropagation();
+      if (cover === this) this.leave();
+    };
+    addEventListener('keydown', onKey, true);
+    addEventListener('wheel', onWheel, { capture: true, passive: true });
   }
 
   private size(): { width: number; height: number; ratio: number } {

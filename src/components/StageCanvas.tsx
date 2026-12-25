@@ -219,9 +219,11 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     const [x, y] = point(event);
     const label = tip.current;
     if (label) {
-      // Vicino al bordo destro il nome passa dall'altra parte del puntatore.
-      const fits = x + 28 + label.offsetWidth < stage.current!.clientWidth;
-      label.style.transform = `translate(${fits ? x + 20 : Math.max(8, x - 12 - label.offsetWidth)}px, ${y + 22}px)`;
+      // Vicino al bordo destro o a quello basso il nome passa dall'altra parte del puntatore.
+      const { clientWidth, clientHeight } = stage.current!;
+      const left = x + 28 + label.offsetWidth < clientWidth ? x + 20 : Math.max(8, x - 12 - label.offsetWidth);
+      const top = y + 30 + label.offsetHeight < clientHeight ? y + 22 : y - 12 - label.offsetHeight;
+      label.style.transform = `translate(${left}px, ${top}px)`;
     }
     const s = session.current;
     if (!s) {
@@ -283,37 +285,40 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
   const cursor = flat || !hover ? 'crosshair' : control ? CURSOR[control.kind] : 'grab';
 
   return (
-    <div
-      ref={stage}
-      className="layer-stage stage"
-      data-cursor={cursor}
-      data-dragging={dragging && !control}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
-      onPointerLeave={() => {
-        if (!session.current) engine.current?.pointerLeave();
-      }}
-    >
-      {showPoster && (
-        <img
-          key={project.id}
-          className="stage-poster"
-          src={`${import.meta.env.BASE_URL}posters/${project.artifact}.webp`}
-          alt=""
-          draggable={false}
-          onError={(event) => {
-            event.currentTarget.hidden = true;
-          }}
-        />
-      )}
-      {/* Un canvas usato da WebGPU non può passare a WebGL2: con la chiave ne nasce uno nuovo. */}
-      <canvas key={String(forceWebGL)} ref={canvas} aria-hidden="true" />
-      <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
+    <>
+      <div
+        ref={stage}
+        className="layer-stage stage"
+        data-cursor={cursor}
+        data-dragging={dragging && !control}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onPointerLeave={() => {
+          if (!session.current) engine.current?.pointerLeave();
+        }}
+      >
+        {showPoster && (
+          <img
+            key={project.id}
+            className="stage-poster"
+            src={`${import.meta.env.BASE_URL}posters/${project.artifact}.webp`}
+            alt=""
+            draggable={false}
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
+        {/* Un canvas usato da WebGPU non può passare a WebGL2: con la chiave ne nasce uno nuovo. */}
+        <canvas key={String(forceWebGL)} ref={canvas} aria-hidden="true" />
+        <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
+      </div>
+      {/* Fuori dal palco: il nome di quello che si tocca resta leggibile anche sopra i comandi. */}
       <div ref={tip} className="stage-tip" hidden={flat || !control || dragging} aria-hidden="true">
         {control?.label}
       </div>
-    </div>
+    </>
   );
 }
