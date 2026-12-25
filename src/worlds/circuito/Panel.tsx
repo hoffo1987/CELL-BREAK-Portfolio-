@@ -1,6 +1,7 @@
 import './panel.css';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { ProjectShot } from '../../types/project';
+import { useShotViewer } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { type Emotion, wavePath } from './onde';
@@ -210,15 +211,16 @@ function Telex({ idle, night, form, pushes }: { idle: string; night: boolean; fo
   );
 }
 
-/** Le schermate vere, tagliate a strisce: una è aperta, le altre si vedono di taglio. */
+/** Le schermate vere, tagliate a strisce: una è aperta, le altre si vedono di taglio. Quella aperta, toccata, va a tutto schermo. */
 function Strips({ shots }: { shots: readonly ProjectShot[] }) {
   const [open, setOpen] = useState(0);
+  const view = useShotViewer();
   return (
     <figure className="ci-shots">
       <div>
         {shots.map((shot, i) => (
-          <button key={shot.src} type="button" aria-pressed={i === open} aria-label={shot.alt} onClick={() => setOpen(i)}>
-            <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+          <button key={shot.src} type="button" aria-pressed={i === open} aria-label={shot.alt} onClick={() => (i === open ? view({ shots, index: i }) : setOpen(i))}>
+            <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" data-zoom={shot.src} />
           </button>
         ))}
       </div>

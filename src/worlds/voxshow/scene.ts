@@ -76,7 +76,7 @@ export async function loadScene(): Promise<WorldFactory> {
   return (context) => createWorld(context, model);
 }
 
-function createWorld({ rig, camera, reducedMotion, signal }: WorldContext, model: Model): World {
+function createWorld({ rig, reducedMotion, signal }: WorldContext, model: Model): World {
   THREE.RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
 
   const time = uniform(0);
@@ -273,6 +273,7 @@ function createWorld({ rig, camera, reducedMotion, signal }: WorldContext, model
   const white = new THREE.Color('#FFF6E4');
   let level = 0;
   let wasRecording = false;
+  const aside = { x: 0 };
   /** Secondi dall'inizio del segnale di attacco, -1 = nessuno in corso. */
   let cue = -1;
 
@@ -311,6 +312,22 @@ function createWorld({ rig, camera, reducedMotion, signal }: WorldContext, model
       return { mask: mask as unknown as FloatNode, front: vec4(vec3(1, 0.95, 0.84).mul(alpha), alpha) as unknown as Vec4Node };
     },
     view: { elevation: 0.09, yaw: 0.16, pitch: 0, isGrounded: true },
+    shots: {
+      // Seduti in platea: davanti c'è solo il telo.
+      telo: {
+        get look() {
+          return [canvas.position.x + aside.x * (-14 - SCREEN.z), SCREEN.y - 0.6, -14] as const;
+        },
+        distance: 1.15,
+        elevation: -0.02,
+        fov: 46,
+      },
+      // Sopra la spalla di chi legge.
+      copione: { look: [-1.02, 0, -0.1], distance: 0.42, elevation: 0.32, orbit: -0.2, yaw: 0.05, fov: 30 },
+      // Il punto di vista di chi parla: capsula e filtro.
+      microfono: { look: [0.42, 0.5, -0.2], distance: 0.46, elevation: -0.1, orbit: 0.42, fov: 26 },
+      insegna: { look: [-1.1, 0.86, -0.5], distance: 0.5, elevation: -0.2, orbit: 0.38, roll: -0.035, fov: 34 },
+    },
     onEnter() {
       wasRecording = false;
       cue = -1;
@@ -319,11 +336,11 @@ function createWorld({ rig, camera, reducedMotion, signal }: WorldContext, model
       signal('--rec', 0);
       signal('--on-air', 0);
     },
-    update({ dt, time: now, audio }) {
+    update({ dt, time: now, audio, aside: side }) {
       if (!reducedMotion) time.value = now;
+      aside.x = side.x;
       // Lo schermo resta dietro all'oggetto anche quando la camera si sposta per fare posto alla pagina.
-      const shift = (camera.position.x * SCREEN.z) / Math.max(1, camera.position.z);
-      canvas.position.x = shift * 0.86;
+      canvas.position.x = side.x * SCREEN.z * 0.86;
 
       const isRecording = Number(capsule?.userData.glow ?? 0) > 0.05;
       if (isRecording !== wasRecording) {

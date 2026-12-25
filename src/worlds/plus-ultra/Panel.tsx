@@ -1,6 +1,7 @@
 import './fonts.css';
 import './panel.css';
 import { type CSSProperties, useEffect, useState } from 'react';
+import { ShotImage } from '../Lightbox';
 import { ControlButton, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { POWERS } from './powers';
@@ -125,9 +126,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           </section>
 
           <section className="pu-shots" aria-label="Materiale della mod">
-            {project.shots.map((shot) => (
+            {project.shots.map((shot, i) => (
               <figure key={shot.src}>
-                <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                <ShotImage shots={project.shots} index={i} />
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}

@@ -17,7 +17,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { ProjectEntry } from '../../types/project';
-import type { ArtifactRig } from '../artifacts/types';
+import type { ArtifactEvent, ArtifactRig } from '../artifacts/types';
 import { slashWipe } from './shading';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node, World, WorldBuffers, WorldFactory, WorldFrame, WorldSurface } from './types';
 
@@ -65,6 +65,7 @@ export interface WorldStageOptions {
   isWebGPU: boolean;
   reducedMotion: boolean;
   signal(name: `--${string}`, value: number): void;
+  emit(event: ArtifactEvent): void;
   /** Il progetto richiesto adesso: il suo mondo non si butta, anche se è il più vecchio. */
   current(): ProjectEntry | null;
   /** Contiene gli oggetti di tutti i progetti, uno solo visibile alla volta. */
@@ -140,7 +141,11 @@ export class WorldStage {
     const factory = await load();
     if (!factory || this.disposed) return null;
     const { renderer, camera, isWebGPU, reducedMotion, signal } = this.options;
-    const world = factory({ project, rig: body.rig, renderer, camera, isWebGPU, reducedMotion, signal });
+    const emit = (event: ArtifactEvent): void => {
+      // Un mondo che non si vede sta zitto.
+      if (this.active?.world === world) this.options.emit(event);
+    };
+    const world = factory({ project, rig: body.rig, renderer, camera, isWebGPU, reducedMotion, signal, emit });
     const scene = sceneOf(world);
     const surfaces: THREE.Material[] = [];
     const skins = body.meshes.map((mesh) => {

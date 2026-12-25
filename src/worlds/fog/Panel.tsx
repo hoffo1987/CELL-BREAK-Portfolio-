@@ -1,5 +1,6 @@
 import './panel.css';
 import { type CSSProperties, useEffect, useRef } from 'react';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { RICUCI } from './luna';
@@ -89,9 +90,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
           <h3>Viste in gioco</h3>
           <ul className="fg-sights">
-            {project.shots.map((shot) => (
+            {project.shots.map((shot, i) => (
               <li key={shot.src}>
-                <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                <ShotImage shots={project.shots} index={i} />
                 <p>{shot.alt}</p>
               </li>
             ))}

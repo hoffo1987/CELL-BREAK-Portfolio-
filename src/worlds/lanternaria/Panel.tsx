@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import './panel.css';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 
@@ -120,9 +121,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           {page(
             'luoghi',
             <ul>
-              {project.shots.map((shot) => (
+              {project.shots.map((shot, i) => (
                 <li key={shot.src}>
-                  <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                  <ShotImage shots={project.shots} index={i} />
                   <p>{shot.alt}</p>
                 </li>
               ))}

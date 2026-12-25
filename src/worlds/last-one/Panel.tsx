@@ -1,5 +1,6 @@
 import './panel.css';
 import { type CSSProperties, useSyncExternalStore } from 'react';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { ARENE, PRIMA_ARENA } from './arene';
@@ -87,9 +88,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           </section>
 
           <section className="lo-stampe" aria-label="Schermate dal gioco">
-            {project.shots.map((shot) => (
+            {project.shots.map((shot, i) => (
               <figure key={shot.src}>
-                <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                <ShotImage shots={project.shots} index={i} />
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}

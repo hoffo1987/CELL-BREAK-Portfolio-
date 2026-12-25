@@ -1,6 +1,7 @@
 import './panel.css';
 import { type CSSProperties, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ProjectShot } from '../../types/project';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { followNews, type MedalNews, readNews } from './objectives';
@@ -8,7 +9,7 @@ import { gust, PITCH, type Pt, waveRow } from './shapes';
 
 /** WII U ACHIEVEMENTS: la finestra del programma, pergamena e cornice blu e oro, appesa nel teatrino come il cartiglio. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
-  const [first, ...others] = project.shots;
+  const { shots } = project;
   const news = useSyncExternalStore(followNews, readNews);
   const pieces = useRef<HTMLElement>(null);
   const wasExploded = useRef(isExploded);
@@ -75,7 +76,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               </dl>
             </section>
 
-            {first && <Shot shot={first} />}
+            {shots.length > 0 && <Shot shots={shots} index={0} />}
 
             <section>
               <h3>Come lavora</h3>
@@ -89,8 +90,8 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                 ))}
               </ul>
             </section>
-            {others.map((shot) => (
-              <Shot key={shot.src} shot={shot} />
+            {shots.slice(1).map((shot, i) => (
+              <Shot key={shot.src} shots={shots} index={i + 1} />
             ))}
 
             <section className="wu-log">
@@ -179,11 +180,11 @@ function Wind() {
   );
 }
 
-function Shot({ shot }: { shot: ProjectShot }) {
+function Shot({ shots, index }: { shots: readonly ProjectShot[]; index: number }) {
   return (
     <figure className="wu-shot">
-      <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
-      <figcaption>{shot.alt}</figcaption>
+      <ShotImage shots={shots} index={index} />
+      <figcaption>{shots[index]!.alt}</figcaption>
     </figure>
   );
 }

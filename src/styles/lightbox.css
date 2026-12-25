@@ -1,0 +1,159 @@
+/*
+ * Le schermate dei progetti, guardate da vicino. Struttura e gesti sono uguali ovunque;
+ * ogni mondo cambia carta, inchiostro e carattere con le proprietà `--lb-*` nel suo CSS.
+ */
+.lightbox {
+  --lb-back: #0b0b0df5;
+  --lb-ink: #f4f1ea;
+  --lb-face: transparent;
+  --lb-line: #f4f1ea59;
+  --lb-font: 500 1rem/1.45 var(--text);
+  --lb-radius: 0px;
+  --lb-edge: 0 0 0 1px #ffffff1f;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lb-ink);
+  font: var(--lb-font);
+  overflow: hidden;
+  outline: none;
+  /* I mondi lasciano passare il puntatore verso l'oggetto: qui no. */
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.lightbox::backdrop {
+  background: var(--lb-back);
+  animation: lb-cut 380ms var(--ease-snap-out) backwards;
+}
+.lightbox[data-leaving]::backdrop {
+  animation: lb-cut 240ms var(--ease-snap-in) reverse forwards;
+}
+/* Il fondo arriva come tutto il resto del sito: con un taglio inclinato. */
+@keyframes lb-cut {
+  from {
+    clip-path: polygon(0 0, 0 0, -28vh 100%, -28vh 100%);
+  }
+  to {
+    clip-path: polygon(0 0, calc(100% + 28vh) 0, 100% 100%, -28vh 100%);
+  }
+}
+
+.lb-stage {
+  display: flex;
+  min-height: 0;
+  cursor: zoom-in;
+  /* Le schermate stanno in fila: `--at` dice quale si guarda, `--turn` e `--pull` seguono il dito. */
+  transform: translate(calc(var(--at) * -100% + var(--turn, 0px)), var(--pull, 0px));
+  transition: transform 420ms var(--ease-snap-out);
+}
+.lb-stage:is([style*='--turn'], [style*='--pull']) {
+  transition: none;
+}
+.lb-stage[data-near='true'] {
+  cursor: grab;
+}
+.lb-stage[data-near='true']:active {
+  cursor: grabbing;
+}
+.lb-slide {
+  flex: 0 0 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.lb-slide img {
+  /* Mai più grande di una volta e mezza i suoi pixel: oltre si vedrebbe solo la sfocatura. */
+  width: min(calc(100cqw - 2 * var(--edge)), calc((100cqh - 2rem) * var(--ratio)), calc(var(--w) * 1.5));
+  height: auto;
+  border-radius: var(--lb-radius);
+  box-shadow: var(--lb-edge);
+}
+
+.lb-bar {
+  /* Da vicino l'immagine esce dal suo spazio: didascalia e tasti le restano davanti. */
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(#0000, var(--lb-back) 1.2rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 2rem;
+  flex-wrap: wrap;
+  padding: 1.2rem var(--edge) calc(env(safe-area-inset-bottom) + 1.1rem);
+  animation: lb-rise 420ms 80ms var(--ease-snap-out) backwards;
+}
+.lightbox[data-leaving] .lb-bar {
+  animation: lb-rise 200ms var(--ease-snap-in) reverse forwards;
+}
+@keyframes lb-rise {
+  from {
+    transform: translateY(120%);
+  }
+}
+.lb-bar p {
+  margin: 0;
+  max-width: 62ch;
+  flex: 1 1 18rem;
+  text-wrap: pretty;
+  user-select: text;
+}
+.lb-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lb-bar span {
+  min-width: 4.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lb-bar button {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--lb-ink);
+  background: var(--lb-face);
+  border: 1px solid var(--lb-line);
+  border-radius: var(--lb-radius);
+  cursor: pointer;
+}
+.lb-bar button:hover:not(:disabled),
+.lb-bar button:focus-visible {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.lb-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 40rem) {
+  .lb-bar > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lb-bar span {
+    min-width: 3.4rem;
+  }
+  .lb-bar button {
+    padding-inline: 0.55rem;
+    white-space: nowrap;
+  }
+}
+
+/* Nella scheda: chi ha un mouse vede che si può aprire. */
+.world [data-zoom] {
+  cursor: zoom-in;
+}

@@ -117,7 +117,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
     const onClick = (event: MouseEvent): void => {
       // Dopo un click col mouse il pulsante non trattiene il fuoco: Spazio e Invio tornano scorciatoie.
       const active = document.activeElement;
-      if (event.detail > 0 && active instanceof HTMLButtonElement) active.blur();
+      if (event.detail > 0 && active instanceof HTMLButtonElement && active.contains(event.target as Node)) active.blur();
     };
     const onHashChange = (): void => {
       const linked = projectFromUrl();

@@ -875,6 +875,7 @@ export function App() {
           isExploded={exploded}
           dispatch={stableDispatch}
           onLayout={() => engine.current?.layoutChanged()}
+          onRead={(marks) => engine.current?.read(marks)}
           ask={ask !== null && ask !== 'none' && <AskTheBuild key={`${project.id}-${mode}`} project={project} mode={mode} availability={ask} onReady={() => setAsk('ready')} />}
         />
 

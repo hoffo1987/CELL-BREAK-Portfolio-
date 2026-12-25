@@ -1,7 +1,11 @@
 import './panel.css';
 import { useEffect, useState } from 'react';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
+
+/** Che cosa si inquadra leggendo ogni battuta. Senza nome si torna alla posa di riposo. */
+const SHOTS = ['copione', undefined, 'microfono', 'telo'];
 
 /** VOXSHOW: la scheda è una pagina di copione sotto la lampada, i comandi stanno sulla consolle di metallo. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
@@ -20,7 +24,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       <div className="vx-desk" data-scroll tabIndex={-1}>
         <article className="vx-page">
-          <header className="vx-title">
+          <header className="vx-title" data-shot="">
             <h2 aria-label={project.title}>
               <span aria-hidden="true">V</span>
               <RecLight />
@@ -41,11 +45,11 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             ))}
           </dl>
 
-          <ul className="vx-film" aria-label="Fotogrammi dal gioco vero">
-            {project.shots.map((shot) => (
+          <ul className="vx-film" data-shot="telo" aria-label="Fotogrammi dal gioco vero">
+            {project.shots.map((shot, i) => (
               <li key={shot.src}>
                 <figure>
-                  <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                  <ShotImage shots={project.shots} index={i} />
                   <figcaption>{shot.alt}</figcaption>
                 </figure>
               </li>
@@ -53,15 +57,15 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           </ul>
 
           <ol className="vx-lines">
-            {project.features.map((feature) => (
-              <li key={feature.title}>
+            {project.features.map((feature, i) => (
+              <li key={feature.title} data-shot={SHOTS[i]}>
                 <h3>{feature.title}</h3>
                 <p>{feature.text}</p>
               </li>
             ))}
           </ol>
 
-          <section className="vx-notes">
+          <section className="vx-notes" data-shot="insegna">
             <h3>Dietro le quinte</h3>
             {project.stories.map((story) => (
               <p key={story}>{story}</p>
@@ -69,7 +73,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p className="vx-hand">{project.aside}</p>
           </section>
 
-          <section className="vx-credits">
+          <section className="vx-credits" data-shot="telo">
             <h3>Titoli di coda</h3>
             <dl>
               {project.credits.map((credit) => (
@@ -82,7 +86,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p className="vx-tools">Girato con {project.stack.join(', ')}.</p>
           </section>
 
-          <section className="vx-todo">
+          <section className="vx-todo" data-shot="">
             <h3>Da rifare</h3>
             <ul>
               {project.limits.map((limit) => (

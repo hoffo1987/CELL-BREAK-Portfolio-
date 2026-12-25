@@ -1,10 +1,13 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useInvokerTarget } from '../components/invoker';
 import type { ArtifactControl } from '../engine/artifacts/types';
+import type { ReadingMark } from '../engine/worlds/Director';
 import type { Dispatch } from '../state/store';
 import type { ProjectEntry } from '../types/project';
+import { ShotViewer } from './Lightbox';
 import { PlainPanel } from './PlainPanel';
 import { usePanel } from './panels';
+import { followReading } from './reading';
 
 /** Tempo lasciato all'uscita del pannello prima di toglierlo dal DOM. */
 const EXIT_MS = 700;
@@ -17,6 +20,8 @@ interface WorldPanelProps {
   dispatch: Dispatch;
   /** Il riquadro lasciato all'oggetto è cambiato: la camera deve riposizionarsi. */
   onLayout(): void;
+  /** Dove si sta leggendo: le sezioni marcate con `data-shot`. */
+  onRead(marks: readonly ReadingMark[]): void;
   ask: ReactNode;
 }
 
@@ -24,7 +29,7 @@ interface WorldPanelProps {
  * Cornice comune dei mondi: occupa tutto lo schermo ma lascia passare il puntatore,
  * così l'oggetto si afferra ovunque il pannello non abbia scritto qualcosa.
  */
-export function WorldPanel({ open, project, controls, isExploded, dispatch, onLayout, ask }: WorldPanelProps) {
+export function WorldPanel({ open, project, controls, isExploded, dispatch, onLayout, onRead, ask }: WorldPanelProps) {
   const root = useRef<HTMLElement>(null);
   useInvokerTarget(root, (command) => dispatch({ type: 'drawer', open: command === '--show' ? true : command === '--hide' ? false : undefined }));
 
@@ -52,18 +57,23 @@ export function WorldPanel({ open, project, controls, isExploded, dispatch, onLa
     setEntered(project.id);
   }, [open, Panel, project]);
 
-  const latest = useRef(onLayout);
+  const latest = useRef({ onLayout, onRead });
   useLayoutEffect(() => {
-    latest.current = onLayout;
+    latest.current = { onLayout, onRead };
   });
   useLayoutEffect(() => {
     const element = root.current;
     if (!open || !Panel || !element) return;
-    const observer = new ResizeObserver(() => latest.current());
+    const observer = new ResizeObserver(() => latest.current.onLayout());
     observer.observe(element);
     const opening = element.querySelector('[data-window]');
     if (opening) observer.observe(opening);
-    return () => observer.disconnect();
+    const scroller = element.querySelector<HTMLElement>('[data-scroll]');
+    const stop = scroller && followReading(scroller, (marks) => latest.current.onRead(marks));
+    return () => {
+      observer.disconnect();
+      stop?.();
+    };
   }, [open, Panel, project]);
 
   useEffect(() => {
@@ -74,7 +84,9 @@ export function WorldPanel({ open, project, controls, isExploded, dispatch, onLa
   return (
     <aside ref={root} id="scheda" className="world" data-world={project.artifact} data-open={open && entered === project.id} aria-label={`Dentro ${project.title}`} inert={!open}>
       {isShown && Panel && (
-        <Panel key={project.id} project={project} controls={controls} isExploded={isExploded} dispatch={dispatch} ask={ask} />
+        <ShotViewer key={project.id} world={project.artifact}>
+          <Panel project={project} controls={controls} isExploded={isExploded} dispatch={dispatch} ask={ask} />
+        </ShotViewer>
       )}
     </aside>
   );

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ProjectEntry } from '../../types/project';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import './panel.css';
@@ -192,7 +193,7 @@ function Viewer({ shots }: { shots: ProjectEntry['shots'] }) {
   return (
     <figure>
       <div className="vs-glass">
-        <img src={shot.src} width={shot.width} height={shot.height} alt="" />
+        <ShotImage key={shot.src} shots={shots} index={index} loading="eager" />
       </div>
       <figcaption aria-live="polite">{shot.alt}</figcaption>
       <div className="vs-thumbs">

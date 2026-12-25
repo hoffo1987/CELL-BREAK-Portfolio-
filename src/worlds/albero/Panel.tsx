@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './panel.css';
+import { ShotImage } from '../Lightbox';
 import { ControlButton, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 
@@ -135,9 +136,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         <section data-scena>
           <h3>Dalla ripresa originale</h3>
           <div className="al-shots">
-            {project.shots.map((shot) => (
+            {project.shots.map((shot, i) => (
               <figure key={shot.src}>
-                <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                <ShotImage shots={project.shots} index={i} />
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}

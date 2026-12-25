@@ -6,6 +6,7 @@ import './styles/motion.css';
 import './styles/cutting-edge.css';
 import './styles/world-fonts.css';
 import './styles/worlds.css';
+import './styles/lightbox.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { detectCapabilities } from './capabilities/detectCapabilities';

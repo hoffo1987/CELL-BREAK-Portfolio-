@@ -16,7 +16,8 @@ import { clamp, GameFeel, staggeredExplode } from './physics';
 import type { GlyphFile } from './title/letters';
 import type { TitleBox } from './title/TitleRig';
 import { loadWorld } from '../worlds/scenes';
-import type { WorldView } from './worlds/types';
+import { Director, type Pose, type ReadingMark } from './worlds/Director';
+import type { WorldHand, WorldTarget, WorldView } from './worlds/types';
 import { HUB_FAR, WorldStage } from './worlds/WorldStage';
 
 export type Backend = 'webgpu' | 'webgl2';
@@ -87,7 +88,10 @@ const FRAME_HALF_H = 1.95;
 /** Quanto si sposta la camera seguendo il puntatore, in unità mondo. L'oggetto resta quasi fermo, il set scorre. */
 const PARALLAX = { x: 0.46, y: 0.2, hold: 0.62 };
 /** Posa dell'oggetto nel cel shading di base. */
-const HUB_VIEW: Required<WorldView> = { elevation: 0, distance: 1, yaw: -0.3, pitch: 0.1, isGrounded: false };
+const HUB_VIEW: Required<WorldView> = { elevation: 0, distance: 1, yaw: -0.3, pitch: 0.1, isGrounded: false, sway: 1 };
+const HUB_POSE: Readonly<Pose> = { x: 0, y: 0, z: 0, distance: 1, elevation: 0, orbit: 0, yaw: HUB_VIEW.yaw, pitch: HUB_VIEW.pitch, roll: 0, fov: 38 };
+/** Metà campo visivo a riposo: su questo sono tarate tutte le distanze. */
+const REST_TAN = Math.tan((19 * Math.PI) / 180);
 /** Entrando in un mondo la camera parte un po' più lontana e si avvicina. */
 const ARRIVAL = 1.16;
 /** Aperto, l'oggetto si allarga: la camera arretra per tenerlo tutto nello schermo. In verticale sopra e sotto servono anche le schede. */
@@ -219,6 +223,11 @@ export class CellBreakEngine {
   /** Punto colpito, valido solo durante onPartClick: le scintille partono da lì. */
   private hitPoint: THREE.Vector3 | null = null;
   private captured: { control: ArtifactControl; lastY: number } | null = null;
+  /** Il mondo ha preso il gesto in corso. */
+  private hand: WorldHand | null = null;
+  private readonly director: Director;
+  /** Quanto dista la camera da ciò che inquadra. */
+  private reach = REST_DISTANCE;
 
   private raf = 0;
   /** Fotogrammi consegnati alla GPU e non ancora finiti. */
@@ -268,6 +277,7 @@ export class CellBreakEngine {
   ) {
     const caps = detectCapabilities();
     this.reducedMotion = caps.reducedMotion;
+    this.director = new Director(caps.reducedMotion);
     this.forceHull = options.forceHull ?? false;
     // L'HDR va deciso prima di creare il renderer: cambia il formato del canvas.
     this.wantHdr = caps.hdr && caps.webgpu && !options.forceWebGL;
@@ -354,6 +364,7 @@ export class CellBreakEngine {
       bodies: this.pivot,
       current: () => this.activeProject,
       signal: (name, value) => this.hooks.onWorldSignal(name, value),
+      emit: (event) => this.handleArtifactEvent(event),
     });
     try {
       this.gpuTimer = new THREE.GPUTimer(this.renderer);
@@ -620,6 +631,11 @@ export class CellBreakEngine {
     else this.enterWhenReady();
   }
 
+  /** Dove si sta leggendo la scheda: la camera va verso le inquadrature di quelle parti. */
+  read(marks: readonly ReadingMark[]): void {
+    this.director.read(marks);
+  }
+
   /** Il pannello ha cambiato misura: l'oggetto si ricentra nello spazio che resta. */
   layoutChanged(): void {
     this.updateFraming();
@@ -652,6 +668,7 @@ export class CellBreakEngine {
   /** La camera prende la posa del mondo appena aperto e ci arriva con un piccolo carrello. */
   private arrive(): void {
     this.updateFraming(true);
+    this.director.arrive();
     if (!this.reducedMotion) this.feel.distance.value *= ARRIVAL;
   }
 
@@ -900,7 +917,7 @@ export class CellBreakEngine {
   /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio libero. */
   private framing(view: WorldView, area: FreeArea | null, open = this.feel.explode.target): Framing {
     const aspect = this.width / this.height;
-    const tan = Math.tan((19 * Math.PI) / 180);
+    const tan = REST_TAN;
     // In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza.
     const rest = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
     const girth = this.active?.girth;
@@ -937,7 +954,12 @@ export class CellBreakEngine {
   pointerDown(x: number, y: number): PointerTarget {
     this.setPointer(x, y);
     const hit = this.pick();
-    if (!hit) return 'empty';
+    if (!hit) {
+      const hand = this.worlds?.world?.hand;
+      if (!hand?.down(this.raycaster)) return 'empty';
+      this.hand = hand;
+      return 'control';
+    }
     if (hit.control) {
       this.captured = { control: hit.control, lastY: y };
       if (hit.control.kind !== 'drag-y') this.active?.rig.onControl(hit.control.id, 'down');
@@ -950,9 +972,12 @@ export class CellBreakEngine {
   pointerMove(x: number, y: number, dx: number, dy: number): void {
     this.setPointer(x, y);
     this.isHovering = true;
-    if (this.captured) {
+    if (this.hand) {
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      this.hand.move?.(this.raycaster, dx / this.height, -dy / this.height);
+    } else if (this.captured) {
       if (this.captured.control.kind === 'drag-y') {
-        const worldPerPixel = (2 * this.camera.position.z * Math.tan((19 * Math.PI) / 180)) / this.height;
+        const worldPerPixel = (2 * this.reach * REST_TAN) / this.height;
         this.active?.rig.onControlDrag?.(this.captured.control.id, (this.captured.lastY - y) * worldPerPixel);
       }
       this.captured.lastY = y;
@@ -962,6 +987,11 @@ export class CellBreakEngine {
 
   /** `moved` distingue un click da un trascinamento. */
   pointerUp(vx: number, vy: number, moved: boolean): void {
+    if (this.hand) {
+      this.dropHand(!moved);
+      this.hoverPending = this.isHovering;
+      return;
+    }
     if (this.captured) {
       const { control } = this.captured;
       if (control.kind === 'hold') this.active?.rig.onControl(control.id, 'up');
@@ -982,19 +1012,23 @@ export class CellBreakEngine {
 
   /** Il puntatore ovunque sulla pagina, anche sopra i comandi: muove la camera e il pennello. */
   gaze(x: number, y: number): void {
-    if (!this.reducedMotion) this.hub?.point(x / this.width, y / this.height);
+    if (this.reducedMotion) return;
+    this.hub?.point(x / this.width, y / this.height);
+    this.director.point((x / this.width) * 2 - 1, 1 - (y / this.height) * 2);
   }
 
   gazeAway(): void {
     this.hub?.unpoint();
+    this.director.point(0, 0);
   }
 
   /** Un tocco dove l'oggetto non c'è. */
   tap(x: number, y: number): void {
-    if (this.worlds?.world) return;
     this.setPointer(x, y);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    this.hub?.tap(this.raycaster, x / this.width, y / this.height);
+    const world = this.worlds?.world;
+    if (world) world.onTap?.(this.raycaster);
+    else this.hub?.tap(this.raycaster, x / this.width, y / this.height);
   }
 
   pointerLeave(): void {
@@ -1007,7 +1041,16 @@ export class CellBreakEngine {
   private releasePointer(): void {
     if (this.captured?.control.kind === 'hold') this.active?.rig.onControl(this.captured.control.id, 'up');
     this.captured = null;
+    this.dropHand(false);
     this.feel.endDrag();
+  }
+
+  private dropHand(isTap: boolean): void {
+    const { hand } = this;
+    if (!hand) return;
+    this.hand = null;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    hand.up?.(this.raycaster, isTap);
   }
 
   private setPointer(x: number, y: number): void {
@@ -1195,12 +1238,21 @@ export class CellBreakEngine {
         reducedMotion: this.reducedMotion,
       };
       slot.rig.update(frame);
-      if (this.worlds?.world) this.worlds.update({ ...frame, enter: this.worlds.enter, pointer: this.pointer });
-      else this.hub?.update(frame, realDt);
+      const world = this.worlds?.world;
+      if (world) {
+        // Prima la camera, poi il mondo: ciò che si allinea a lei legge la posa di questo fotogramma.
+        this.director.update(world, { ...HUB_VIEW, ...world.view }, realDt, explode);
+        this.pose(this.view);
+        this.pivot.updateMatrixWorld();
+        const aside = { x: feel.shiftX.value / feel.distance.value, y: feel.shiftY.value / feel.distance.value };
+        this.worlds!.update({ ...frame, enter: this.worlds!.enter, pointer: this.pointer, gaze: this.director.gaze, shot: this.director.weight, aside });
+      } else this.hub?.update(frame, realDt);
     }
 
-    this.pose(this.view);
-    if (!this.worlds?.world) this.hub?.prepareDraw(realDt, onTwos);
+    if (!this.worlds?.world) {
+      this.pose(this.view);
+      this.hub?.prepareDraw(realDt, onTwos);
+    }
     this.particles?.update(dt, this.time);
     this.updateHover();
     this.emitCallouts();
@@ -1208,18 +1260,26 @@ export class CellBreakEngine {
 
   /** Mette oggetto e camera nella posa richiesta, con le molle dove sono adesso. */
   private pose(view: WorldView): void {
-    const { elevation = 0, yaw = HUB_VIEW.yaw, pitch = HUB_VIEW.pitch, isGrounded = false } = view;
     const { feel, camera } = this;
+    const { isGrounded = false } = view;
+    const isHub = view === HUB_VIEW;
+    const { yaw, pitch, elevation, orbit, roll, distance, fov, ...look } = isHub ? HUB_POSE : this.director.pose;
     const floats = !this.reducedMotion && !isGrounded;
     this.pivot.rotation.set(pitch + feel.pitch.value * (isGrounded ? 0.35 : 1), yaw + feel.yaw.value + (floats ? Math.sin(this.time * 0.7) * 0.07 : 0), 0);
     this.pivot.position.y = floats ? Math.sin(this.time * 1.1) * 0.05 : 0;
     // Esplodendo i pezzi occupano più spazio: la camera arretra quanto basta.
     const pullBack = 1 + Math.max(0, feel.explode.value) * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
-    camera.rotation.set(-elevation, 0, 0);
+    // `feel.distance` è già la distanza a riposo: conta solo quanto l'inquadratura se ne scosta.
+    const zoom = distance / (view.distance ?? 1);
+    this.reach = feel.distance.value * pullBack * zoom;
+    // Il campo visivo cambia la prospettiva e non la grandezza: la camera compensa spostandosi.
+    const lens = REST_TAN / Math.tan((fov * Math.PI) / 360);
+    camera.rotation.set(-elevation, orbit, roll, 'YXZ');
     // Lo spostamento segue gli assi della camera, così vale anche quando guarda dall'alto.
-    camera.position.set(feel.shiftX.value, feel.shiftY.value, feel.distance.value * pullBack).applyEuler(camera.rotation);
+    camera.position.set(feel.shiftX.value * zoom, feel.shiftY.value * zoom, this.reach * lens).applyEuler(camera.rotation);
+    camera.position.add(this.tmp.set(look.x, look.y, look.z));
     this.materials.uniforms.back.value = Math.max(0, camera.position.z - REST_DISTANCE);
-    if (view === HUB_VIEW && this.hub) {
+    if (isHub && this.hub) {
       // Chi guarda si sporge: la camera scivola di lato e gira un po' indietro, così l'oggetto resta al suo posto e il set no.
       const x = this.hub.gazeX.value * PARALLAX.x;
       const y = this.hub.gazeY.value * PARALLAX.y;
@@ -1228,7 +1288,7 @@ export class CellBreakEngine {
       camera.position.y += y;
       camera.rotation.set(-Math.atan2(y, z) * PARALLAX.hold, Math.atan2(x, z) * PARALLAX.hold, 0, 'YXZ');
     }
-    camera.fov = feel.fov.value;
+    camera.fov = feel.fov.value + fov - HUB_POSE.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const u = this.materials.uniforms;
@@ -1252,11 +1312,20 @@ export class CellBreakEngine {
     const hit = this.pick();
     this.setHover(hit);
     // Anche i pezzi del set hanno un nome e si possono toccare.
-    const prop = hit || this.worlds?.world ? null : (this.hub?.pick(this.raycaster) ?? null);
-    if (prop?.name === this.hoveredProp) return;
-    this.hoveredProp = prop?.name;
-    if (prop) this.hooks.onHover({ partId: prop.name, control: { id: prop.name, partId: prop.name, label: prop.label, kind: 'press' } });
+    const prop = hit ? null : this.propUnder();
+    // Nei mondi la stessa cosa può cambiare nome mentre la si guarda.
+    const key = prop ? `${prop.id}/${prop.label}` : undefined;
+    if (key === this.hoveredProp) return;
+    this.hoveredProp = key;
+    if (prop) this.hooks.onHover({ partId: prop.id, control: { id: prop.id, partId: prop.id, label: prop.label, kind: prop.kind ?? 'press' } });
     else if (!hit) this.hooks.onHover(null);
+  }
+
+  private propUnder(): WorldTarget | null {
+    const world = this.worlds?.world;
+    if (world) return world.hand?.over(this.raycaster) ?? null;
+    const prop = this.hub?.pick(this.raycaster);
+    return prop ? { id: prop.name, label: prop.label } : null;
   }
 
   private emitCallouts(): void {

@@ -1,5 +1,6 @@
 import './panel.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 
@@ -149,9 +150,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
           <section id="sf-vedute">
             <h3 tabIndex={-1}>Dal gioco vero</h3>
-            {project.shots.map((shot) => (
+            {project.shots.map((shot, i) => (
               <figure key={shot.src}>
-                <img src={shot.src} width={shot.width} height={shot.height} alt="" loading="lazy" />
+                <ShotImage shots={project.shots} index={i} />
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}

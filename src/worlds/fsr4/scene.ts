@@ -485,7 +485,8 @@ function createWorld({ rig, renderer, camera, reducedMotion, signal }: WorldCont
       const tint = falseColor(vec2(hash(id.x.add(900)).sub(0.7), q.y.negate().mul(1.4)) as unknown as Vec2Node).mul(0.7);
       return { mask: mask as unknown as FloatNode, front: vec4(tint.mul(isFront), isFront) as unknown as Vec4Node };
     },
-    view: { elevation: 0.05, yaw: -0.24, pitch: 0.06, isGrounded: true },
+    // I fotogrammi si accumulano: se la camera respirasse, il lato FSR 4 non finirebbe mai di pulirsi.
+    view: { elevation: 0.05, yaw: -0.24, pitch: 0.06, isGrounded: true, sway: 0 },
     onEnter() {
       // Al rientro la modalità si rimanda alla scheda, che nel frattempo è nuova.
       mode = -1;
