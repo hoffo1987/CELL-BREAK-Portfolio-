@@ -225,17 +225,21 @@ export function dive(cell: Cell, frame: Box, screen: Size, border: number): (pro
 
 export const RESTING: View = { x: 0, y: 0, k: 1 };
 
-/** Dove va messo il palco (grande come lo schermo) perché riempia la parte visibile di un riquadro, con `focus` al centro. */
-export function stageIn(cell: Cell, frame: Box, view: View, screen: Size, focus: { x: number; y: number }): View {
+/** Quanto sta la testa del soggetto sopra il centro dell'immagine ferma, in frazioni della sua altezza. */
+const HEAD = 0.35;
+
+/** Dove va messo il palco (grande come lo schermo) perché riempia la parte visibile di un riquadro, con il soggetto al centro. */
+export function stageIn(cell: Cell, frame: Box, view: View, screen: Size, focus: StillFrame): View {
   const box = visibleBox(cell, frame);
   const left = Math.max(0, box.x * view.k + view.x);
   const top = Math.max(0, box.y * view.k + view.y);
   const right = Math.min(screen.width, (box.x + box.w) * view.k + view.x);
   const bottom = Math.min(screen.height, (box.y + box.h) * view.k + view.y);
   const k = Math.max((right - left) / screen.width, (bottom - top) / screen.height, 0.01);
-  // Il soggetto va al centro, finché il palco copre ancora tutto il riquadro.
+  // Il soggetto va al centro, finché il palco copre ancora tutto il riquadro. Se è più alto del riquadro si taglia il piede, mai la testa: lì sotto c'è comunque il titolo.
+  const middle = Math.min(focus.y, focus.y - focus.height * HEAD + (bottom - top) / k / 2);
   const x = clamp((left + right) / 2 - focus.x * k, right - screen.width * k, left);
-  const y = clamp((top + bottom) / 2 - focus.y * k, bottom - screen.height * k, top);
+  const y = clamp((top + bottom) / 2 - middle * k, bottom - screen.height * k, top);
   return { k, x, y };
 }
 

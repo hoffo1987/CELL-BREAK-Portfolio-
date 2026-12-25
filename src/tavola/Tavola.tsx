@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, type PointerEvent as ReactPointerEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { createTitleRuler } from '../components/titleRuler';
 import { wildness } from '../engine/title/fit';
@@ -70,15 +70,18 @@ function Title({ project, title }: { project: ProjectEntry; title: Lettering | u
   return (
     <span className="panel-title" aria-hidden="true">
       {title?.lines.map(({ text, size, stretch, y }) => (
-        <span key={text} style={{ '--size': `${size}px`, '--stretch': `${stretch}%`, '--y': `${y}px` } as React.CSSProperties}>
-          {isWild
-            ? [...text].map((letter, i) => (
-                <i key={i} style={{ '--wild': wildness(text, i) } as React.CSSProperties}>
-                  {letter === ' ' ? '\u00a0' : letter}
-                </i>
-              ))
-            : text}
-        </span>
+        <Fragment key={text}>
+          {/* Non si vede, ma tiene separate le parole per chi legge il testo della pagina. */}{' '}
+          <span style={{ '--size': `${size}px`, '--stretch': `${stretch}%`, '--y': `${y}px` } as React.CSSProperties}>
+            {isWild
+              ? [...text].map((letter, i) => (
+                  <i key={i} style={{ '--wild': wildness(text, i) } as React.CSSProperties}>
+                    {letter === ' ' ? '\u00a0' : letter}
+                  </i>
+                ))
+              : text}
+          </span>
+        </Fragment>
       ))}
     </span>
   );
@@ -248,14 +251,15 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
                       data-mode={mode}
                       data-chosen={i === focused}
                       aria-current={project.id === projectId}
-                      aria-label={`${project.title}: ${project.kind}`}
+                      // Lo stesso testo stampato nella vignetta, numero compreso: chi detta a voce legge quello.
+                      aria-label={`${numberOf(project)} ${titles[i]?.lines.map(({ text }) => text).join(' ') ?? project.title}: ${project.kind}`}
                       onClick={() => sheet.current?.enter(i)}
                       onFocus={(event) => {
                         // Il fuoco messo dalla pagina dopo un clic non è una scelta.
                         if (event.currentTarget.matches(':focus-visible')) sheet.current?.select(i);
                       }}
                     >
-                      <span className="panel-still" style={{ '--still': `url("${FOLDER}${project.artifact}.webp")` } as React.CSSProperties} aria-hidden="true" />
+                      <span className="panel-still" style={{ '--still': `url("${FOLDER}${project.artifact}.webp")`, '--figure': `url("${FOLDER}${project.artifact}-figure.webp")` } as React.CSSProperties} aria-hidden="true" />
                       <b aria-hidden="true">{numberOf(project)}</b>
                       <Title project={project} title={titles[i]} />
                     </button>

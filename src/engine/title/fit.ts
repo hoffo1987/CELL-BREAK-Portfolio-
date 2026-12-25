@@ -23,7 +23,7 @@ export function atStretch(values: readonly [number, number, number], stretch: nu
   return t < 0 ? values[1] + (values[0] - values[1]) * -t : values[1] + (values[2] - values[1]) * t;
 }
 
-function fitLines(lines: readonly string[], width: number, height: number, measure: Measure): { fitted: FittedLine[]; ink: number } {
+function fitLines(lines: readonly string[], width: number, height: number, measure: Measure, narrowest: number): { fitted: FittedLine[]; ink: number } {
   const gap = lines.length > 1 ? height * LINE_GAP : 0;
   const cap = (height - gap * (lines.length - 1)) / lines.length;
   let y = 0;
@@ -34,8 +34,8 @@ function fitLines(lines: readonly string[], width: number, height: number, measu
     const wanted = width / size;
     const stretch = STRETCH_MIN + ((wanted - narrow) / (wide - narrow)) * (STRETCH_MAX - STRETCH_MIN);
     // Più stretto di così il font non va: si rimpicciolisce il corpo.
-    if (stretch < STRETCH_MIN) size = width / narrow;
-    const line = { text, size, stretch: Math.min(STRETCH_MAX, Math.max(STRETCH_MIN, stretch)), y };
+    if (stretch < narrowest) size = width / (narrow + ((wide - narrow) * (narrowest - STRETCH_MIN)) / (STRETCH_MAX - STRETCH_MIN));
+    const line = { text, size, stretch: Math.min(STRETCH_MAX, Math.max(narrowest, stretch)), y };
     y += size * CAP + gap;
     ink += size * CAP * Math.min(width, wide * size);
     return line;
@@ -43,9 +43,9 @@ function fitLines(lines: readonly string[], width: number, height: number, measu
   return { fitted, ink };
 }
 
-/** Una riga o quelle indicate dal progetto: vince la composizione che copre più superficie. */
-export function composeTitle(title: string, titleLines: readonly string[] | undefined, width: number, height: number, measure: Measure): FittedLine[] {
-  const options = [[title], titleLines ?? [title]].map((option) => fitLines(option, width, height, measure));
+/** Una riga o quelle indicate dal progetto: vince la composizione che copre più superficie. `narrowest` = quanto si può stringere il carattere. */
+export function composeTitle(title: string, titleLines: readonly string[] | undefined, width: number, height: number, measure: Measure, narrowest = STRETCH_MIN): FittedLine[] {
+  const options = [[title], titleLines ?? [title]].map((option) => fitLines(option, width, height, measure, narrowest));
   return options.reduce((best, option) => (option.ink > best.ink * 1.02 ? option : best)).fitted;
 }
 

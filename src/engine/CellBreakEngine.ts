@@ -65,6 +65,8 @@ export interface EngineHooks {
   freeArea(): FreeArea;
   /** Il riquadro del titolo gigante sul palco, in pixel. */
   titleBox(): TitleBox | null;
+  /** Dove finisce il menu e dove comincia la presentazione, in pixel. */
+  hubGap(): HubGap | null;
   /** Un mondo comunica un suo stato (0-1) alla parte scritta, come proprietà CSS. */
   onWorldSignal(name: string, value: number): void;
   onArtifactEvent(event: ArtifactEvent): void;
@@ -110,13 +112,26 @@ const PHONE_HUD = { top: 4.7, bottom: 16 };
 const LOW_HUD = { height: 520, bottom: 4.2 };
 /** Metà larghezza inquadrata, a un'unità di distanza, su un telefono normale. */
 const PHONE_REACH = 0.165;
+/** In quante fasce si legge il profilo dell'oggetto, e quale altezza coprono: 1 = metà schermo. */
+const FEET = { bands: 40, from: -1.3, to: 0.7 };
+/** Aria tra l'oggetto e i testi accanto, in rem: comprende il suo bordo bianco e il suo dondolio. */
+const ELBOW_ROOM = 1.5;
+/** Se non basta spostarsi, la camera arretra al massimo di tanto. */
+const STEP_BACK = 1.2;
+interface Girth {
+  center: number;
+  half: number;
+  /** Quanto sporge a sinistra e a destra tutto ciò che sta sotto ogni fascia, dal basso in su, visto dalla distanza di riposo. */
+  feet: { left: number; right: number }[];
+}
 /** Larghezza vera dell'oggetto nella posa della base. Un pezzo più vicino alla camera ne occupa di più: `half` ne tiene conto. */
-function girthOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): RigSlot['girth'] {
+function girthOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): Girth {
   root.updateWorldMatrix(true, true);
-  const toHub = new THREE.Matrix4().makeRotationY(HUB_VIEW.yaw).multiply(new THREE.Matrix4().copy(root.matrixWorld).invert());
+  const toHub = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(HUB_VIEW.pitch, HUB_VIEW.yaw, 0)).multiply(new THREE.Matrix4().copy(root.matrixWorld).invert());
   const at = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const points: [x: number, z: number][] = [];
+  const feet: Girth['feet'] = Array.from({ length: FEET.bands }, () => ({ left: 0, right: 0 }));
   for (const mesh of meshes) {
     if (mesh.userData.only === 'world') continue;
     const position = mesh.geometry.getAttribute('position');
@@ -125,14 +140,23 @@ function girthOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): RigSlot['
     for (let i = 0; i < position.count; i += step) {
       at.fromBufferAttribute(position, i).applyMatrix4(matrix);
       points.push([at.x, at.z]);
+      const depth = REST_DISTANCE - at.z;
+      const foot = feet[bandOf(at.y / depth / REST_TAN)]!;
+      foot.left = Math.min(foot.left, at.x / depth);
+      foot.right = Math.max(foot.right, at.x / depth);
     }
   }
+  feet.forEach((foot, i) => {
+    const below = feet[i - 1];
+    if (below) [foot.left, foot.right] = [Math.min(foot.left, below.left), Math.max(foot.right, below.right)];
+  });
   const xs = points.map(([x]) => x);
   const min = xs.reduce((a, b) => Math.min(a, b), 0);
   const max = xs.reduce((a, b) => Math.max(a, b), 0);
   const center = (min + max) / 2;
-  return { center, half: points.reduce((half, [x, z]) => Math.max(half, Math.abs(x - center) + z * PHONE_REACH), 0) };
+  return { center, half: points.reduce((half, [x, z]) => Math.max(half, Math.abs(x - center) + z * PHONE_REACH), 0), feet };
 }
+const bandOf = (height: number): number => clamp(Math.floor(((height - FEET.from) / (FEET.to - FEET.from)) * FEET.bands), 0, FEET.bands - 1);
 const TICK = 1 / 12;
 /** Quanti fotogrammi possono aspettare la GPU: abbastanza per gli schermi veloci, pochi se ognuno dura più di `SLOW_MS`. */
 const MAX_IN_FLIGHT = { fast: 4, slow: 2 };
@@ -144,6 +168,12 @@ export interface FreeArea {
   top: number;
   right: number;
   bottom: number;
+}
+
+/** I due blocchi di testo ai lati dell'oggetto, nella base: `edge` è il bordo che guarda verso di lui, `top` dove cominciano. */
+export interface HubGap {
+  menu: { edge: number; top: number } | null;
+  brief: { edge: number; top: number };
 }
 
 interface Framing {
@@ -162,7 +192,7 @@ interface RigSlot {
   /** Solidi e superfici di cui si proietta l'ingombro. */
   meshes: THREE.Mesh[];
   /** Quanto è largo nella base e dove sta il suo centro: sui telefoni è la larghezza a decidere la distanza. */
-  girth: { center: number; half: number };
+  girth: Girth;
 }
 
 /** Dove e come cade il taglio che cambia progetto: frazioni di schermo dall'alto a sinistra, e la direzione del gesto se c'è. */
@@ -247,6 +277,7 @@ export class CellBreakEngine {
   private quality: RenderQuality = 'auto';
   /** Dimensione base del testo in pixel: la testata e il menu sono misurati su questa. */
   private rem = 16;
+  private gap: HubGap | null = null;
   private pixelRatio = 1;
   private slowFrames = 0;
   private sizeDirty = false;
@@ -903,6 +934,7 @@ export class CellBreakEngine {
 
   /** Il titolo 3D sta dove la pagina ha il suo `h1`: si rilegge quando cambia la finestra o il progetto. */
   layoutTitle(): void {
+    this.gap = this.hooks.hubGap();
     const box = this.hooks.titleBox();
     if (box && this.hub) this.hub.layoutTitle(box, { width: this.width, height: this.height }, this.framing(HUB_VIEW, null, 0));
   }
@@ -955,7 +987,26 @@ export class CellBreakEngine {
     const free = 1 - (2 * calloutMargin(this.width, this.height, rem)) / (upright ? this.height : this.width);
     const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
     const fit = Math.max(1, need / (tan * base * Math.max(0.25, free)));
-    return { x: portrait && girth ? girth.center * (1 - open) : 0, y, distance: base * (1 + (fit - 1) * open) };
+    if (portrait || !girth) return { x: (girth?.center ?? 0) * (1 - open), y, distance: base * (1 + (fit - 1) * open) };
+    const { x, stepBack } = this.elbow(girth, base, tan * aspect);
+    return { x: x * (1 - open), y, distance: base * (stepBack + (fit - stepBack) * open) };
+  }
+
+  /** Sugli schermi larghi i testi stanno ai lati: se la base dell'oggetto ci finirebbe sotto, la camera si sposta quanto basta. */
+  private elbow({ feet }: Girth, base: number, reach: number): { x: number; stepBack: number } {
+    const { gap, width, height, rem } = this;
+    if (!gap) return { x: 0, stepBack: 1 };
+    const below = (top: number): Girth['feet'][number] => feet[bandOf(1 - (2 * top) / height)]!;
+    const near = REST_DISTANCE / base;
+    const side = (px: number): number => ((2 * px) / width - 1) * reach;
+    const [from, to] = [gap.menu ? side(gap.menu.edge + ELBOW_ROOM * rem) : -reach, side(gap.brief.edge - ELBOW_ROOM * rem)];
+    const [left, right] = [gap.menu ? below(gap.menu.top).left * near : 0, below(gap.brief.top).right * near];
+    const stepBack = clamp((right - left) / Math.max(to - from, 0.01), 1, STEP_BACK);
+    const over = right / stepBack - to;
+    const under = from - left / stepBack;
+    // Se non ci sta comunque, si divide il fastidio a metà.
+    const shift = over > 0 && under > 0 ? (over - under) / 2 : over > 0 ? over : under > 0 ? -under : 0;
+    return { x: shift * base * stepBack, stepBack };
   }
 
   // ------------------------------------------------------------------ puntatore

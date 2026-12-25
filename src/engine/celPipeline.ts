@@ -53,6 +53,9 @@ type FloatNode = THREE.Node<'float'>;
 const TOON_EDGE = 0.01;
 const LIT_LEVEL = 0.35;
 const SHADE_LEVEL = -0.15;
+/** Riflesso delle facce piane: distanza tra due coppie di tagli, in punti di retino, e quanti periodi scorrono da spento a pieno. */
+const STREAK_PERIOD = 30;
+const STREAK_RUN = 14;
 
 /**
  * Di chi è un pixel, scritto nell'alfa delle normali: il set si vede dipinto solo dentro il taglio, il resto sempre.
@@ -221,7 +224,12 @@ export class CelMaterials {
 
       // 3. Speculare netto e rim-light Fresnel dal lato opposto alla luce principale.
       const H = normalize(L.add(V));
-      const spec = step(0.92, dot(N, H)).mul(isLit);
+      const sheen = dot(N, H).toVar();
+      // Una faccia piana prenderebbe il riflesso tutta insieme e perderebbe il suo colore: lì diventa due tagli obliqui, come il vetro nei fumetti, e corrono quando l'oggetto gira.
+      const isFlat = step(length(fwidth(N)), 0.0012);
+      const slant = fract(screenCoordinate.x.add(screenCoordinate.y.mul(0.45)).div(u.dotSpacing.mul(STREAK_PERIOD)).add(sheen.mul(STREAK_RUN)));
+      const streaks = step(slant, 0.2).max(step(0.27, slant).mul(step(slant, 0.32)));
+      const spec = step(0.92, sheen).mul(isLit).mul(mix(1, streaks, isFlat));
       const lifted = mix(lit, vec3(1), 0.4);
       const surface = mix(toon, lifted, spec.mul(0.85));
 

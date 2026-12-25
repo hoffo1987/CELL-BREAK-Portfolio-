@@ -1,5 +1,5 @@
 import { clamp, Spring } from '../engine/physics';
-import { CAP, composeTitle, type FittedLine, type Measure } from '../engine/title/fit';
+import { CAP, composeTitle, type FittedLine, type Measure, STRETCH_MIN } from '../engine/title/fit';
 import type { ProjectEntry } from '../types/project';
 import { type Box, type Cell, dive, Grid, RESTING, type Size, stageIn, type StillFrame, stillOnStage, TAN, type View, visibleBox } from './layout';
 import { PagePrinter, type Print } from './PagePrinter';
@@ -197,13 +197,15 @@ export class Sheet {
   }
 
   private letter(project: ProjectEntry, cell: Cell): Lettering {
-    const tall = cell.h * (this.grid.isTall ? 0.36 : 0.25);
+    // Più la vignetta è bassa, più il titolo se ne prende, e meno si stringe: in piccolo le lettere strette fanno una macchia sola.
+    const small = clamp((220 - cell.h) / 120, 0, 1);
+    const tall = cell.h * (this.grid.isTall ? 0.36 : 0.25 + small * 0.17);
     const { w } = this.band(cell, tall);
     // Nelle vignette strette il titolo si prende tutta la riga, nelle altre lascia vedere il disegno.
     const wide = this.grid.isTall ? w * 0.92 : Math.max(w * 0.74, Math.min(w * 0.97, cell.h * 0.72));
     // Sul lato B le lettere sono staccate e storte: occupano un po' più di quanto misura la parola.
     const slack = project.mode === 'bsides' ? 0.9 : 1;
-    const lines = composeTitle(project.title, project.titleLines, wide * slack, tall, this.hooks.measure);
+    const lines = composeTitle(project.title, project.titleLines, wide * slack, tall, this.hooks.measure, STRETCH_MIN + small * 32);
     const last = lines.at(-1)!;
     return { lines, height: last.y + last.size * CAP };
   }

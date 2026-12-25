@@ -1,4 +1,4 @@
-import type { FreeArea } from '../engine/CellBreakEngine';
+import type { FreeArea, HubGap } from '../engine/CellBreakEngine';
 
 /** Posizione nell'impaginazione, ignorando le trasformazioni: durante l'entrata il pannello è ancora fuori posto. */
 function layoutBox(element: HTMLElement): { x: number; y: number; w: number; h: number } {
@@ -20,4 +20,18 @@ export function freeArea(): FreeArea {
     if (w > 0 && h > 0) return { left: x / width, top: y / height, right: (x + w) / width, bottom: (y + h) / height };
   }
   return width > height ? { left: 0, top: 0, right: 0.5, bottom: 1 } : { left: 0, top: 0.08, right: 1, bottom: 0.42 };
+}
+
+/** Nella base l'oggetto sta tra il menu, a sinistra, e la presentazione, a destra. Con il telefono sdraiato il menu è una striscia sotto: di lato non toglie posto. */
+export function hubGap(): HubGap | null {
+  const items = [...document.querySelectorAll<HTMLElement>('.rail-item')].map(layoutBox).filter(({ w }) => w > 0);
+  const brief = document.querySelector<HTMLElement>('.brief');
+  if (items.length === 0 || !brief?.offsetWidth) return null;
+  const text = layoutBox(brief);
+  const [first, second] = items;
+  const isStrip = first !== undefined && second !== undefined && second.x >= first.x + first.w;
+  return {
+    menu: isStrip ? null : { edge: Math.max(...items.map(({ x, w }) => x + w)), top: Math.min(...items.map(({ y }) => y)) },
+    brief: { edge: text.x, top: text.y },
+  };
 }

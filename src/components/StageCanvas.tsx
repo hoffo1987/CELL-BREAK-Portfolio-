@@ -3,6 +3,7 @@ import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type FreeArea, type HoverInfo } from '../engine/CellBreakEngine';
 import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
 import type { ProjectEntry } from '../types/project';
+import { hubGap } from '../worlds/freeArea';
 import { InkSlash } from './inkSlash';
 
 export interface StageHooks {
@@ -114,6 +115,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
             latest.current.onWorld(isLive);
           },
           freeArea: () => latest.current.freeArea(),
+          hubGap,
           titleBox: () => {
             // Misure di impaginazione, non di schermo: valgono anche quando il palco è rimpicciolito dentro la tavola indice.
             const title = document.querySelector<HTMLElement>('.hero-title');

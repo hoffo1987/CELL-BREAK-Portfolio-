@@ -267,7 +267,7 @@
   flex: none;
 }
 .btn kbd {
-  font: 700 0.75rem/1 var(--text);
+  font: 700 max(0.75rem, 12px) / 1 var(--text);
   border: 2px solid currentColor;
   padding: 0.2rem 0.4rem;
 }
@@ -399,7 +399,7 @@
   transition: transform var(--t-out) var(--ease-snap-out);
 }
 .rail-item b {
-  font: 750 0.62em/1 var(--text);
+  font: 750 max(0.62em, 11.5px) / 1 var(--text);
   font-variant-numeric: tabular-nums;
   color: var(--accent-ink);
   min-width: 1.4em;
@@ -1372,7 +1372,9 @@ label.deck-row:focus-within {
 }
 /* Cinque comandi in fila qui non ci stanno: musica e muto si trovano nelle impostazioni. */
 @media (max-width: 26rem) {
-  .app:not([data-drawer='open']) .hud-top :is(.music-switch, .mute-switch) {
+  .app:not([data-drawer='open']) .hud-top :is(.music-switch, .mute-switch),
+  /* Dentro un mondo la leva è già invisibile, ma il suo posto spingeva fuori dallo schermo le impostazioni. */
+  .app[data-drawer='open'] .mode-switch {
     display: none;
   }
 }
