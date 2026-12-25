@@ -21,6 +21,11 @@ export const TITLE_DEPTH = 4.5;
 const MAX_TRACKING = 0.34;
 /** Estrusione obliqua, in em: sempre in basso a destra, come l'ombra di un'insegna dipinta. */
 const DROP = [0.042, -0.05, -0.05] as const;
+/**
+ * Di quanto i fianchi stanno dietro la faccia, in em. In Anybody certe lettere sono fatte di pezzi sovrapposti (la gamba della R, la coda della Q):
+ * il fianco di un pezzo passa dentro l'altro, e alla stessa profondità della faccia si vedrebbe a trattini.
+ */
+const SINK = 0.004;
 
 /** Unità al secondo dell'onda d'urto. */
 const WAVE_SPEED = 17;
@@ -129,17 +134,19 @@ export class TitleRig {
     const back = positionGeometry.z;
     const flat = turned.add(vec2(DROP[0], DROP[1]).mul(back)).mul(place.z).add(place.xy);
 
-    const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    // I fianchi quasi di taglio sbagliano la profondità di un pixel: si spingono indietro di altrettanto. La faccia è piatta e non si muove.
+    const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1 });
     material.name = 'titolo';
-    material.positionNode = vec3(flat, motion.z.add(back.mul(DROP[2]).mul(place.z)));
+    material.positionNode = vec3(flat, motion.z.add(back.mul(DROP[2]).sub(info.y.mul(SINK)).mul(place.z)));
     const side = varying(info.y) as unknown as THREE.Node<'float'>;
     material.colorNode = vec4(mix(varying(tone.xyz) as unknown as THREE.Node<'vec3'>, this.shade, step(0.5, side)), 1);
     const seed = varying(info.x) as unknown as THREE.Node<'float'>;
     material.mrtNode = mrt({
       // Alfa 0: il titolo non è l'oggetto, quindi niente filetto da adesivo.
       partId: vec4(fract(seed.mul(0.618).add(0.31)), fract(seed.mul(0.7549).add(0.57)), 0.15, 0),
-      // Alfa 1: sta sempre a colori, anche dove il set è solo disegnato.
-      normal: vec4(packNormalToRGB(vec3(0, 0, 1)), 1),
+      // Alfa 1: sta sempre a colori, anche dove il set è solo disegnato. Il fianco guarda di lato, così tra lui e la faccia la china è continua:
+      // con la sola profondità, lì quasi uguale, uscirebbe a trattini.
+      normal: vec4(packNormalToRGB(mix(vec3(0, 0, 1), vec3(0.62, -0.62, 0.48), step(0.5, side))), 1),
     });
     return material;
   }

@@ -104,7 +104,6 @@ export function createCelComposer(
     const surface = normalTex.sample(screenUV).toVar();
     const hero = partTex.sample(screenUV).a.toVar();
     const isLocked = smoothstep(0.22, 0.4, surface.a).toVar();
-    const isFront = isLocked.mul(float(1).sub(smoothstep(0.6, 0.85, surface.a)));
 
     // La china dell'oggetto e del titolo è ferma; quella del set balla di un pixel a ogni disegno.
     const shake = wobble.rb.sub(0.5).mul(texel).mul(u.outlineThickness).mul(2.4).mul(float(1).sub(isLocked)) as unknown as Vec2Node;
@@ -119,7 +118,12 @@ export function createCelComposer(
       FloatNode,
       FloatNode,
     ];
-    const normals = uvs.map((p) => normalTex.sample(p).rgb.mul(2).sub(1).toVar()) as unknown as [Vec3Node, Vec3Node, Vec3Node, Vec3Node];
+    const surfaces = uvs.map((p) => normalTex.sample(p).toVar());
+    const normals = surfaces.map(({ rgb }) => rgb.mul(2).sub(1).toVar()) as unknown as [Vec3Node, Vec3Node, Vec3Node, Vec3Node];
+    // Una quinta davanti all'oggetto ha l'alfa a metà. Ce l'ha anche il pixel sul bordo del titolo, ma non i suoi vicini: contano loro.
+    const isFront = surfaces
+      .map(({ a }) => smoothstep(0.22, 0.4, a).mul(float(1).sub(smoothstep(0.6, 0.85, a))))
+      .reduce((least, front) => min(least, front) as unknown as typeof front);
     const ids = uvs.map((p) => partTex.sample(p).rgb.toVar()) as unknown as [Vec3Node, Vec3Node, Vec3Node, Vec3Node];
 
     const near = max(max(viewZ[0], viewZ[1]), max(viewZ[2], viewZ[3])).negate().toVar();
@@ -199,8 +203,9 @@ export function createCelComposer(
     }
     // Una quinta davanti all'oggetto copre anche i suoi contorni.
     const around = float(1).sub(hero).mul(float(1).sub(isFront));
-    const withSticker = mix(inked, u.keyline, max(sticker, outer).mul(around).mul(u.keylineOpacity));
-    return vec4(mix(withSticker, u.ink, outer.mul(around)), 1);
+    // Prima si compone il bordo, poi lo si accosta all'oggetto: sul pixel a metà tra i due il bianco del filetto non deve affiorare dentro la china.
+    const border = mix(mix(inked, u.keyline, max(sticker, outer).mul(u.keylineOpacity)), u.ink, outer);
+    return vec4(mix(inked, border, around), 1);
   });
 
   const pipeline = new THREE.RenderPipeline(renderer, composite());
