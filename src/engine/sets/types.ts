@@ -15,6 +15,8 @@ export interface SetFrame extends ArtifactFrame {
   since: number;
   /** Il puntatore sul piano dell'oggetto (z = 0), in unità mondo, già ammorbidito. */
   pointer: THREE.Vector3;
+  /** Dove guarda chi guarda, -1..1 sui due assi, y verso l'alto: ammorbidito, vale 0 a riposo. */
+  gaze: { readonly x: number; readonly y: number };
   /** 0-1: quanto il puntatore è presente. Scende a zero quando esce o resta fermo a lungo. */
   presence: number;
 }
@@ -50,6 +52,8 @@ export interface HubSet {
   onEvent?(event: ArtifactEvent): void;
   /** Colpo sull'oggetto: `origin` in unità mondo, `strength` 0-1. I pezzi del kit sobbalzano già da soli. */
   onImpact?(origin: THREE.Vector3, strength: number): void;
+  /** Si è toccato un pezzo creato con `tap`. Il pezzo sobbalza già da solo. */
+  onTap?(name: string, point: THREE.Vector3): void;
   onEnter?(): void;
   onLeave?(): void;
   dispose?(): void;
@@ -61,6 +65,8 @@ export interface SetContext {
   /** L'oggetto in scena, solo da leggere: per seguire una luce o una rotella. */
   rig: ArtifactRig;
   materials: CelMaterials;
+  /** Suoni e colpi, gli stessi eventi dell'oggetto. Solo campioni veri: gli id sono in `audioManifest.ts`. */
+  emit(event: ArtifactEvent): void;
   isWebGPU: boolean;
   reducedMotion: boolean;
 }

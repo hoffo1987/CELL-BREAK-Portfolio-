@@ -35,7 +35,7 @@ function backrest(): THREE.BufferGeometry {
   return extrude(points, 0.16, 0.025);
 }
 
-export function create({ kit, reducedMotion }: SetContext): HubSet {
+export function create({ kit, emit, reducedMotion }: SetContext): HubSet {
   const rnd = random(7);
   /** 0 = sala accesa, 1 = si registra. */
   const dark = uniform(0);
@@ -112,12 +112,17 @@ export function create({ kit, reducedMotion }: SetContext): HubSet {
     const z = FIRST.z - row * FIRST.step;
     const y = FIRST.y + row * FIRST.rise;
     const seat = (x + (row % 2 ? 0.5 : 0)) * 0.98;
-    const piece = kit.piece(`amico-${i}`, { at: [seat, y + 0.42, z + 0.12], entrance: 'rise', delay: 0.42 + i * 0.06, loose: 1.4 });
+    const piece = kit.piece(`amico-${i}`, { at: [seat, y + 0.42, z + 0.12], entrance: 'rise', delay: 0.42 + i * 0.06, loose: 1.4, tap: 'Saluta' });
     const tone = -0.28 + (i % 3) * 0.05;
     const cloth = (['tint2', 'tint3', 'body', 'tint2', 'tint3', 'body'] as const)[i]!;
     piece.add(softLathe([[0, -0.3], [0.36, -0.3], [0.38, 0.06], [0.3, 0.3], [0.12, 0.42], [0, 0.43]], 18), cloth, { scale: [1, 1, 0.62], tone });
     const head = piece.moving('testa', [0, 0.44, 0.02]);
-    head.add(new THREE.SphereGeometry(0.2, 16, 12), 'cream', { at: [0, 0.2, 0], scale: [0.94, 1.08, 0.96], tone: -0.36 });
+    head.add(new THREE.SphereGeometry(0.2, 16, 12), 'cream', { at: [0, 0.2, 0], scale: [0.94, 1.08, 0.96], tone: -0.16, outline: 5 });
+    for (const side of [-1, 1]) {
+      head.add(new THREE.SphereGeometry(0.026, 8, 6), 'rubber', { at: [side * 0.075, 0.2, 0.182], scale: [1, 1.7, 0.5] });
+      head.add(new THREE.SphereGeometry(0.03, 8, 6), 'signal', { at: [side * 0.115, 0.14, 0.152], scale: [1.2, 0.7, 0.4], tone: 0.3, outline: 5 });
+    }
+    head.add(new THREE.TorusGeometry(0.038, 0.011, 6, 10, Math.PI), 'rubber', { at: [0, 0.135, 0.187], rot: [0.2, 0, Math.PI] });
     const hair = i % 3;
     if (hair === 0) head.add(new THREE.SphereGeometry(0.225, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), 'rubber', { at: [0, 0.23, -0.03] });
     else if (hair === 1) {
@@ -127,7 +132,7 @@ export function create({ kit, reducedMotion }: SetContext): HubSet {
       head.add(new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), 'tint3', { at: [0, 0.23, -0.02], tone: -0.2 });
       head.add(box(0.3, 0.03, 0.2, 0), 'tint3', { at: [0, 0.27, 0.2], tone: -0.3 });
     }
-    return { piece, head, phase: rnd(0, 6), nod: rnd(0.6, 1.2) };
+    return { piece, head, phase: rnd(0, 6), nod: rnd(0.6, 1.2), hello: new Spring({ stiffness: 160, damping: 9 }) };
   });
 
   // ---------------------------------------------------------------- parete di fondo: lesene e cabina
@@ -139,7 +144,7 @@ export function create({ kit, reducedMotion }: SetContext): HubSet {
     wall.add(box(0.9, 0.5, 0.8, 0), 'copper', { at: [i * 2.4 + 0.3, 5.3, 0.1], tone: -0.12 });
   }
   wall.add(box(44, 0.4, 0.7, 0), 'copper', { at: [0, 1.55, 0.1], tone: -0.2 });
-  const booth = kit.piece('cabina', { at: [BOOTH.x, BOOTH.y, BOOTH.z], entrance: 'drop', delay: 0.2, loose: 0.3 });
+  const booth = kit.piece('cabina', { at: [BOOTH.x, BOOTH.y, BOOTH.z], entrance: 'drop', delay: 0.2, loose: 0.3, tap: 'Spegni la sala' });
   booth.add(box(4.6, 2.5, 0.8, 0.08), 'board', { tone: -0.15 });
   booth.add(box(3.9, 1.5, 0.3, 0.05), 'copper', { at: [0, 0, 0.4], tone: -0.05 });
   const glass = kit.custom(mix(kit.tone('chalk'), kit.tone('glow', 0.3), smoothstep(0.1, 0.5, uv().sub(0.5).length())), { airy: false });
@@ -198,50 +203,65 @@ export function create({ kit, reducedMotion }: SetContext): HubSet {
     coil.push([-3.1 + Math.cos(a) * r, 0.05 + (i / 60) * 0.16, -0.9 + Math.sin(a) * r]);
   }
   props.add(tube([[-8, 0.04, 0.6], [-5.4, 0.04, 0.1], [-4, 0.04, -0.5], ...coil, [-2.4, 0.06, -0.4], [-1.5, 0.05, -0.2], [-0.9, 0.04, -0.7]], 0.035, 260, 6), 'rubber', { tone: -0.1 });
-  const reel = (x: number, y: number, z: number, size: number, slot: 'steel' | 'copper', lean: number): void => {
-    const rim = cylinder(size, size, 0.05, 28, 0.012);
-    const at = (dy: number): SetPlacement => ({ at: [x, y + dy, z], rot: [lean, 0, 0], tone: -0.12 });
-    props.add(rim.clone(), slot, at(0.14));
-    props.add(rim, slot, at(-0.02));
-    props.add(cylinder(size * 0.82, size * 0.82, 0.12, 24, 0), 'rubber', at(0.06));
-    props.add(cylinder(size * 0.22, size * 0.22, 0.2, 14, 0.01), 'board', at(0.07));
+  const reels = kit.piece('bobine', { at: [3.7, FLOOR, -1.4], entrance: 'drop', delay: 0.42, loose: 1.5, apart: [0.9, 0, 0], tap: 'Gira le bobine' });
+  const reel = (y: number, size: number, slot: 'steel' | 'copper', dx: number): void => {
+    const at = (dy: number, tone = -0.12): SetPlacement => ({ at: [dx, y + dy, 0], tone });
+    for (const dy of [0.14, -0.02]) reels.add(cylinder(size, size, 0.05, 28, 0.012), slot, at(dy));
+    reels.add(cylinder(size * 0.82, size * 0.82, 0.12, 24, 0), 'rubber', at(0.06));
+    // Le finestre della bobina: senza, girando non si vedrebbe niente.
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      reels.add(cylinder(size * 0.2, size * 0.2, 0.02, 16, 0), 'rubber', { at: [dx + Math.cos(a) * size * 0.56, y + 0.17, Math.sin(a) * size * 0.56] });
+    }
+    reels.add(cylinder(size * 0.22, size * 0.22, 0.2, 14, 0.01), 'board', at(0.07, 0));
   };
-  reel(3.7, 0.05, -1.4, 0.62, 'steel', 0);
-  reel(3.62, 0.27, -1.36, 0.6, 'copper', 0);
-  reel(3.75, 0.49, -1.42, 0.52, 'steel', 0);
+  reel(0.05, 0.62, 'steel', 0);
+  reel(0.27, 0.6, 'copper', -0.08);
+  reel(0.49, 0.52, 'steel', 0.05);
+  const spool = new Spring({ stiffness: 40, damping: 9 });
 
-  let isRecording = false;
   const hush = new Spring({ stiffness: 60, damping: 14 });
   const laugh = new Spring({ stiffness: 220, damping: 11 });
   return {
     air: { slot: 'accent', tone: 0.12, from: 11, to: 30, max: 0.72 },
     lamp: { at: [0, FLOOR, EDGE + 0.2], radius: 3.2, slot: 'glow' },
     shadow: 1,
-    update({ dt, time, onTwos, audio }) {
+    update({ dt, time, onTwos, audio, gaze, presence }) {
       dark.value = hush.step(dt);
       laugh.step(dt);
+      for (const { hello } of friends) hello.step(dt);
+      spool.step(dt);
+      reels.group.rotation.y = spool.value;
       if (onTwos) flicker.value = reducedMotion ? 1 : 0.88 + Math.random() * 0.24;
       lights.setGlow(1 - hush.value * 0.8);
-      if (!onTwos && laugh.settled) return;
+      if (!onTwos) return;
       const beat = audio.live ? audio.bass : 0;
-      friends.forEach(({ piece, head, phase, nod }) => {
+      for (const { piece, head, phase, nod, hello } of friends) {
         const sway = reducedMotion ? 0 : Math.sin(time * nod + phase);
-        head.group.rotation.set(sway * 0.05 + beat * 0.18, Math.sin(time * 0.37 + phase * 2) * 0.28 * (reducedMotion ? 0 : 1), sway * 0.07 + laugh.value * 0.2);
-        piece.group.position.y = clamp(laugh.value, -0.2, 0.4) * 0.5 + beat * 0.05;
-      });
+        // Chi guarda si muove: gli amici in platea lo seguono con la testa.
+        const look = reducedMotion ? 0 : Math.sin(time * 0.37 + phase * 2) * 0.2 + gaze.x * 0.5 * presence;
+        head.group.rotation.set(sway * 0.05 + beat * 0.18 - hello.value * 0.3, look, sway * 0.07 + laugh.value * 0.2 + hello.value * 0.25);
+        piece.group.position.y = clamp(laugh.value, -0.2, 0.4) * 0.5 + beat * 0.05 + Math.abs(hello.value) * 0.32;
+      }
     },
     onEvent(event) {
       if (event.type !== 'rim') return;
-      isRecording = event.power > 1;
-      hush.target = isRecording ? 1 : 0;
+      hush.target = event.power > 1 ? 1 : 0;
+    },
+    onTap(name) {
+      if (name === 'bobine') {
+        spool.target += Math.PI;
+        emit({ type: 'sfx', id: 'dial_click', gain: 0.5 });
+      } else if (name === 'cabina') {
+        hush.target = hush.target > 0.5 ? 0 : 1;
+        emit({ type: 'sfx', id: 'mic_switch', gain: 0.5 });
+      } else friends.find(({ piece }) => piece.group.name === name)?.hello.kick(9);
     },
     onImpact(_origin, strength) {
       laugh.kick(3.4 * strength);
     },
     onEnter() {
       hush.snap(0);
-      hush.target = 0;
-      isRecording = false;
     },
   };
 }

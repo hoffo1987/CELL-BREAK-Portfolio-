@@ -7,7 +7,7 @@ import { slotIndex } from './palette';
 import { PaintTrail } from './paintTrail';
 import { clamp, Spring } from './physics';
 import { loadSet } from './sets';
-import { SetKit } from './sets/kit';
+import { type SetHit, SetKit } from './sets/kit';
 import type { HubSet } from './sets/types';
 import { type TitleBox, TitleRig } from './title/TitleRig';
 import type { GlyphFile } from './title/letters';
@@ -52,6 +52,7 @@ export interface HubStageOptions {
   bodies: THREE.Object3D;
   /** I contorni delle lettere del titolo. */
   glyphs: GlyphFile;
+  emit(event: ArtifactEvent): void;
   isWebGPU: boolean;
   reducedMotion: boolean;
 }
@@ -71,6 +72,7 @@ export class HubStage {
   private readonly left = new Spring(CUT_SPRING, -0.4);
   private readonly right = new Spring(CUT_SPRING, 0.35);
   private readonly pointer = new THREE.Vector3();
+  private readonly gaze = { x: 0, y: 0 };
   private readonly pointerGoal = new THREE.Vector3();
   private readonly onTitlePlane = new THREE.Vector2();
   private readonly raycaster = new THREE.Raycaster();
@@ -143,9 +145,9 @@ export class HubStage {
   private async build(project: ProjectEntry, rig: ArtifactRig): Promise<Slot | null> {
     const factory = await loadSet(project.artifact);
     if (!factory || this.disposed) return null;
-    const { materials, isWebGPU, reducedMotion } = this.options;
+    const { materials, emit, isWebGPU, reducedMotion } = this.options;
     const kit = new SetKit(materials, reducedMotion);
-    const set = factory({ kit, project, rig, materials, isWebGPU, reducedMotion });
+    const set = factory({ kit, project, rig, materials, emit, isWebGPU, reducedMotion });
     kit.finish();
     kit.root.name = `set:${project.id}`;
     kit.root.visible = false;
@@ -274,6 +276,40 @@ export class HubStage {
     this.trail.lift();
   }
 
+  /** Cosa c'è sotto il puntatore quando non è l'oggetto: un pezzo del set, o niente. Le lettere del titolo coprono ciò che hanno dietro. */
+  pick(raycaster: THREE.Raycaster): SetHit | null {
+    const hit = this.active?.kit.pick(raycaster) ?? null;
+    if (!hit) return null;
+    const title = this.onTitle(raycaster);
+    return title && title.distance < hit.distance ? null : hit;
+  }
+
+  private onTitle({ ray }: THREE.Raycaster): { x: number; y: number; seat: number; distance: number } | null {
+    if (!this.composer || Math.abs(ray.direction.z) < 1e-4) return null;
+    const distance = (this.title.root.position.z - ray.origin.z) / ray.direction.z;
+    const [x, y] = [ray.origin.x + ray.direction.x * distance, ray.origin.y + ray.direction.y * distance];
+    const seat = this.title.at(x, y);
+    return seat === null ? null : { x, y, seat, distance };
+  }
+
+  /** Un tocco fuori dall'oggetto: un pezzo del set risponde, una lettera salta, il vuoto si macchia di colore. */
+  tap(raycaster: THREE.Raycaster, x: number, y: number): void {
+    const { emit, reducedMotion } = this.options;
+    if (!reducedMotion) this.trail.splat(x, y);
+    const hit = this.pick(raycaster);
+    if (hit && this.active) {
+      this.active.kit.nudge(hit.name);
+      emit({ type: 'sfx', id: 'part_tap', gain: 0.4 });
+      this.active.set.onTap?.(hit.name, hit.point);
+      return;
+    }
+    const letter = this.onTitle(raycaster);
+    if (!letter) return;
+    this.title.poke(letter.x, letter.y);
+    // Ogni lettera ha la sua altezza, come i legnetti di uno xilofono.
+    emit({ type: 'sfx', id: 'wood_block', gain: 0.45, rate: 0.72 + letter.seat * 0.9 });
+  }
+
   // ------------------------------------------------------------------ eventi
 
   onEvent(event: ArtifactEvent): void {
@@ -293,8 +329,8 @@ export class HubStage {
     const { materials, reducedMotion } = this.options;
     const u = materials.uniforms;
     this.since += frame.dt;
-    this.gazeX.step(realDt);
-    this.gazeY.step(realDt);
+    this.gaze.x = this.gazeX.step(realDt);
+    this.gaze.y = this.gazeY.step(realDt);
     this.left.step(realDt);
     this.right.step(realDt);
     this.open.target = this.since < REVEAL && this.active ? 1 : 0;
@@ -317,7 +353,7 @@ export class HubStage {
     if (active) {
       active.kit.time.value = frame.tick12 / 12;
       active.kit.update(frame.dt, clamp(frame.explode, 0, 1));
-      active.set.update?.({ ...frame, since: this.since, pointer: this.pointer, presence: this.presence });
+      active.set.update?.({ ...frame, since: this.since, pointer: this.pointer, gaze: this.gaze, presence: this.presence });
       if (active.set.lamp) u.lamp.value.set(...active.set.lamp.at, active.set.lamp.radius);
     }
   }

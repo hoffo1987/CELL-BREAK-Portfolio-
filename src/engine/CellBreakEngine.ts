@@ -198,6 +198,8 @@ export class CellBreakEngine {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private hoverPending = false;
+  /** Il pezzo del set sotto il puntatore. */
+  private hoveredProp: string | undefined;
   /** Il mouse è fermo sopra il palco: se è l'oggetto a spostarsi, l'etichetta va ricontrollata. */
   private isHovering = false;
   private wasMoving = false;
@@ -319,7 +321,7 @@ export class CellBreakEngine {
     const { materials, renderer, scene, camera, reducedMotion } = this;
     const { default: glyphs } = await import('./title/glyphs.json');
     if (this.disposed) return;
-    this.hub = new HubStage({ renderer, materials, scene, camera, bodies: this.pivot, glyphs: glyphs as unknown as GlyphFile, isWebGPU, reducedMotion }, this.composer);
+    this.hub = new HubStage({ renderer, materials, scene, camera, bodies: this.pivot, glyphs: glyphs as unknown as GlyphFile, emit: (event) => this.hooks.onArtifactEvent(event), isWebGPU, reducedMotion }, this.composer);
     this.hub.resize(this.width, this.height);
     this.particles = createParticles(this.renderer, isWebGPU);
     this.hubFx.add(this.particles.object);
@@ -883,8 +885,18 @@ export class CellBreakEngine {
     this.hub?.unpoint();
   }
 
+  /** Un tocco dove l'oggetto non c'è. */
+  tap(x: number, y: number): void {
+    if (this.worlds?.world) return;
+    this.setPointer(x, y);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    this.hub?.tap(this.raycaster, x / this.width, y / this.height);
+  }
+
   pointerLeave(): void {
     this.hoverPending = this.isHovering = false;
+    this.hoveredProp = undefined;
+    this.hoverKey = '-';
     this.setHover(null);
   }
 
@@ -1131,7 +1143,14 @@ export class CellBreakEngine {
     if (!this.hoverPending || isDragging) return;
     this.hoverPending = false;
     this.pivot.updateMatrixWorld();
-    this.setHover(this.pick());
+    const hit = this.pick();
+    this.setHover(hit);
+    // Anche i pezzi del set hanno un nome e si possono toccare.
+    const prop = hit || this.worlds?.world ? null : (this.hub?.pick(this.raycaster) ?? null);
+    if (prop?.name === this.hoveredProp) return;
+    this.hoveredProp = prop?.name;
+    if (prop) this.hooks.onHover({ partId: prop.name, control: { id: prop.name, partId: prop.name, label: prop.label, kind: 'press' } });
+    else if (!hit) this.hooks.onHover(null);
   }
 
   private emitCallouts(): void {

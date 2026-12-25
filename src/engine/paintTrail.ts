@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { float, Fn, length, max, smoothstep, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
+import { float, Fn, length, max, smoothstep, step, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
 
 /**
  * La pennellata del puntatore: due immagini piccole che si leggono a vicenda. Ogni fotogramma quella nuova tiene ciò che
@@ -20,6 +20,9 @@ export class PaintTrail {
   private readonly aspect = uniform(1.78);
   private readonly dry = uniform(0);
   private readonly load = uniform(0);
+  /** Schizzo: centro, raggio e seme. Raggio 0 = nessuno. */
+  private readonly drop = uniform(new THREE.Vector4(0, 0, 0, 0));
+  private readonly drops: THREE.Vector4[] = [];
   private readonly quad: THREE.QuadMesh;
   private readonly material = new THREE.NodeMaterial();
   private readonly at = new THREE.Vector2(-1, -1);
@@ -49,7 +52,15 @@ export class PaintTrail {
       const t = p.sub(a).dot(ab).div(max(ab.dot(ab), 1e-6)).clamp(0, 1);
       const reach = length(p.sub(a.add(ab.mul(t))));
       const wet = float(1).sub(smoothstep(RADIUS * 0.35, RADIUS, reach.add(grit.g.sub(0.5).mul(0.03)))).mul(this.load);
-      return vec4(max(kept, wet).clamp(0, 1), 0, 0, 1);
+      // Lo schizzo: un bordo a raggi, deciso dalla grana lungo il giro, e le gocce più lontane.
+      const away = p.sub(this.drop.xy.mul(square));
+      const far = length(away);
+      const ray = away.div(max(far, 1e-4)).mul(0.11).add(this.drop.w);
+      const spike = texture(grain, ray).r;
+      const rim = this.drop.z.mul(spike.pow(2).mul(1.9).add(0.3));
+      const spots = smoothstep(0.7, 0.76, texture(grain, away.mul(2.6).add(this.drop.w)).r).mul(step(far, this.drop.z.mul(1.7)));
+      const splash = max(float(1).sub(smoothstep(rim.mul(0.8), rim.add(1e-4), far)), spots).mul(step(1e-5, this.drop.z));
+      return vec4(max(max(kept, wet), splash).clamp(0, 1), 0, 0, 1);
     })();
     this.quad = new THREE.QuadMesh(this.material);
   }
@@ -78,10 +89,18 @@ export class PaintTrail {
     this.hasStarted = false;
   }
 
+  /** Un colpo di pennello in un punto: stesse coordinate di `move`. */
+  splat(x: number, y: number, radius = 0.17): void {
+    if (this.drops.length < 6) this.drops.push(new THREE.Vector4(x, y, radius, Math.random()));
+  }
+
   /** Restituisce vero se la texture è cambiata: chi la usa deve rileggerla da `texture`. */
   update(dt: number): boolean {
     const moved = this.hasStarted ? this.at.distanceTo(this.next) : 0;
-    this.idle = moved > 0.0005 ? 0 : this.idle + dt;
+    const drop = this.drops.shift();
+    if (drop) this.drop.value.copy(drop);
+    else this.drop.value.z = 0;
+    this.idle = moved > 0.0005 || drop ? 0 : this.idle + dt;
     if (this.idle > 1.2 / DRYING) return false;
     this.from.value.copy(this.at);
     this.to.value.copy(this.next);

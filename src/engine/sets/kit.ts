@@ -23,6 +23,16 @@ export interface PieceOptions extends PaintOptions {
   apart?: Vec3;
   /** Quanto lo scuote un colpo: 0 = murato, 1 = normale. */
   loose?: number;
+  /** Si può toccare: questa è la scritta accanto al puntatore ("Fai partire il giro"). Il tocco arriva a `HubSet.onTap`. */
+  tap?: string;
+}
+
+/** Il pezzo del set sotto il puntatore. */
+export interface SetHit {
+  name: string;
+  label: string;
+  point: THREE.Vector3;
+  distance: number;
 }
 
 export interface SetPlacement extends Placement {
@@ -42,6 +52,7 @@ const position = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const euler = new THREE.Euler();
 const scaling = new THREE.Vector3();
+const bounds = new THREE.Box3();
 
 function bake(geometry: THREE.BufferGeometry, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1 }: Placement): void {
   position.set(at[0], at[1], at[2]);
@@ -225,6 +236,7 @@ export class SetKit {
   private seed = 200;
   private readonly pieces: SetPiece[] = [];
   private readonly mounted: Mounted[] = [];
+  private readonly taps: { name: string; label: string; piece: SetPiece; item: Mounted }[] = [];
   private readonly owned = new Set<THREE.Material>();
   private since = 0;
 
@@ -244,7 +256,7 @@ export class SetKit {
   }
 
   piece(name: string, options: PieceOptions = {}): SetPiece {
-    const { at = [0, 0, 0], rot = [0, 0, 0], entrance = 'rise', delay = 0, apart = [0, 0, 0], loose = 1, ...paint } = options;
+    const { at = [0, 0, 0], rot = [0, 0, 0], entrance = 'rise', delay = 0, apart = [0, 0, 0], loose = 1, tap, ...paint } = options;
     const piece = new SetPiece(this, name, paint);
     const mount = new THREE.Group();
     mount.name = `${name}:posto`;
@@ -253,7 +265,7 @@ export class SetKit {
     mount.add(piece.group);
     this.root.add(mount);
     this.pieces.push(piece);
-    this.mounted.push({
+    const item: Mounted = {
       mount,
       home: mount.position.clone(),
       turn: mount.rotation.clone(),
@@ -264,7 +276,9 @@ export class SetKit {
       arrive: new Spring(RISE, 1),
       jolt: new Spring(JOLT),
       wave: null,
-    });
+    };
+    this.mounted.push(item);
+    if (tap) this.taps.push({ name, label: tap, piece, item });
     return piece;
   }
 
@@ -399,6 +413,23 @@ export class SetKit {
       const distance = item.home.distanceTo(origin);
       item.wave = { wait: distance / WAVE_SPEED, force: (item.loose * strength * 2.4) / (1 + distance * 0.12) };
     }
+  }
+
+  /** Il pezzo toccabile più vicino lungo il raggio. */
+  pick(raycaster: THREE.Raycaster): SetHit | null {
+    let best: SetHit | null = null;
+    for (const { name, label, piece, item } of this.taps) {
+      if (!item.mount.visible || !raycaster.ray.intersectsBox(bounds.setFromObject(piece.group))) continue;
+      const [first] = raycaster.intersectObject(piece.group, true);
+      if (first && (!best || first.distance < best.distance)) best = { name, label, point: first.point.clone(), distance: first.distance };
+    }
+    return best;
+  }
+
+  /** Un pezzo solo sobbalza: lo si è toccato. */
+  nudge(name: string, force = 1.6): void {
+    if (this.reducedMotion) return;
+    this.taps.find((tap) => tap.name === name)?.item.jolt.kick(force);
   }
 
   /** `explode` 0-1: quanto l'oggetto è smontato. */

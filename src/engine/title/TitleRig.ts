@@ -65,6 +65,9 @@ interface Letter {
   /** Centro nel piano del titolo, aggiornato a ogni fotogramma. */
   x: number;
   y: number;
+  /** Metà larghezza e metà altezza, per sapere se il puntatore ci sta sopra. */
+  half: number;
+  tall: number;
 }
 
 interface Line {
@@ -189,6 +192,8 @@ export class TitleRig {
           wait: kept?.wait ?? 0,
           x: 0,
           y: 0,
+          half: 0,
+          tall: (line.size * CAP) / 2,
         };
         letter.stretch.target = line.stretch;
         if (!kept) letter.stretch.snap(line.stretch);
@@ -259,6 +264,26 @@ export class TitleRig {
     if (this.reducedMotion) return;
     if (this.waves.length > 3) this.waves.shift();
     this.waves.push({ x: x - this.root.position.x, y: y - this.root.position.y, age: 0, strength });
+  }
+
+  /** La lettera nel punto `x, y` del piano del titolo, come posto da 0 a 1 nella parola. */
+  at(x: number, y: number): number | null {
+    const [px, py] = [x - this.root.position.x, y - this.root.position.y];
+    const index = this.all.findIndex((letter) => !letter.isBlank && Math.abs(px - letter.x) < letter.half && Math.abs(py - letter.y) < letter.tall);
+    return index < 0 ? null : index / Math.max(1, this.all.length - 1);
+  }
+
+  /** Un dito sulla lettera: salta, si allarga e fa ballare le vicine. */
+  poke(x: number, y: number): void {
+    if (this.reducedMotion) return;
+    const [px, py] = [x - this.root.position.x, y - this.root.position.y];
+    for (const letter of this.all) {
+      const near = Math.exp(-(((letter.x - px) / (letter.half + 0.3)) ** 2) - ((letter.y - py) / (letter.tall + 0.3)) ** 2);
+      if (near < 0.05) continue;
+      letter.rise.kick(-9 * near);
+      letter.stretch.kick(520 * near);
+      letter.turn.kick((letter.x < px ? 1 : -1) * 2.6 * near);
+    }
   }
 
   /** `pointer` nel piano del titolo, null se il puntatore non è sul palco. */
@@ -345,7 +370,8 @@ export class TitleRig {
         if (index >= MAX_LETTERS) return;
         const half = atStretch(letter.width, letter.stretch.value) / 2;
         const far = 1 - letter.slam.value;
-        letter.x = x + half * gives[i]! * line.size;
+        letter.half = half * gives[i]! * line.size;
+        letter.x = x + letter.half;
         this.toneOf[index]!.w = gives[i]!;
         letter.y = line.baseline + (CAP / 2 + letter.lift) * line.size;
         // Lontana dalla posa la lettera è davanti, grande e spostata verso il centro: arriva come un timbro.

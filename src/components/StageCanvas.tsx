@@ -232,6 +232,8 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     if (Math.hypot(x - s.startX, y - s.startY) > 6) s.moved = true;
 
     if (s.target === 'empty') {
+      // Col dito non c'è un puntatore che gira: il pennello e lo sguardo seguono il gesto.
+      if (event.pointerType === 'touch') engine.current?.gaze(x, y);
       // Tutti i campioni che il mouse ha prodotto dall'ultimo frame, non solo l'ultimo.
       const samples = detectCapabilities().coalescedEvents ? event.nativeEvent.getCoalescedEvents() : [];
       const offset = performance.now() - event.timeStamp;
@@ -260,7 +262,11 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     if (!s || event.pointerId !== s.id) return;
     session.current = null;
     setDragging(false);
-    if (s.target === 'empty') return;
+    if (s.target === 'empty') {
+      if (!s.moved && !flat && event.type !== 'pointercancel') engine.current?.tap(s.startX, s.startY);
+      if (event.pointerType === 'touch') engine.current?.gazeAway();
+      return;
+    }
     // Se la mano si è fermata prima di lasciare, non c'è nessuna spinta da trasmettere.
     const idle = event.timeStamp - s.time > 60;
     // Un tocco interrotto dal browser (per esempio dallo zoom a due dita) non è mai un clic.
