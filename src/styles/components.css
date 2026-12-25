@@ -169,20 +169,27 @@
   pointer-events: none;
 }
 .stage-poster {
-  /* Stessa inquadratura della camera 3D: la scena vera la sostituisce senza salti. */
+  /* Stessa inquadratura della camera 3D: la scena vera la sostituisce senza salti. Sugli schermi meno larghi si ferma prima della presentazione. */
+  --poster: min(100vh, (50vw - var(--edge) - var(--brief-w, 21.6rem) - 0.9rem - var(--poster-x, 0px)) / var(--poster-reach, 0.41));
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 100vh;
-  height: 100vh;
-  translate: -50% -50%;
+  width: var(--poster);
+  height: var(--poster);
+  translate: calc(-50% + var(--poster-x, 0px)) -50%;
   pointer-events: none;
   user-select: none;
   transition: translate var(--t-in) var(--ease-snap-out), scale var(--t-in) var(--ease-snap-out);
 }
 /* Come la camera 3D: con la scheda aperta l'oggetto si centra nella parte di schermo che resta. */
 @media (min-aspect-ratio: 1/1) {
+  /* Il braccio del microfono pende tutto da una parte. */
+  .app[data-artifact='voxshow'] {
+    --poster-x: -2.5vw;
+    --poster-reach: 0.445;
+  }
   .app[data-drawer='open'] .stage-poster {
+    --poster: 100vh;
     translate: calc(-50% - min(27vw, 29rem)) -50%;
   }
 }
@@ -1304,6 +1311,9 @@ label.deck-row:focus-within {
 /* ================================================================== schermi stretti */
 
 @media (max-width: 1400px) and (min-aspect-ratio: 1/1) {
+  .app {
+    --brief-w: 17.2rem;
+  }
   .brief h2 {
     font-size: 1.25rem;
   }
@@ -1320,6 +1330,9 @@ label.deck-row:focus-within {
 }
 
 @media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .app {
+    --brief-w: 11.1rem;
+  }
   .brief-actions kbd {
     display: none;
   }
