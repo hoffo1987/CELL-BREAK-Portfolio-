@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Esporta le lettere di Anybody Black come contorni, per il titolo 3D (src/engine/title/glyphs.json).
+Esporta le lettere di Anybody Black come contorni, per il titolo 3D (src/engine/title/glyphs.json)
+e per la copertina di apertura (src/cover/letters.json, solo le lettere di CELL-BREAK).
 
 Uso:  pip install fonttools brotli uharfbuzz && python3 scripts/export-glyphs.py
 
@@ -20,8 +21,10 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "public/fonts/anybody-var.woff2"
 TARGET = ROOT / "src/engine/title/glyphs.json"
+COVER = ROOT / "src/cover/letters.json"
 WIDTHS = (50, 100, 150)
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÀÈÉÌÒÙ '’.,:;!?/-–&+#()"
+COVER_CHARS = "CELBRAK-"
 
 
 def instance(width):
@@ -125,6 +128,13 @@ def main():
     }
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     TARGET.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    cover = {
+        "note": data["note"],
+        "unitsPerEm": upm,
+        "glyphs": {char: glyphs[char] for char in COVER_CHARS},
+        "kerning": {pair: value for pair, value in kerning.items() if all(char in COVER_CHARS for char in pair)},
+    }
+    COVER.write_text(json.dumps(cover, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{TARGET.relative_to(ROOT)}: {len(glyphs)} lettere, {len(kerning)} crenature, {TARGET.stat().st_size // 1024} KB, cap {data['capHeight']}")
 
 

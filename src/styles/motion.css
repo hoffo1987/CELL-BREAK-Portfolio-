@@ -80,6 +80,53 @@
 .rail li {
   animation: rail-in 460ms calc(var(--i) * 32ms + 60ms) var(--ease-snap-out) backwards;
 }
+/* Sul telefono il menu scorre e si aggancia alle voci: spostandole una per una perderebbe il segno, quindi entra la striscia intera. */
+@keyframes strip-in {
+  from {
+    transform: translateX(110vw);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .rail li {
+    animation: none;
+  }
+  .rail ul {
+    animation: strip-in 520ms 60ms var(--ease-snap-out) backwards;
+  }
+}
+
+/* ------------------------------------------------------------------ sotto la copertina */
+
+/* I comandi aspettano fuori dallo schermo. Quando il foglio si rompe partono le loro entrate, le stesse di ogni cambio. */
+.hud-top > *,
+.brief-actions {
+  transition: transform 380ms var(--enter, 0ms) var(--ease-snap-out);
+}
+.hud-top > :nth-child(2) {
+  --enter: 70ms;
+}
+.brief-actions {
+  --enter: 320ms;
+}
+.app[data-covered='true'] {
+  .hud-top > * {
+    transform: translateY(-8rem);
+  }
+  .brief > *,
+  .state {
+    animation: none;
+    transform: translateX(110vw);
+  }
+  .state > * {
+    animation: none;
+  }
+  .rail :is(ul, li) {
+    animation: none;
+  }
+  .rail ul {
+    transform: translateX(-110vw);
+  }
+}
 
 /* ------------------------------------------------------------------ pulsanti */
 

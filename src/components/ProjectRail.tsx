@@ -15,17 +15,29 @@ const fitStretch = (title: string): number => Math.max(52, Math.min(96, 96 - (ti
 export function ProjectRail({ projects, activeId, onSelect, onHover }: ProjectRailProps) {
   const list = useRef<HTMLUListElement>(null);
 
-  // Su schermi stretti il menu scorre in orizzontale: la voce attiva resta al centro.
+  // Su schermi stretti il menu scorre in orizzontale: la voce attiva resta al centro, anche quando arriva il font o si gira il telefono.
   useEffect(() => {
-    const track = list.current;
-    const item = track?.querySelector<HTMLElement>('[aria-current="true"]')?.closest('li');
-    if (!track || !item || track.scrollWidth <= track.clientWidth) return;
-    track.scrollTo({ left: item.offsetLeft - (track.clientWidth - item.offsetWidth) / 2, behavior: 'instant' });
+    const track = list.current!;
+    let isCurrent = true;
+    const center = (): void => {
+      const item = track.querySelector<HTMLElement>('[aria-current="true"]')?.closest('li');
+      if (!isCurrent || !item || track.scrollWidth <= track.clientWidth) return;
+      track.scrollTo({ left: item.offsetLeft - (track.clientWidth - item.offsetWidth) / 2, behavior: 'instant' });
+    };
+    center();
+    void document.fonts.ready.then(center);
+    const observer = new ResizeObserver(center);
+    observer.observe(track);
+    return () => {
+      isCurrent = false;
+      observer.disconnect();
+    };
   }, [activeId, projects]);
 
   return (
     <nav className="rail" aria-label="Progetti">
-      <ul ref={list} style={{ '--count': projects.length } as React.CSSProperties}>
+      {/* Con la chiave, cambiando lato la striscia rifà la sua entrata. */}
+      <ul ref={list} key={projects[0]?.mode} style={{ '--count': projects.length } as React.CSSProperties}>
         {projects.map((project, i) => (
           <li key={project.id} style={{ '--i': i, '--fit': `${fitStretch(project.title)}%` } as React.CSSProperties}>
             <button

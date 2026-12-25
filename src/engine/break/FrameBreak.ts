@@ -17,6 +17,7 @@ import {
   positionGeometry,
   screenCoordinate,
   screenSize,
+  screenUV,
   sin,
   smoothstep,
   step,
@@ -159,7 +160,8 @@ export class FrameBreak {
 
     this.material.fragmentNode = Fn(() => {
       const aspect = screenSize.x.div(screenSize.y);
-      const image = texture(this.frozen.texture, vec2(home.x.div(aspect).mul(0.5).add(0.5), float(0.5).sub(home.y.mul(0.5)))).rgb.toVar();
+      const print = texture(this.frozen.texture, vec2(home.x.div(aspect).mul(0.5).add(0.5), float(0.5).sub(home.y.mul(0.5)))).toVar();
+      const image = print.rgb;
 
       // Bordo: china sul filo, poi l'anima bianca del cartone. Compare dove è passata la crepa e si allarga in volo.
       const half = screenSize.y.mul(0.5);
@@ -202,7 +204,9 @@ export class FrameBreak {
         .mul(0.85);
       // Il filo del pezzo sfuma nell'ultimo pixel; dove la crepa non è passata il foglio è ancora intero.
       const cut = mix(float(1), smoothstep(0, aa.mul(1.4), inside), isCracked.mul(step(face, 1.5)));
-      return mix(vec4(color, cut), vec4(this.ink, shadowAlpha), shadow);
+      // Dove l'immagine è già bucata, come tra le due metà della copertina, si vede attraverso.
+      const solid = mix(print.a, 1, step(1.5, face));
+      return mix(vec4(color, cut.mul(solid)), vec4(this.ink, shadowAlpha), shadow);
     })() as unknown as Vec4Node;
   }
 
@@ -226,6 +230,17 @@ export class FrameBreak {
     paint(this.ink.value, u.ink.value);
     paint(this.paper.value, u.keyline.value);
     paint(this.accent.value, u.bands.lit[slotIndex('accent')]!);
+  }
+
+  /** Al posto dell'ultimo fotogramma, un'immagine già pronta: la copertina di apertura. */
+  freezeImage(image: ImageBitmap): void {
+    const print = new THREE.Texture(image as unknown as HTMLImageElement);
+    Object.assign(print, { colorSpace: THREE.SRGBColorSpace, flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, needsUpdate: true });
+    // La passata finale di Three porta i colori nello spazio dello schermo, come per ogni altro fotogramma.
+    const press = new THREE.RenderPipeline(this.renderer, texture(print, screenUV));
+    this.freeze(() => press.render());
+    press.dispose();
+    print.dispose();
   }
 
   /** Rompe l'immagine congelata. */

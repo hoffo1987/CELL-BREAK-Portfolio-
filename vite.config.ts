@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
 
 const AUDIO_ROOT = resolve(import.meta.dirname, 'public/audio');
 const AUDIO_EXT = /\.(opus|ogg|mp3|wav|m4a|flac)$/i;
@@ -48,8 +48,35 @@ function audioFilesPlugin(): Plugin {
   };
 }
 
+/**
+ * Il primo codice della pagina è solo la copertina. Il sito vero si prenota già dall'HTML,
+ * così il browser lo scarica insieme a lei e non quando è lei a chiederlo.
+ */
+function bookAppPlugin(): Plugin {
+  return {
+    name: 'cell-break:book-app',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle, chunk }) {
+        const scripts = new Set<string>();
+        const styles = new Set<string>();
+        const visit = (name: string): void => {
+          const entry = bundle?.[name];
+          if (entry?.type !== 'chunk' || name === chunk?.fileName || scripts.has(name)) return;
+          scripts.add(name);
+          entry.viteMetadata?.importedCss.forEach((file) => styles.add(file));
+          entry.imports.forEach(visit);
+        };
+        for (const name of chunk?.dynamicImports ?? []) visit(name);
+        const book = (rel: string, file: string, attrs = {}): HtmlTagDescriptor => ({ tag: 'link', attrs: { rel, href: `/${file}`, ...attrs }, injectTo: 'head' });
+        return [...[...scripts].map((file) => book('modulepreload', file, { crossorigin: true })), ...[...styles].map((file) => book('preload', file, { as: 'style', crossorigin: true }))];
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), audioFilesPlugin()],
+  plugins: [react(), audioFilesPlugin(), bookAppPlugin()],
   build: {
     target: 'esnext',
     // La sintassi di cutting-edge.css (if(), attr() tipizzato, corner-shape, shape())

@@ -17,6 +17,12 @@ export interface FittedLine {
 /** Larghezze a corpo 1 con l'asse wdth al minimo e al massimo: in mezzo è lineare. */
 export type Measure = (text: string) => readonly [narrow: number, wide: number];
 
+/** Valore a tre campioni (larghezza 50, 100, 150) letto a una larghezza qualsiasi. */
+export function atStretch(values: readonly [number, number, number], stretch: number): number {
+  const t = (stretch - 100) / 50;
+  return t < 0 ? values[1] + (values[0] - values[1]) * -t : values[1] + (values[2] - values[1]) * t;
+}
+
 function fitLines(lines: readonly string[], width: number, height: number, measure: Measure): { fitted: FittedLine[]; ink: number } {
   const gap = lines.length > 1 ? height * LINE_GAP : 0;
   const cap = (height - gap * (lines.length - 1)) / lines.length;

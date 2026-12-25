@@ -8,6 +8,11 @@ const hasRelativeColors = CSS.supports('color', 'oklch(from red l c h)');
 /** I browser senza OKLCH ricevono lo stesso colore in sRGB. */
 const color = (oklch: string): string => (hasOklch ? oklch : linearToHex(fitGamut(parseOklch(oklch), false)));
 
+/** L'accento di un progetto e il colore che ci si legge sopra, per un pezzo di pagina che parla di lui mentre in scena c'è altro. */
+export function accentOf({ theme }: ProjectEntry): { '--accent': string; '--on-accent': string } {
+  return { '--accent': hasOklch ? theme.accentOklch : theme.accentHex, '--on-accent': parseOklch(theme.accentOklch).l > 0.6 ? '#000' : '#fff' };
+}
+
 /** Porta i colori del progetto (o della palette rubata) nelle variabili CSS di un documento, che può essere quello di un'altra finestra. */
 export function applyTheme({ documentElement }: Document, project: ProjectEntry, palette: ThemeOverride | null): void {
   const theme = palette ?? project.theme;

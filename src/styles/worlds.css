@@ -135,8 +135,12 @@
   font: 600 1rem/1.4 'Libre Franklin', sans-serif;
 }
 /* Col palco 3D sfondo e titolo stanno dentro la scena. L'h1 resta al suo posto, trasparente: dà la misura alle lettere 3D e si fa leggere dai lettori di schermo. */
-.app[data-painted='true'] .backdrop > :is(.slab, .slab-dots) {
+.app[data-painted='true'] .backdrop > :is(.set-lines, .slab, .slab-dots) {
   visibility: hidden;
+}
+/* E l'immagine ferma del set non si scarica. */
+.app[data-painted='true'] :is(.slab, .slab-dots i) {
+  background-image: none;
 }
 .app[data-painted='true'] .backdrop > .hero-title {
   opacity: 0;
@@ -165,7 +169,7 @@
     background: var(--still-tall) 50% 0 / cover no-repeat;
   }
 }
-.app[data-scene='still'] :is(.slab, .slab-dots, .hero-title, .stage-poster),
+.app[data-scene='still'] :is(.set-lines, .slab, .slab-dots, .hero-title, .stage-poster),
 .app[data-scene='still'] .stage canvas {
   visibility: hidden;
 }

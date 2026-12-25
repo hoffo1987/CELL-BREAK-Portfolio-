@@ -24,6 +24,7 @@ import { UltrahandOverlay } from './components/UltrahandOverlay';
 import type { SfxId } from './data/audioManifest';
 import { preloadTavola, Tavola, type TavolaHandle, type TavolaHooks } from './tavola/Tavola';
 import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
+import { cover } from './cover';
 import type { CellBreakEngine, CutBlow } from './engine/CellBreakEngine';
 import { themeFromHex } from './engine/palette';
 import { createDeckHost, snapshotOf, windowId } from './state/deckLink';
@@ -60,9 +61,16 @@ const HOST_ID = windowId();
 /** L'immagine ferma di un mondo, orizzontale o verticale: si vede senza 3D e finché quello vero non è pronto. */
 const stillOf = ({ artifact }: ProjectEntry, isTall: boolean): string => `${import.meta.env.BASE_URL}worlds/${artifact}${isTall ? '-tall' : ''}.webp`;
 
+/** Il set dipinto della base, fermo: è lo sfondo finché il palco 3D non c'è. */
+const setUrl = ({ artifact }: ProjectEntry, kind: '' | '-tall' | '-panel'): string => `${import.meta.env.BASE_URL}stages/${artifact}${kind}.webp`;
+const setOf = (project: ProjectEntry): React.CSSProperties =>
+  ({ '--set': `url("${setUrl(project, '')}")`, '--set-tall': `url("${setUrl(project, '-tall')}")`, '--set-lines': `url("${setUrl(project, '-panel')}")` }) as React.CSSProperties;
+
 type Panel = 'drawerOpen' | 'overlayOpen' | 'indexOpen';
 /** Pixel di rotella, in un colpo solo, per arretrare sulla tavola indice o rientrare in una vignetta. */
 const WHEEL_REACH = 240;
+/** Comandi che cambiano la scena: se la tavola indice sta ancora finendo il suo tuffo, si toglie di mezzo. */
+const SCENE_COMMANDS: ReadonlySet<Command['type']> = new Set(['step', 'open', 'mode', 'explode', 'drawer']);
 
 /** Cosa si vede quando nessun mondo in 3D è aperto. */
 const sceneNow = (): 'still' | 'hub' => (store.get().drawerOpen ? 'still' : 'hub');
@@ -119,6 +127,8 @@ export function App() {
   const [audio] = useState(() => new RealAudioEngine(PROJECTS));
   const [bands] = useState(() => () => audio.bands());
   const [ask, setAsk] = useState<AskAvailability | null>(null);
+  /** Sopra a tutto c'è ancora la copertina: i comandi aspettano fuori dallo schermo. */
+  const [isCovered, setCovered] = useState(() => cover !== null);
   const popout = usePopOut();
 
   // Taglio in arrivo: finché l'impact frame è a schermo conta solo l'ultima richiesta.
@@ -303,7 +313,9 @@ export function App() {
         index.choose();
         return true;
       case 'index':
-        if (command.open !== true) index.enter();
+        // A metà del tuffo si può ancora cambiare idea.
+        if (!index.isOpen) index.open(store.get().projectId);
+        else if (command.open !== true) index.enter();
         return true;
       case 'escape':
         if (store.get().overlayOpen) return false;
@@ -350,6 +362,7 @@ export function App() {
   const dispatch: Dispatch = (command: Command): void => {
     const state = store.get();
     if (state.indexOpen && browse(command)) return;
+    if (!state.indexOpen && SCENE_COMMANDS.has(command.type) && tavola.current?.isCovering) tavola.current.dismiss();
     switch (command.type) {
       case 'step':
         step(command.direction);
@@ -475,6 +488,22 @@ export function App() {
     });
   };
 
+  /** La copertina avanza coi passi veri del palco: motore acceso, oggetto in scena, set costruito, primo fotogramma. */
+  const followCover = async (instance: CellBreakEngine, isShown: Promise<void>): Promise<void> => {
+    cover?.reach('engine');
+    try {
+      await isShown;
+    } catch {
+      cover?.leave();
+      return;
+    }
+    cover?.reach('object');
+    await instance.prepareHub(projectById(store.get().projectId));
+    cover?.reach('set');
+    await instance.drawn();
+    cover?.arm();
+  };
+
   const stageHooks: StageHooks = {
     onArtifactEvent,
     onCallouts: (points, progress, bounds) => callouts.current?.update(points, progress, bounds),
@@ -510,6 +539,7 @@ export function App() {
         if (engine.current === instance) store.set({ stage: 'ready', isPainted: instance.telemetry.outline === 'mrt' });
       };
       isShown.then(() => requestAnimationFrame(() => requestAnimationFrame(reveal)), onMissingObject);
+      if (cover) void followCover(instance, isShown);
     },
     onRestart(error) {
       console.warn('[cell-break] WebGPU si è fermato, il palco riparte con WebGL2', error);
@@ -529,8 +559,22 @@ export function App() {
           ? 'La scheda grafica si è fermata. Il sito continua in 2D: ricarica la pagina per riavere il 3D.'
           : 'Questo browser non può disegnare il 3D. Il sito continua in 2D.',
       });
+      cover?.leave();
     },
   };
+
+  useEffect(() => {
+    cover?.board({
+      dress() {
+        const { theme, artifact } = projectById(store.get().projectId);
+        const poster = document.querySelector('.stage-poster')?.getBoundingClientRect();
+        const { x = 0, y = 0, width = 0, height = 0 } = poster ?? {};
+        return { accent: theme.accentHex, figure: poster ? { url: new URL(`${import.meta.env.BASE_URL}posters/${artifact}.webp`, location.href).href, x, y, width, height } : null };
+      },
+      shatter: (sheet, blow) => (store.get().flat || store.get().indexOpen ? null : (engine.current?.breakCover(sheet, blow) ?? null)),
+      onOpen: () => setCovered(false),
+    });
+  }, []);
 
   useEffect(() => {
     // Sulla tavola indice si passa in fretta da una vignetta all'altra: lì si prepara solo quella su cui ci si ferma.
@@ -544,7 +588,9 @@ export function App() {
           for (const entry of new Set(IS_SOLO ? [project] : [project, next, previous])) {
             if (isStale) return;
             await preloadPanel(entry.artifact);
-            new Image().src = stillOf(entry, innerWidth <= innerHeight);
+            const isTall = innerWidth <= innerHeight;
+            new Image().src = stillOf(entry, isTall);
+            if (flat) new Image().src = setUrl(entry, isTall ? '-tall' : '');
             if (!isStale && !flat) await engine.current?.prepareWorld(entry);
           }
         }),
@@ -724,13 +770,15 @@ export function App() {
       data-drawer={drawerOpen ? 'open' : 'closed'}
       data-overlay={overlayOpen ? 'open' : 'closed'}
       data-index={indexOpen ? 'open' : 'closed'}
+      data-covered={isCovered}
       data-exploded={exploded}
       data-flat={flat}
       data-regia={regia}
       data-scene={scene}
       data-painted={isPainted}
     >
-      <div className="layer-bg backdrop">
+      <div className="layer-bg backdrop" style={setOf(project)}>
+        <div className="set-lines" />
         <div className="slab" />
         <div className="slab-dots" aria-hidden="true">
           <i />

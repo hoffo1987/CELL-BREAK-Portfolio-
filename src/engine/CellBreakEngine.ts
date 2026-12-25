@@ -520,6 +520,21 @@ export class CellBreakEngine {
     }, CRACK_SECONDS * 1000);
   }
 
+  /**
+   * La copertina di apertura si rompe come un fotogramma qualsiasi, e dietro il progetto in scena fa la sua entrata.
+   * Si risolve quando il palco mostra già i pezzi; null se qui il foglio non si può rompere.
+   */
+  breakCover(cover: ImageBitmap, blow: CutBlow): Promise<void> | null {
+    const { active, shownProject: project, frameBreak } = this;
+    if (!frameBreak || !this.composer || !active || !project || !this.ready || this.isCovered || this.paused || this.worlds?.world) return null;
+    frameBreak.freezeImage(cover);
+    this.showSet(project, active, 1, false);
+    this.feel.enter(1);
+    this.feel.fovKick(1);
+    this.breakFrame(blow, 1);
+    return this.drawn();
+  }
+
   /** Il set segue l'oggetto. Se non è ancora pronto, l'oggetto entra lo stesso e il set gli si monta intorno. */
   private showSet(project: ProjectEntry, slot: RigSlot, direction: number, isInstant: boolean): void {
     if (!this.hub || !this.composer) return;

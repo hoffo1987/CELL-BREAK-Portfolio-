@@ -3,7 +3,7 @@ import type { Measure } from './fit';
 
 /** Le lettere di Anybody Black come geometria. Ogni vertice conosce tre posizioni: larghezza 50, 100 e 150. */
 
-interface GlyphData {
+export interface GlyphData {
   /** Avanzamento alle tre larghezze, in unità del font. */
   w: readonly [number, number, number];
   c: readonly { hole: boolean; p: readonly (0 | readonly number[])[] }[];
@@ -26,12 +26,6 @@ interface Outline {
 
 /** Pezzi in cui si divide una curva: le lettere sono alte mezzo schermo, la curva si deve vedere tonda. */
 const CURVE_STEP = 95;
-
-/** Valore a tre campioni (50, 100, 150) letto a una larghezza qualsiasi. */
-export function atStretch(values: readonly [number, number, number], stretch: number): number {
-  const t = (stretch - 100) / 50;
-  return t < 0 ? values[1] + (values[0] - values[1]) * -t : values[1] + (values[2] - values[1]) * t;
-}
 
 export class Letters {
   private readonly outlines = new Map<string, Outline>();

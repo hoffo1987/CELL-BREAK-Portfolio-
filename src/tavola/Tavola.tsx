@@ -3,6 +3,7 @@ import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { createTitleRuler } from '../components/titleRuler';
 import { wildness } from '../engine/title/fit';
 import { PROJECTS } from '../state/projects';
+import { accentOf } from '../state/theme';
 import type { ProjectEntry } from '../types/project';
 import { platesOf } from './PagePrinter';
 import { type Lettering, Sheet, type SheetHooks } from './Sheet';
@@ -21,6 +22,8 @@ export interface TavolaHandle {
   flip(): void;
   /** Via la tavola senza passaggi. */
   dismiss(): void;
+  /** Aperta o in apertura: falso mentre ci si tuffa in una vignetta. */
+  readonly isOpen: boolean;
   readonly isCovering: boolean;
 }
 
@@ -160,6 +163,9 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
         sheet.current!.select(PROJECTS.findIndex((project) => project.mode !== mode));
       },
       dismiss: () => sheet.current?.dismiss(),
+      get isOpen() {
+        return sheet.current?.isOpen ?? false;
+      },
       get isCovering() {
         return sheet.current?.isCovering ?? false;
       },
@@ -238,6 +244,7 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
                       }}
                       type="button"
                       className="panel"
+                      style={accentOf(project) as React.CSSProperties}
                       data-mode={mode}
                       data-chosen={i === focused}
                       aria-current={project.id === projectId}

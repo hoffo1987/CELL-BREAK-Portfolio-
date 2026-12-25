@@ -12,8 +12,12 @@
   inset: 0;
   transition: --slab-a var(--t-in) var(--ease-snap-out), --slab-b var(--t-in) var(--ease-snap-out);
 }
+/* Il set dipinto, fermo, con la stessa inquadratura della camera 3D: riempie l'altezza, e la larghezza se lo schermo è lunghissimo. */
+.backdrop {
+  --set-size: max(100vh, 56.25vw);
+}
 .slab {
-  background: var(--accent);
+  background: var(--set) 50% 50% / auto var(--set-size) no-repeat var(--accent);
   clip-path: polygon(
     calc(var(--slab-a) + 12.5vh) 0,
     calc(var(--slab-b) + 12.5vh) 0,
@@ -29,8 +33,8 @@
 .slab-dots i {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, var(--accent) calc(var(--r) - 0.5px), transparent calc(var(--r) + 0.5px)) 0 0 /
-    var(--step) var(--step);
+  background: var(--set) 50% 50% / auto var(--set-size) no-repeat var(--accent);
+  mask: radial-gradient(circle, #000 calc(var(--r) - 0.5px), transparent calc(var(--r) + 0.5px)) 0 0 / var(--step) var(--step);
   clip-path: polygon(
     calc(var(--slab-b) + 12.5vh + var(--band) * var(--n) - 1px) 0,
     calc(var(--slab-b) + 12.5vh + var(--band) * (var(--n) + 1)) 0,
@@ -54,6 +58,31 @@
   --n: 3;
   --r: 0.12rem;
 }
+/* Fuori dal taglio il set è solo disegnato, a gesso sulla carta scura. Il tratto è la metà bassa delle immagini della tavola indice. */
+.set-lines {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+@supports (mask-mode: luminance) {
+  @media (min-aspect-ratio: 1/1) {
+    .app[data-flat='true'] .set-lines {
+      visibility: visible;
+      background: color-mix(in oklab, var(--accent-ink) 55%, var(--chalk));
+      opacity: 0.42;
+      mask: var(--set-lines) 50% calc(50vh - 1.5 * var(--set-size)) / auto calc(2 * var(--set-size)) no-repeat;
+      mask-mode: luminance;
+    }
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .slab,
+  .slab-dots i {
+    background-image: var(--set-tall);
+    background-size: cover;
+  }
+}
+
 /* Lato B: l'ordine si rovescia, il taglio invade tutto lo schermo a sinistra. */
 .app[data-mode='bsides'] .slab-dots {
   --step: 1.7rem;

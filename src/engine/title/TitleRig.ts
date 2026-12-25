@@ -5,8 +5,8 @@ import type { AudioBands } from '../artifacts/types';
 import type { CelMaterials } from '../celPipeline';
 import { slotIndex } from '../palette';
 import { clamp, Spring } from '../physics';
-import { CAP, composeTitle, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
-import { atStretch, type GlyphFile, Letters } from './letters';
+import { atStretch, CAP, composeTitle, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
+import { type GlyphFile, Letters } from './letters';
 
 /**
  * Il titolo gigante, in piedi nella scena. Ogni lettera è un solido con le sue molle, e la sua larghezza è l'asse `wdth`

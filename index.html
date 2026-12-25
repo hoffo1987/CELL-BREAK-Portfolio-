@@ -13,16 +13,60 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/anybody-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // La copertina si vede una volta per visita, solo sul palco, e mai a chi chiede meno movimento. Si decide qui, prima di dipingere.
+      try {
+        const query = new URLSearchParams(location.search);
+        const isWanted = !query.has('solo') && query.get('view') !== 'deck' && !sessionStorage.getItem('cell-break:cover');
+        const isWelcome = !matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
+        if ((isWanted || query.has('cover')) && isWelcome && 'transferControlToOffscreen' in HTMLCanvasElement.prototype)
+          document.documentElement.dataset.cover = '';
+      } catch {
+        // Senza memoria di sessione si entra direttamente.
+      }
+    </script>
     <style>
-      /* Prima vernice: niente lampo bianco mentre arrivano gli stili. */
+      /* Prima vernice: carta se c'è la copertina, altrimenti il buio del palco. Mai un lampo bianco mentre arrivano gli stili. */
       html {
         background: #050810;
+      }
+      html[data-cover] {
+        background: #f0ece4;
+      }
+      #cover {
+        display: none;
+      }
+      [data-cover] #cover {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .offline {
+        position: fixed;
+        inset: auto 2rem 2rem;
+        color: #f8f6f0;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+      .offline a {
+        color: inherit;
       }
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>Questo portfolio è una scena 3D interattiva: serve JavaScript attivo.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <canvas id="cover" aria-hidden="true"></canvas>
+    <noscript>
+      <style>
+        #cover {
+          display: none !important;
+        }
+      </style>
+      <p class="offline">Questo portfolio è una scena 3D interattiva: serve JavaScript attivo.</p>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
