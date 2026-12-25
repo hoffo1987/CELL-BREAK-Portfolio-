@@ -134,6 +134,13 @@
   border-radius: 0px;
   font: 600 1rem/1.4 'Libre Franklin', sans-serif;
 }
+/* Col palco 3D sfondo e titolo stanno dentro la scena. L'h1 resta al suo posto, trasparente: dà la misura alle lettere 3D e si fa leggere dai lettori di schermo. */
+.app[data-painted='true'] .backdrop > :is(.slab, .slab-dots) {
+  visibility: hidden;
+}
+.app[data-painted='true'] .backdrop > .hero-title {
+  opacity: 0;
+}
 /* Durante il passaggio dalla base la maschera la sta ancora consumando: lo sfondo se ne va a passaggio finito. */
 .app[data-scene='live'] .backdrop > * {
   visibility: hidden;

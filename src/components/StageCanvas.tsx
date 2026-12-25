@@ -19,6 +19,8 @@ export interface StageHooks {
   onControls(controls: readonly ArtifactControl[], isNew: boolean): void;
   /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. */
   onSlash(direction: 1 | -1): void;
+  /** Il palco dipinge da sé sfondo e titolo: quelli in HTML si fanno da parte. */
+  onPainted(isPainted: boolean): void;
   onReady(engine: CellBreakEngine): void;
   /** WebGPU è caduto: il palco sta ripartendo con WebGL2. */
   onRestart(error: unknown): void;
@@ -105,6 +107,12 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
             latest.current.onWorld(isLive);
           },
           freeArea: () => latest.current.freeArea(),
+          titleBox: () => {
+            const title = document.querySelector('.hero-title')?.getBoundingClientRect();
+            const origin = host.getBoundingClientRect();
+            return title && title.width > 0 ? { left: title.left - origin.left, top: title.top - origin.top, width: title.width, height: title.height } : null;
+          },
+          onPainted: (isPainted) => latest.current.onPainted(isPainted),
           onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
           onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
           onCallouts: (points, progress, bounds) => latest.current.onCallouts(points, progress, bounds),
@@ -141,11 +149,23 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     };
     onDensity();
 
+    // Lo sguardo segue il puntatore su tutta la pagina, comandi compresi. Col dito no: sul telefono si inclina il telefono.
+    const onGaze = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const box = host.getBoundingClientRect();
+      instance?.gaze(event.clientX - box.left, event.clientY - box.top);
+    };
+    const onAway = (): void => instance?.gazeAway();
+    window.addEventListener('pointermove', onGaze, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onAway);
+
     instance
       ?.init()
       .then(() => {
         if (disposed || !instance) return;
         engine.current = instance;
+        // In sviluppo il motore si può interrogare dalla console.
+        if (import.meta.env.DEV) Object.assign(window, { cellBreak: instance });
         latest.current.onReady(instance);
       })
       .catch(fail);
@@ -153,6 +173,8 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     return () => {
       disposed = true;
       observer.disconnect();
+      window.removeEventListener('pointermove', onGaze);
+      document.documentElement.removeEventListener('pointerleave', onAway);
       density?.removeEventListener('change', onDensity);
       slash.clear();
       instance?.dispose();

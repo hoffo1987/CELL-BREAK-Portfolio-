@@ -44,6 +44,8 @@
   --paper: #f0ece4;
   --paper-line: #c1bdb5;
   --on-accent: #000;
+  /* L'accento quando fa da inchiostro sul nero: mai più scuro di così. */
+  --accent-ink: var(--accent);
 
   --display: Anybody, 'Arial Black', Impact, sans-serif;
   --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
@@ -81,5 +83,6 @@
 @supports (color: oklch(from red l c h)) {
   :root {
     --on-accent: oklch(from var(--accent) clamp(0, (0.6 - l) * 1000, 1) 0 0);
+    --accent-ink: oklch(from var(--accent) max(l, 0.72) c h);
   }
 }

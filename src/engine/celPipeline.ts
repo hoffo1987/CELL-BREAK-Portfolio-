@@ -3,7 +3,6 @@ import {
   abs,
   attribute,
   cameraPosition,
-  packNormalToRGB,
   dot,
   float,
   floor,
@@ -19,16 +18,13 @@ import {
   normalLocal,
   normalView,
   normalWorld,
-  output,
-  pass,
-  perspectiveDepthToViewZ,
+  packNormalToRGB,
   positionLocal,
+  positionView,
   positionWorld,
   screenCoordinate,
-  screenSize,
-  screenUV,
   smoothstep,
-  sqrt,
+  sin,
   step,
   texture,
   uniform,
@@ -40,20 +36,29 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { buildPalette, hexToLinear, SLOTS, type EngineTheme, type SlotName, slotIndex } from './palette';
+import { createGrain } from './grain';
+import { buildPalette, type EngineTheme, hexToLinear, parseOklch, fitGamut, SLOTS, type SlotName, slotIndex } from './palette';
 
 /**
- * True cel-shading in TSL. Un solo materiale per tutte le superfici: colore, ID e luminosità
- * viaggiano nell'attributo `aCel` (slot, id, emissione, -), quindi le geometrie si fondono per
- * pezzo e la GPU compila una sola pipeline per tutti e cinque gli artefatti.
+ * True cel-shading in TSL. Due soli materiali per tutta la base: `solid` per gli oggetti, `paint` per i set.
+ * Colore, ID, luminosità e tono viaggiano nell'attributo `aCel` (slot, id, emissione, tono), quindi le geometrie
+ * si fondono per pezzo e la GPU compila poche pipeline per tutti i progetti.
  */
 
+type Vec2Node = THREE.Node<'vec2'>;
 type Vec3Node = THREE.Node<'vec3'>;
+type Vec4Node = THREE.Node<'vec4'>;
 type FloatNode = THREE.Node<'float'>;
 
 const TOON_EDGE = 0.01;
 const LIT_LEVEL = 0.35;
 const SHADE_LEVEL = -0.15;
+
+/**
+ * Di chi è un pixel, scritto nell'alfa delle normali: il set si vede dipinto solo dentro il taglio, il resto sempre.
+ * L'alfa dell'id vale 1 soltanto sull'oggetto: è lui ad avere la china nera e il filetto da adesivo.
+ */
+export const LAYER = { set: 0, front: 0.5, locked: 1 } as const;
 
 function createUniforms() {
   const bands = (): THREE.Vector3[] => SLOTS.map(() => new THREE.Vector3(1, 1, 1));
@@ -76,6 +81,10 @@ function createUniforms() {
     rimPower: uniform(0.75),
     ink: uniform(new THREE.Vector3(0, 0, 0)),
     keyline: uniform(new THREE.Vector3(1, 1, 1)),
+    /** Il fondo scuro della pagina: il foglio su cui il set è solo disegnato. */
+    paper: uniform(new THREE.Vector3(0, 0, 0)),
+    /** Colore del tratto sul foglio. */
+    pencil: uniform(new THREE.Vector3(1, 1, 1)),
     outlineThickness: uniform(1.5),
     silhouette: uniform(3),
     keylineWidth: uniform(6),
@@ -87,18 +96,39 @@ function createUniforms() {
     cameraFar: uniform(40),
     tanHalfFov: uniform(0.344),
     hullThickness: uniform(0.014),
+
+    // ---- set
+    /** Colore dell'aria: tutto ciò che è lontano ci sfuma dentro. */
+    air: uniform(new THREE.Vector3(1, 1, 1)),
+    /** Distanza dalla camera a cui l'aria comincia, a cui è piena, e quanto copre al massimo. */
+    airRange: uniform(new THREE.Vector3(9, 34, 0.85)),
+    /** Di quanto la camera è più lontana del riposo (telefono, oggetto smontato): l'aria si misura dal palco, non da chi guarda. */
+    back: uniform(0),
+    /** Una luce che sta nel set: posizione e raggio. */
+    lamp: uniform(new THREE.Vector4(0, 0, 0, 0.001)),
+    lampColor: uniform(new THREE.Vector3(1, 1, 1)),
+    /** Vento: forza e istante, a scatti di 1/12 di secondo. */
+    wind: uniform(new THREE.Vector2(1, 0)),
+    /** Numero del disegno corrente: cambia poche volte al secondo e fa "bollire" il tratto. */
+    drawing: uniform(0),
+    /** Ombra dell'oggetto: matrice della luce, e quanto è forte. */
+    shadowMatrix: uniform(new THREE.Matrix4()),
+    shadowPower: uniform(0),
+
+    // ---- taglio
+    /** Bordo sinistro e destro della fascia dipinta (in altezze di schermo dal centro), larghezza del retino, apertura 0-1. */
+    cut: uniform(new THREE.Vector4(-0.37, 0.32, 0.22, 0)),
+    /** Lato del retino di bordo, in pixel. */
+    cutDots: uniform(16),
+    /** 1 = c'è un set; 0 = la fascia è a tinta piatta, com'è mentre il set si scarica. */
+    hasSet: uniform(0),
   };
 }
 
 export type CelUniforms = ReturnType<typeof createUniforms>;
 
-/** Codifica (slot, id pezzo, emissione) nell'attributo per-vertice letto dallo shader. */
-export function writeCelAttribute(
-  geometry: THREE.BufferGeometry,
-  slot: SlotName,
-  partSeed: number,
-  emissive: number,
-): void {
+/** Codifica (slot, id pezzo, emissione, tono) nell'attributo per-vertice letto dallo shader. */
+export function writeCelAttribute(geometry: THREE.BufferGeometry, slot: SlotName, partSeed: number, emissive: number, tone = 0): void {
   const count = geometry.getAttribute('position').count;
   const data = new Float32Array(count * 4);
   const index = slotIndex(slot);
@@ -106,18 +136,32 @@ export function writeCelAttribute(
     data[i * 4] = index;
     data[i * 4 + 1] = partSeed;
     data[i * 4 + 2] = emissive;
+    data[i * 4 + 3] = tone;
   }
   geometry.setAttribute('aCel', new THREE.BufferAttribute(data, 4));
 }
 
+export interface PaintOptions {
+  /** Legge `aSway`: i vertici si piegano col vento. */
+  sway?: boolean;
+  /** Fogli e bandiere: si vedono da tutte e due le parti. */
+  thin?: boolean;
+  /** Quinta davanti all'oggetto: resta dipinta anche fuori dal taglio e copre il filetto bianco. */
+  front?: boolean;
+}
+
 export class CelMaterials {
   readonly uniforms: CelUniforms = createUniforms();
-  /** Materiale unico per tutte le superfici solide. */
+  readonly grain = createGrain();
+  /** Materiale unico per tutte le superfici solide degli oggetti. */
   readonly solid: THREE.MeshBasicNodeMaterial;
   /** Contorno a guscio invertito, usato solo se l'MRT non è disponibile. */
   readonly hull: THREE.MeshBasicNodeMaterial;
-  private readonly screens = new Set<THREE.MeshBasicNodeMaterial>();
-  private readonly partIdNode: THREE.Node<'vec4'>;
+  /** Maschera dell'oggetto visto dalla luce: la disegna `HubStage`. */
+  readonly shadowTexture = texture(new THREE.Texture());
+  private readonly paints = new Map<string, THREE.MeshBasicNodeMaterial>();
+  private readonly extra = new Set<THREE.Material>();
+  private readonly partIdNode: Vec4Node;
 
   constructor() {
     const u = this.uniforms;
@@ -128,7 +172,7 @@ export class CelMaterials {
     this.partIdNode = varying(
       vec4(fract(seed.mul(0.6180339)), fract(seed.mul(0.7548776)), fract(seed.mul(0.5698402)), 1),
       'vPartId',
-    ) as unknown as THREE.Node<'vec4'>;
+    ) as unknown as Vec4Node;
 
     const lit = varying(u.palLit.element(slot) as unknown as Vec3Node, 'vLit') as unknown as Vec3Node;
     const mid = varying(u.palMid.element(slot) as unknown as Vec3Node, 'vMid') as unknown as Vec3Node;
@@ -148,13 +192,7 @@ export class CelMaterials {
     this.hull.colorNode = vec4(u.ink, 1);
   }
 
-  private shadeNode(
-    lit: Vec3Node,
-    mid: Vec3Node,
-    shade: Vec3Node,
-    glow: FloatNode,
-    hover: FloatNode,
-  ): THREE.Node<'vec4'> {
+  private shadeNode(lit: Vec3Node, mid: Vec3Node, shade: Vec3Node, glow: FloatNode, hover: FloatNode): Vec4Node {
     const u = this.uniforms;
     return Fn(() => {
       const N = normalize(normalWorld).toVar();
@@ -200,11 +238,144 @@ export class CelMaterials {
       const isPale = step(0.72, dot(glowing, vec3(0.2126, 0.7152, 0.0722)));
       const hoverTint = mix(vec3(1), u.hdrRimColor.min(1), isPale);
       return vec4(mix(glowing, mix(glowing, hoverTint, isPale.mul(0.2).add(0.28)), hover.clamp(0, 1)), 1);
-    })() as unknown as THREE.Node<'vec4'>;
+    })() as unknown as Vec4Node;
+  }
+
+  // ------------------------------------------------------------------ set dipinti
+
+  /** Sposta un colore verso la luce (tono > 0) o verso il buio (tono < 0) senza perderne la tinta. */
+  shift(color: Vec3Node, tone: FloatNode): Vec3Node {
+    const up = tone.clamp(0, 1);
+    const down = tone.negate().clamp(0, 1);
+    const lighter = mix(color, vec3(1), up.mul(0.82));
+    return mix(lighter, lighter.mul(0.1).add(this.uniforms.ink.mul(0.5)), down) as unknown as Vec3Node;
+  }
+
+  /** Un colore della palette come nodo, per i materiali scritti a mano: segue il tema come tutto il resto. */
+  tone(slot: SlotName, tone = 0, band: 'lit' | 'mid' | 'shade' = 'lit'): Vec3Node {
+    const u = this.uniforms;
+    const bank = band === 'lit' ? u.palLit : band === 'mid' ? u.palMid : u.palShade;
+    const color = bank.element(int(slotIndex(slot))) as unknown as Vec3Node;
+    return tone === 0 ? color : this.shift(color, float(tone) as unknown as FloatNode);
+  }
+
+  /** La grana proiettata sui tre piani dell'oggetto: le pennellate stanno sulla superficie, non sullo schermo. */
+  private brush(scale: number): Vec4Node {
+    const p = positionLocal.mul(scale);
+    const w = abs(normalLocal).pow(vec3(4));
+    const sum = w.x.add(w.y).add(w.z).max(0.001);
+    const x = texture(this.grain, vec2(p.z, p.y));
+    const y = texture(this.grain, vec2(p.x, p.z));
+    const z = texture(this.grain, vec2(p.x, p.y));
+    return x.mul(w.x).add(y.mul(w.y)).add(z.mul(w.z)).div(sum) as unknown as Vec4Node;
+  }
+
+  /** Quanto l'oggetto fa ombra in un punto del set, 0-1, col bordo mosso dal pennello. */
+  castShadow(noise: FloatNode): FloatNode {
+    const u = this.uniforms;
+    const p = u.shadowMatrix.mul(vec4(positionWorld, 1)) as unknown as Vec4Node;
+    // La luce viene da davanti: ciò che sta davanti all'oggetto non è in ombra.
+    const isBehind = step(0, p.z);
+    const inside = step(0.004, p.x).mul(step(p.x, 0.996)).mul(step(0.004, p.y)).mul(step(p.y, 0.996));
+    const at = vec2(p.x, p.y).add(noise.sub(0.5).mul(0.012));
+    const mask = smoothstep(0.35, 0.6, this.shadowTexture.sample(at).a);
+    return mask.mul(isBehind).mul(inside).mul(u.shadowPower) as unknown as FloatNode;
+  }
+
+  /** L'aria: più una cosa è lontana, più prende il colore del fondo. A gradini larghi, come fogli sovrapposti. */
+  inAir(color: Vec3Node, noise: FloatNode = float(0.5) as unknown as FloatNode): Vec3Node {
+    const { air, airRange, back } = this.uniforms;
+    const far = positionView.z.negate().sub(back).sub(airRange.x).div(airRange.y.sub(airRange.x)).add(noise.sub(0.5).mul(0.06)).clamp(0, 1);
+    return mix(color, air, far.pow(0.8).mul(airRange.z)) as unknown as Vec3Node;
+  }
+
+  /** Dichiara di chi sono i pixel di un materiale scritto a mano. Senza, il compositore li prenderebbe per l'oggetto. */
+  layer(layer: keyof typeof LAYER, seed: FloatNode | number = 0): THREE.MRTNode {
+    const s = float(seed as number);
+    return mrt({
+      partId: vec4(fract(s.mul(0.6180339)), fract(s.mul(0.7548776)), fract(s.mul(0.5698402)), 0),
+      normal: vec4(packNormalToRGB(normalView), LAYER[layer]),
+    });
+  }
+
+  /**
+   * Il colore dipinto a partire dalle tre bande: confine mosso dal pennello, velature, luce del set, ombra dell'oggetto, aria.
+   * Vale anche per i motivi calcolati (piastrelle, onde, parquet): basta passare colori propri.
+   */
+  painted(lit: Vec3Node, mid: Vec3Node, shade: Vec3Node, glow: FloatNode | number = 0, strokes = 1): Vec4Node {
+    const u = this.uniforms;
+    return Fn(() => {
+      const wide = this.brush(0.16).toVar();
+      const fine = this.brush(0.62).toVar();
+      const N = normalize(normalWorld).toVar();
+      const L = normalize(u.keyLightDir);
+      const ndl = dot(N, L)
+        .add(wide.g.sub(0.5).mul(0.34 * strokes))
+        .add(fine.g.sub(0.5).mul(0.16 * strokes))
+        .toVar();
+      const soft = 0.035;
+      const isLit = smoothstep(LIT_LEVEL - soft, LIT_LEVEL + soft, ndl);
+      const isMid = smoothstep(SHADE_LEVEL - soft, SHADE_LEVEL + soft, ndl);
+      const toon = mix(mix(shade, mid, isMid), lit, isLit).toVar();
+
+      // Il colore non è mai steso uguale: velature larghe, setole, e qualche passata asciutta dove prende luce.
+      const wash = wide.r.sub(0.5).mul(0.2 * strokes).add(fine.g.sub(0.5).mul(0.14 * strokes)).add(1);
+      const dry = smoothstep(0.66, 0.86, fine.g).mul(isLit).mul(0.16 * strokes);
+      const surface = mix(toon.mul(wash), vec3(1), dry).toVar();
+
+      // La luce messa nel set, a tre gradini.
+      const reach = float(1).sub(length(positionWorld.sub(u.lamp.xyz)).div(u.lamp.w)).add(fine.r.sub(0.5).mul(0.22));
+      const pool = floor(reach.clamp(0, 0.999).mul(4)).div(3).clamp(0, 1);
+      const warm = mix(surface, lit.mul(1.05).add(u.lampColor.mul(0.22)), pool.mul(0.85)).toVar();
+
+      const cast = this.castShadow(fine.g as unknown as FloatNode);
+      const shadowed = mix(warm, shade.mul(0.62), cast.mul(0.86));
+
+      const airy = this.inAir(shadowed as unknown as Vec3Node, wide.r as unknown as FloatNode);
+      const lightUp = lit.mul(u.hdrBoost.mul(1.1)).add(0.04);
+      return vec4(mix(airy, lightUp, float(glow as number).clamp(0, 1)), 1);
+    })() as unknown as Vec4Node;
+  }
+
+  /** Il materiale dei set: tre bande come il cel, ma col confine mosso dal pennello, la carta che si vede e l'aria davanti. */
+  paint({ sway = false, thin = false, front = false }: PaintOptions = {}): THREE.MeshBasicNodeMaterial {
+    const key = `${sway}/${thin}/${front}`;
+    const known = this.paints.get(key);
+    if (known) return known;
+    const u = this.uniforms;
+    const cel = attribute<'vec4'>('aCel', 'vec4');
+    const slot = int(cel.x.add(0.5));
+    const seed = cel.y;
+    const shifted = (bank: typeof u.palLit, name: string): Vec3Node =>
+      varying(this.shift(bank.element(slot) as unknown as Vec3Node, cel.w as unknown as FloatNode), name) as unknown as Vec3Node;
+    const lit = shifted(u.palLit, 'vPaintLit');
+    const mid = shifted(u.palMid, 'vPaintMid');
+    const shade = shifted(u.palShade, 'vPaintShade');
+    const emissive = varying(cel.z, 'vPaintGlow') as unknown as FloatNode;
+    const glow = userData('glow', 'float') as unknown as FloatNode;
+    const id = varying(seed, 'vPaintSeed') as unknown as FloatNode;
+
+    const material = new THREE.MeshBasicNodeMaterial({ side: thin ? THREE.DoubleSide : THREE.FrontSide });
+    material.name = `cel-paint${sway ? '-sway' : ''}${thin ? '-thin' : ''}${front ? '-front' : ''}`;
+    if (sway) {
+      const reach = attribute<'float'>('aSway', 'float');
+      const t = u.wind.y;
+      const phase = positionWorld.x.mul(0.55).add(positionWorld.z.mul(0.4)).add(seed.mul(1.7));
+      const gust = sin(t.mul(1.25).add(phase)).mul(0.6).add(sin(t.mul(2.9).add(phase.mul(2.1))).mul(0.28)).add(0.25);
+      material.positionNode = positionLocal.add(vec3(gust, gust.abs().mul(-0.16), gust.mul(0.3)).mul(reach).mul(u.wind.x));
+    }
+
+    material.colorNode = this.painted(lit, mid, shade, emissive.mul(glow) as unknown as FloatNode);
+    material.mrtNode = mrt({
+      partId: vec4(fract(id.mul(0.6180339)), fract(id.mul(0.7548776)), fract(id.mul(0.5698402)), 0),
+      normal: vec4(packNormalToRGB(normalView), front ? LAYER.front : LAYER.set),
+    });
+    this.paints.set(key, material);
+    return material;
   }
 
   /** Superficie luminosa con texture (schermi, etichette, display). Vuole `aCel` e `uv` nella geometria. */
-  screen(map: THREE.Texture, options: { boost?: number; lit?: boolean } = {}): THREE.MeshBasicNodeMaterial {
+  screen(map: THREE.Texture, options: { boost?: number; lit?: boolean; layer?: keyof typeof LAYER } = {}): THREE.MeshBasicNodeMaterial {
     const u = this.uniforms;
     const material = new THREE.MeshBasicNodeMaterial();
     material.name = 'cel-screen';
@@ -219,10 +390,25 @@ export class CelMaterials {
       const isMid = smoothstep(SHADE_LEVEL - TOON_EDGE, SHADE_LEVEL + TOON_EDGE, ndl);
       rgb = rgb.mul(mix(mix(0.32, 0.62, isMid), 1, isLit));
     }
-    material.colorNode = vec4(mix(rgb, vec3(1), hover.mul(0.18)), 1);
-    material.mrtNode = mrt({ partId: this.partIdNode });
-    this.screens.add(material);
+    if (options.layer) {
+      material.colorNode = vec4(this.inAir(rgb as unknown as Vec3Node), 1);
+      material.mrtNode = this.layer(options.layer, attribute<'vec4'>('aCel', 'vec4').y as unknown as FloatNode);
+    } else {
+      material.colorNode = vec4(mix(rgb, vec3(1), hover.mul(0.18)), 1);
+      material.mrtNode = mrt({ partId: this.partIdNode });
+    }
+    this.extra.add(material);
     return material;
+  }
+
+  /** Materiali scritti a mano da un set: si buttano insieme agli altri, o prima con `forget`. */
+  keep<T extends THREE.Material>(material: T): T {
+    this.extra.add(material);
+    return material;
+  }
+
+  forget(material: THREE.Material): void {
+    if (this.extra.delete(material)) material.dispose();
   }
 
   setTheme(theme: EngineTheme, wideGamut: boolean): void {
@@ -236,124 +422,21 @@ export class CelMaterials {
     u.ink.value.fromArray(hexToLinear(theme.inkHex));
     const chalk = u.bands.lit[slotIndex('chalk')];
     if (chalk) u.keyline.value.copy(chalk);
+    const paper = parseOklch(theme.bgOklch);
+    u.paper.value.fromArray(fitGamut(paper, wideGamut));
+    const accent = parseOklch(theme.accentOklch);
+    // Il tratto è l'accento schiarito: sul foglio scuro si legge come un pastello.
+    u.pencil.value.fromArray(fitGamut({ l: Math.max(0.78, accent.l), c: accent.c * 0.8, h: accent.h }, wideGamut));
   }
 
   dispose(): void {
     this.solid.dispose();
     this.hull.dispose();
-    for (const material of this.screens) material.dispose();
-    this.screens.clear();
+    this.grain.dispose();
+    for (const material of [...this.paints.values(), ...this.extra]) material.dispose();
+    this.paints.clear();
+    this.extra.clear();
   }
 }
 
-// ------------------------------------------------------------------ passata finale
-
-const DISC: readonly (readonly [number, number])[] = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i / 12) * Math.PI * 2;
-  return [Math.cos(angle), Math.sin(angle)] as const;
-});
-
-export interface CelComposer {
-  render(): void;
-  compile(renderer: THREE.WebGPURenderer): Promise<void>;
-  dispose(): void;
-}
-
-/**
- * Passata scena con MRT (colore, normali, id pezzo) e contorni a china con kernel Roberts Cross.
- * Lancia se il dispositivo non può gestire tre target: chi chiama ripiega sul guscio invertito.
- */
-export function createCelComposer(
-  renderer: THREE.WebGPURenderer,
-  scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
-  materials: CelMaterials,
-): CelComposer {
-  const u = materials.uniforms;
-  const scenePass = pass(scene, camera);
-  scenePass.setMRT(
-    mrt({
-      output,
-      normal: vec4(packNormalToRGB(normalView), 1),
-      partId: vec4(0, 0, 0, 1),
-    }),
-  );
-  const colorTex = scenePass.getTextureNode('output');
-  const normalTex = scenePass.getTextureNode('normal');
-  const partTex = scenePass.getTextureNode('partId');
-  const depthTex = scenePass.getTextureNode('depth');
-  // Normali e id non hanno bisogno di mezza precisione: un terzo della banda in meno.
-  scenePass.getTexture('normal').type = THREE.UnsignedByteType;
-  scenePass.getTexture('partId').type = THREE.UnsignedByteType;
-
-  const composite = Fn(() => {
-    const texel = vec2(1).div(screenSize);
-    const at = (x: number, y: number, radius: FloatNode): THREE.Node<'vec2'> =>
-      screenUV.add(texel.mul(vec2(x, y)).mul(radius)) as unknown as THREE.Node<'vec2'>;
-
-    const base = colorTex.sample(screenUV).toVar();
-    const half = u.outlineThickness.mul(0.5) as unknown as FloatNode;
-    const uvs = [at(-1, -1, half), at(1, 1, half), at(1, -1, half), at(-1, 1, half)] as const;
-
-    // Roberts Cross: due differenze diagonali per ogni segnale.
-    const viewZ = uvs.map((p) =>
-      perspectiveDepthToViewZ(depthTex.sample(p).r, u.cameraNear, u.cameraFar).toVar(),
-    ) as unknown as [FloatNode, FloatNode, FloatNode, FloatNode];
-    const normals = uvs.map((p) => normalTex.sample(p).rgb.mul(2).sub(1).toVar()) as unknown as [
-      Vec3Node,
-      Vec3Node,
-      Vec3Node,
-      Vec3Node,
-    ];
-    const ids = uvs.map((p) => partTex.sample(p).rgb.toVar()) as unknown as [Vec3Node, Vec3Node, Vec3Node, Vec3Node];
-
-    const near = max(max(viewZ[0], viewZ[1]), max(viewZ[2], viewZ[3])).negate();
-    const depthDiff = length(vec2(viewZ[0].sub(viewZ[1]), viewZ[2].sub(viewZ[3]))).div(near);
-    const normalDiff = max(length(normals[0].sub(normals[1])), length(normals[2].sub(normals[3])));
-    const idDiff = max(length(ids[0].sub(ids[1])), length(ids[2].sub(ids[3])));
-
-    // Protezione grazing-angle: sui lati inclinati la profondità cambia in fretta anche senza spigoli.
-    const ndc = screenUV.mul(2).sub(1);
-    const aspect = screenSize.x.div(screenSize.y);
-    const viewDir = normalize(
-      vec3(ndc.x.mul(aspect).mul(u.tanHalfFov).negate(), ndc.y.mul(u.tanHalfFov), 1),
-    );
-    const N = normalize(normalTex.sample(screenUV).rgb.mul(2).sub(1).add(vec3(0, 0, 0.0001)));
-    const facing = abs(dot(N, viewDir));
-    // Oltre alla modulazione di base, la soglia non scende mai sotto la pendenza vera del piano:
-    // un piano inclinato, da solo, non può mai superarla.
-    const pixelAngle = u.tanHalfFov.mul(2).div(screenSize.y);
-    const slope = sqrt(float(1).sub(facing.mul(facing)).max(0)).div(facing.max(0.04));
-    const planar = u.outlineThickness.mul(1.415).mul(pixelAngle).mul(slope);
-    const depthThresh = max(u.baseDepthThresh.mul(float(1).add(float(1).sub(facing).mul(4))), planar.mul(1.7));
-
-    const depthEdge = smoothstep(depthThresh.mul(0.85), depthThresh.mul(1.6), depthDiff);
-    const normalEdge = smoothstep(u.normalThresh.mul(0.8), u.normalThresh.mul(1.4), normalDiff);
-    const partEdge = smoothstep(u.partIdThresh, u.partIdThresh.mul(4), idDiff);
-    const edge = max(depthEdge, max(normalEdge, partEdge)).mul(base.a);
-    const inked = mix(base.rgb, u.ink.mul(base.a), edge);
-
-    // Silhouette più spessa delle linee interne, poi filetto bianco da adesivo.
-    let outer = float(0) as unknown as FloatNode;
-    let sticker = float(0) as unknown as FloatNode;
-    for (const [x, y] of DISC) {
-      outer = max(outer, colorTex.sample(at(x, y, u.silhouette as unknown as FloatNode)).a) as unknown as FloatNode;
-      sticker = max(sticker, colorTex.sample(at(x, y, u.keylineWidth as unknown as FloatNode)).a) as unknown as FloatNode;
-    }
-    const inkAlpha = outer.mul(float(1).sub(base.a));
-    const rgb1 = inked.add(u.ink.mul(inkAlpha));
-    const a1 = base.a.add(inkAlpha);
-    const stickerAlpha = max(sticker, outer).mul(float(1).sub(a1)).mul(u.keylineOpacity);
-    return vec4(rgb1.add(u.keyline.mul(stickerAlpha)), a1.add(stickerAlpha));
-  });
-
-  const pipeline = new THREE.RenderPipeline(renderer, composite());
-  return {
-    render: () => pipeline.render(),
-    compile: (target) => scenePass.compileAsync(target),
-    dispose: () => {
-      pipeline.dispose();
-      scenePass.dispose();
-    },
-  };
-}
+export type { FloatNode, Vec2Node, Vec3Node, Vec4Node };

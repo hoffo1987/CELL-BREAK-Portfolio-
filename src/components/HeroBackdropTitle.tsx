@@ -1,48 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { composeTitle, type FittedLine, type Measure, STRETCH_MAX, STRETCH_MIN, wildness } from '../engine/title/fit';
 import type { PortfolioMode, ProjectEntry } from '../types/project';
-
-/** Metriche di Anybody Black, in em: altezza delle maiuscole. */
-const CAP = 0.6875;
-const STRETCH_MIN = 50;
-const STRETCH_MAX = 150;
-/** Aria tra due righe, in frazione dell'altezza disponibile. */
-const LINE_GAP = 0.085;
-
-interface FittedLine {
-  text: string;
-  size: number;
-  stretch: number;
-  y: number;
-}
-
-/** Larghezze a 1px di corpo con l'asse wdth al minimo e al massimo: in mezzo è lineare. */
-type Measure = (text: string) => readonly [narrow: number, wide: number];
-
-function fitLines(lines: string[], width: number, height: number, measure: Measure): { fitted: FittedLine[]; ink: number } {
-  const gap = lines.length > 1 ? height * LINE_GAP : 0;
-  const cap = (height - gap * (lines.length - 1)) / lines.length;
-  let y = 0;
-  let ink = 0;
-  const fitted = lines.map((text) => {
-    const [narrow, wide] = measure(text);
-    let size = cap / CAP;
-    const wanted = width / size;
-    const stretch = STRETCH_MIN + ((wanted - narrow) / (wide - narrow)) * (STRETCH_MAX - STRETCH_MIN);
-    // Più stretto di così il font non va: si rimpicciolisce il corpo.
-    if (stretch < STRETCH_MIN) size = width / narrow;
-    const line = { text, size, stretch: Math.min(STRETCH_MAX, Math.max(STRETCH_MIN, stretch)), y };
-    y += size * CAP + gap;
-    ink += size * CAP * Math.min(width, wide * size);
-    return line;
-  });
-  return { fitted, ink };
-}
-
-/** Rumore stabile per lettera: la stessa parola è sempre storta nello stesso modo. */
-const wildness = (text: string, index: number): number => {
-  const seed = Math.sin((text.charCodeAt(index) + 1) * 12.9898 + index * 78.233) * 43758.5453;
-  return Number(((seed - Math.floor(seed)) * 2 - 1).toFixed(3));
-};
 
 /** Il titolo riempie sempre la fascia: è la larghezza delle lettere a cambiare, non lo spazio attorno. */
 export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mode: PortfolioMode }) {
@@ -89,11 +47,7 @@ export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mo
       return result;
     };
     const width = bounds.width * (isWild ? 0.97 : 0.995);
-    // Una riga o due: vince la composizione che copre più superficie.
-    const options = [[project.title], project.titleLines ?? [project.title]].map((option) =>
-      fitLines(option, width, bounds.height, measure),
-    );
-    setLines(options.reduce((best, option) => (option.ink > best.ink * 1.02 ? option : best)).fitted);
+    setLines(composeTitle(project.title, project.titleLines, width, bounds.height, measure));
   }, [project, bounds, fontReady, isWild]);
 
   const letters = useMemo(() => lines.map((line) => (isWild ? [...line.text] : [])), [lines, isWild]);

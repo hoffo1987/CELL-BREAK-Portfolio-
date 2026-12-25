@@ -91,6 +91,7 @@ export function App() {
   const palette = useApp((s) => s.palette);
   const levels = useApp((s) => s.levels);
   const stage = useApp((s) => s.stage);
+  const isPainted = useApp((s) => s.isPainted && s.stage === 'ready' && !s.flat);
   const notice = useApp((s) => s.notice);
   const controls = useApp((s) => s.controls);
   const popoutView = useApp((s) => s.popout);
@@ -381,6 +382,7 @@ export function App() {
       store.set({ controls: next });
       if (isNew) engine.current?.notifyTrack(audio.isArtifactPlaying);
     },
+    onPainted: (painted) => store.set({ isPainted: painted }),
     onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
     freeArea,
     onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
@@ -399,7 +401,7 @@ export function App() {
       else instance.start();
       // L'illustrazione 2D resta finché il primo fotogramma vero non è sullo schermo.
       const reveal = (): void => {
-        if (engine.current === instance) store.set({ stage: 'ready' });
+        if (engine.current === instance) store.set({ stage: 'ready', isPainted: instance.telemetry.outline === 'mrt' });
       };
       isShown.then(() => requestAnimationFrame(() => requestAnimationFrame(reveal)), onMissingObject);
     },
@@ -593,6 +595,7 @@ export function App() {
       data-flat={flat}
       data-regia={regia}
       data-scene={scene}
+      data-painted={isPainted}
     >
       <div className="layer-bg backdrop">
         <div className="slab" />

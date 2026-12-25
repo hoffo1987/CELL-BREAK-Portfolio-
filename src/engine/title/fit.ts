@@ -1,0 +1,50 @@
+/** Composizione del titolo gigante: la stessa per le lettere 3D e per la versione in HTML. */
+
+/** Altezza delle maiuscole di Anybody Black, in em. */
+export const CAP = 0.675;
+export const STRETCH_MIN = 50;
+export const STRETCH_MAX = 150;
+/** Aria tra due righe, in frazione dell'altezza disponibile. */
+const LINE_GAP = 0.085;
+
+export interface FittedLine {
+  text: string;
+  size: number;
+  stretch: number;
+  y: number;
+}
+
+/** Larghezze a corpo 1 con l'asse wdth al minimo e al massimo: in mezzo è lineare. */
+export type Measure = (text: string) => readonly [narrow: number, wide: number];
+
+function fitLines(lines: readonly string[], width: number, height: number, measure: Measure): { fitted: FittedLine[]; ink: number } {
+  const gap = lines.length > 1 ? height * LINE_GAP : 0;
+  const cap = (height - gap * (lines.length - 1)) / lines.length;
+  let y = 0;
+  let ink = 0;
+  const fitted = lines.map((text) => {
+    const [narrow, wide] = measure(text);
+    let size = cap / CAP;
+    const wanted = width / size;
+    const stretch = STRETCH_MIN + ((wanted - narrow) / (wide - narrow)) * (STRETCH_MAX - STRETCH_MIN);
+    // Più stretto di così il font non va: si rimpicciolisce il corpo.
+    if (stretch < STRETCH_MIN) size = width / narrow;
+    const line = { text, size, stretch: Math.min(STRETCH_MAX, Math.max(STRETCH_MIN, stretch)), y };
+    y += size * CAP + gap;
+    ink += size * CAP * Math.min(width, wide * size);
+    return line;
+  });
+  return { fitted, ink };
+}
+
+/** Una riga o quelle indicate dal progetto: vince la composizione che copre più superficie. */
+export function composeTitle(title: string, titleLines: readonly string[] | undefined, width: number, height: number, measure: Measure): FittedLine[] {
+  const options = [[title], titleLines ?? [title]].map((option) => fitLines(option, width, height, measure));
+  return options.reduce((best, option) => (option.ink > best.ink * 1.02 ? option : best)).fitted;
+}
+
+/** Rumore stabile per lettera, -1..1: sul lato B la stessa parola è sempre storta nello stesso modo. */
+export function wildness(text: string, index: number): number {
+  const seed = Math.sin((text.charCodeAt(index) + 1) * 12.9898 + index * 78.233) * 43758.5453;
+  return Number(((seed - Math.floor(seed)) * 2 - 1).toFixed(3));
+}

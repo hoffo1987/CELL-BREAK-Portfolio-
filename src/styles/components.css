@@ -275,36 +275,46 @@
   clip-path: polygon(0.7rem 0, 100% 0, calc(100% - 0.7rem) 100%, 0 100%);
 }
 
+/* L'elenco dei progetti sta sotto il titolo, nella parte disegnata del palco: tutto lo spazio che resta si divide per le voci. */
 .rail {
+  --row: min(2.5rem, (41vh - 4.6rem) / (var(--count, 9) + 0.9));
   position: absolute;
   left: var(--edge);
-  bottom: max(13.5vh, 3.4vh + 4.9rem);
+  bottom: calc(3.4vh + 3.5rem);
   transition: transform var(--t-in) var(--ease-snap-out), visibility 0s;
 }
 .rail ul {
   display: grid;
   justify-items: start;
-  gap: 0.15rem;
 }
 .rail li {
   /* Scala diagonale: ogni voce arretra seguendo l'angolo del taglio. */
-  margin-left: calc((var(--count) - var(--i)) * 0.72rem);
+  margin-left: calc((var(--count) - var(--i)) * var(--row) * var(--tan));
 }
 .rail-item {
   position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  padding: 0.42rem 1.1rem 0.34rem;
-  font: 900 2.1rem/1 var(--display);
-  font-stretch: 78%;
+  align-items: center;
+  gap: 0.55em;
+  height: var(--row);
+  padding: 0 0.9em;
+  font: 900 calc(var(--row) * 0.62) / 1 var(--display);
+  font-stretch: 86%;
+  letter-spacing: 0.01em;
   color: var(--chalk);
   text-align: start;
+  white-space: nowrap;
   /* Contorno a china: il menu si legge anche quando il taglio colorato gli passa sotto. */
-  -webkit-text-stroke: 7px var(--ink);
+  -webkit-text-stroke: 5px var(--ink);
   paint-order: stroke fill;
   stroke-linejoin: round;
   transition: transform var(--t-out) var(--ease-snap-out);
+}
+.rail-item b {
+  font: 750 0.62em/1 var(--text);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
+  min-width: 1.4em;
 }
 .rail-item::before {
   content: '';
@@ -312,14 +322,14 @@
   inset: 0;
   z-index: -1;
   background: var(--ink);
-  clip-path: polygon(0.6rem 0, 100% 0, calc(100% - 0.6rem) 100%, 0 100%);
+  clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%);
   transform: scaleX(0);
   transform-origin: 0 50%;
   transition: transform var(--t-out) var(--ease-snap-out);
 }
 @media (hover: hover) {
   .rail-item:hover {
-    transform: translateX(0.6rem);
+    transform: translateX(0.7rem);
   }
   .rail-item:hover::before {
     transform: none;
@@ -329,20 +339,23 @@
   transform: none;
 }
 .rail-item[aria-current='true'] {
-  font-size: 3.3rem;
+  height: calc(var(--row) * 1.55);
+  font-size: calc(var(--row) * 0.98);
   font-stretch: var(--fit, 96%);
   -webkit-text-stroke: 0;
-  padding: 0.6rem 1.8rem 0.48rem 1.3rem;
-  margin: 0.1rem 0 0.5rem;
+  padding: 0 0.9em 0 0.6em;
+  margin: calc(var(--row) * 0.12) 0 calc(var(--row) * 0.23);
   background: var(--chalk);
   color: var(--ink);
   transform: rotate(-3deg);
-  box-shadow: 8px 8px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.rail-item[aria-current='true'] b {
+  color: inherit;
 }
 .rail-item[aria-current='true']::before {
   display: none;
 }
-/* Con un filtro attivo restano pieni solo i progetti guidati da quel modello. */
 
 .brief {
   position: absolute;
@@ -1080,12 +1093,6 @@ label.deck-row:focus-within {
 /* ================================================================== schermi stretti */
 
 @media (max-width: 1400px) and (min-aspect-ratio: 1/1) {
-  .rail-item {
-    font-size: 1.8rem;
-  }
-  .rail-item[aria-current='true'] {
-    font-size: 2.7rem;
-  }
   .brief h2 {
     font-size: 1.25rem;
   }
@@ -1102,12 +1109,6 @@ label.deck-row:focus-within {
 }
 
 @media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .rail-item {
-    font-size: 1.5rem;
-  }
-  .rail-item[aria-current='true'] {
-    font-size: 2.2rem;
-  }
   .brief-actions kbd {
     display: none;
   }
@@ -1178,13 +1179,13 @@ label.deck-row:focus-within {
     flex: none;
     scroll-snap-align: center;
   }
-  .rail-item {
-    font-size: 1.5rem;
+  .rail {
+    --row: 2.4rem;
   }
   .rail-item[aria-current='true'] {
-    font-size: 1.95rem;
+    height: calc(var(--row) * 1.25);
+    font-size: calc(var(--row) * 0.8);
     margin: 0;
-    padding: 0.55rem 1.1rem 0.45rem;
     box-shadow: 5px 5px 0 var(--ink);
   }
 
@@ -1268,15 +1269,10 @@ label.deck-row:focus-within {
     display: none;
   }
   .rail {
-    bottom: 5.4rem;
-  }
-  .rail-item {
-    font-size: 1.3rem;
-    padding-block: 0.25rem;
+    --row: min(1.5rem, (88vh - 6rem) / (var(--count, 9) + 0.9));
   }
   .rail-item[aria-current='true'] {
-    font-size: 1.7rem;
     /* Qui la targhetta passa sul titolo, bianco su bianco: la stacca un bordo di china. */
-    box-shadow: 0 0 0 4px var(--ink), 8px 8px 0 var(--ink);
+    box-shadow: 0 0 0 4px var(--ink), 6px 6px 0 var(--ink);
   }
 }

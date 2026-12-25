@@ -37,6 +37,7 @@ export function ProjectRail({ projects, activeId, onSelect, onHover }: ProjectRa
                 if (event.pointerType === 'mouse') onHover();
               }}
             >
+              <b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>
               <span>{project.title}</span>
             </button>
           </li>

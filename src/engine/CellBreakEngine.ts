@@ -6,13 +6,17 @@ import type { ArtifactType, ProjectEntry, RenderQuality, ThemeOverride } from '.
 import { loadArtifact } from './artifacts';
 import { ArtifactKit } from './artifacts/kit';
 import type { ArtifactControl, ArtifactEvent, ArtifactFactory, ArtifactFrame, ArtifactPart, ArtifactRig, AudioBands } from './artifacts/types';
-import { type CelComposer, CelMaterials, createCelComposer } from './celPipeline';
+import { type CelComposer, createCelComposer } from './celComposer';
+import { CelMaterials } from './celPipeline';
+import { HubStage } from './HubStage';
 import { LiveTextures, type LiveTheme } from './liveTextures';
 import { createParticles, type ParticleSystem } from './particles';
 import { clamp, GameFeel, staggeredExplode } from './physics';
+import type { GlyphFile } from './title/letters';
+import type { TitleBox } from './title/TitleRig';
 import { loadWorld } from '../worlds/scenes';
 import type { WorldView } from './worlds/types';
-import { WorldStage } from './worlds/WorldStage';
+import { HUB_FAR, WorldStage } from './worlds/WorldStage';
 
 export type Backend = 'webgpu' | 'webgl2';
 
@@ -57,6 +61,8 @@ export interface EngineHooks {
   onWorld(isLive: boolean): void;
   /** Lo spazio che il pannello del mondo lascia all'oggetto. */
   freeArea(): FreeArea;
+  /** Il riquadro del titolo gigante sul palco, in pixel. */
+  titleBox(): TitleBox | null;
   /** Un mondo comunica un suo stato (0-1) alla parte scritta, come proprietà CSS. */
   onWorldSignal(name: string, value: number): void;
   onArtifactEvent(event: ArtifactEvent): void;
@@ -66,6 +72,8 @@ export interface EngineHooks {
   onHitstop?(ms: number): void;
   /** I comandi dell'oggetto in scena. `isNew` è falso quando è cambiata solo un'etichetta. */
   onControls?(controls: readonly ArtifactControl[], isNew: boolean): void;
+  /** Vero se il palco dipinge da sé sfondo e titolo; falso se deve pensarci la pagina, col contorno di riserva. */
+  onPainted?(isPainted: boolean): void;
   /** Il driver ha tolto la GPU alla pagina: questo motore non disegnerà più. */
   onLost?(reason: unknown): void;
 }
@@ -75,6 +83,8 @@ const REST_DISTANCE = 7.1;
 /** Metà larghezza e metà altezza che devono sempre stare nell'inquadratura. */
 const FRAME_HALF_W = 1.95;
 const FRAME_HALF_H = 1.95;
+/** Quanto si sposta la camera seguendo il puntatore, in unità mondo. L'oggetto resta quasi fermo, il set scorre. */
+const PARALLAX = { x: 0.46, y: 0.2, hold: 0.62 };
 /** Posa dell'oggetto nel cel shading di base. */
 const HUB_VIEW: Required<WorldView> = { elevation: 0, distance: 1, yaw: -0.3, pitch: 0.1, isGrounded: false };
 /** Entrando in un mondo la camera parte un po' più lontana e si avvicina. */
@@ -158,11 +168,12 @@ export class CellBreakEngine {
   readonly feel = new GameFeel();
   private readonly renderer: THREE.WebGPURenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
+  private readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, HUB_FAR);
   private readonly pivot = new THREE.Group();
   /** Ciò che esiste solo nella base: sparisce dentro i mondi. */
   private readonly hubFx = new THREE.Group();
   private worlds: WorldStage | null = null;
+  private hub: HubStage | null = null;
   /** Il pannello è aperto: appena il mondo è pronto ci si entra. */
   private wantsWorld = false;
   /** Si va da un mondo a uno non ancora pronto: intanto al suo posto c'è l'immagine ferma. */
@@ -305,6 +316,11 @@ export class CellBreakEngine {
         this.fallBackToHull(error);
       }
     }
+    const { materials, renderer, scene, camera, reducedMotion } = this;
+    const { default: glyphs } = await import('./title/glyphs.json');
+    if (this.disposed) return;
+    this.hub = new HubStage({ renderer, materials, scene, camera, bodies: this.pivot, glyphs: glyphs as unknown as GlyphFile, isWebGPU, reducedMotion }, this.composer);
+    this.hub.resize(this.width, this.height);
     this.particles = createParticles(this.renderer, isWebGPU);
     this.hubFx.add(this.particles.object);
     this.worlds = new WorldStage({
@@ -359,6 +375,8 @@ export class CellBreakEngine {
     this.composer?.dispose();
     this.composer = null;
     this.stats.outline = 'hull';
+    if (this.hub) this.hub.root.visible = false;
+    this.hooks.onPainted?.(false);
     for (const slot of this.rigs.values()) this.addHulls(slot);
   }
 
@@ -422,6 +440,7 @@ export class CellBreakEngine {
       slot.holder.visible = true;
       this.active = slot;
       this.shownProject = project;
+      this.showSet(project, slot, direction, isInstant);
       if (isTravelling) {
         this.arrive();
         if (!this.paused) this.hooks.onWorld(true);
@@ -453,6 +472,14 @@ export class CellBreakEngine {
     }
   }
 
+  /** Il set segue l'oggetto. Se non è ancora pronto, l'oggetto entra lo stesso e il set gli si monta intorno. */
+  private showSet(project: ProjectEntry, slot: RigSlot, direction: number, isInstant: boolean): void {
+    if (!this.hub || !this.composer) return;
+    this.hub.show(project, direction, isInstant);
+    this.layoutTitle();
+    if (!this.hub.has(project)) void this.hub.prepare(project, slot.rig);
+  }
+
   /** Scarica il codice e i modelli di un oggetto. */
   private async load(project: ProjectEntry): Promise<void> {
     const factory = await loadArtifact(project.artifact);
@@ -473,6 +500,8 @@ export class CellBreakEngine {
     if (this.disposed) return;
     const slot = this.rigFor(project);
     if (slot !== this.active) slot.holder.visible = false;
+    if (this.composer) await this.hub?.prepare(project, slot.rig);
+    if (this.disposed) return;
     await this.worlds.prepare(project, slot, () => loadWorld(project.artifact));
   }
 
@@ -595,6 +624,7 @@ export class CellBreakEngine {
     if (!this.activeProject) return;
     const theme = this.liveTheme(this.activeProject);
     this.materials.setTheme(theme, this.stats.hdr);
+    this.hub?.applyTheme();
     this.live.setTheme(theme);
     this.particles?.setColors(this.materials);
   }
@@ -713,6 +743,8 @@ export class CellBreakEngine {
       this.renderer.setSize(this.width, this.height, false);
     }
     this.applyLineWeights();
+    this.hub?.resize(this.width, this.height);
+    this.layoutTitle();
     this.updateFraming(!this.ready);
   }
 
@@ -736,6 +768,13 @@ export class CellBreakEngine {
     u.silhouette.value = 3.4 * scale;
     u.keylineWidth.value = 7.4 * scale;
     u.dotSpacing.value = Math.max(5.5, 8 * scale);
+    u.cutDots.value = 21 * scale;
+  }
+
+  /** Il titolo 3D sta dove la pagina ha il suo `h1`: si rilegge quando cambia la finestra o il progetto. */
+  layoutTitle(): void {
+    const box = this.hooks.titleBox();
+    if (box && this.hub) this.hub.layoutTitle(box, { width: this.width, height: this.height }, this.framing(HUB_VIEW, null, 0));
   }
 
   private updateFraming(snap = false): void {
@@ -753,10 +792,9 @@ export class CellBreakEngine {
   }
 
   /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio libero. */
-  private framing(view: WorldView, area: FreeArea | null): Framing {
+  private framing(view: WorldView, area: FreeArea | null, open = this.feel.explode.target): Framing {
     const aspect = this.width / this.height;
     const tan = Math.tan((19 * Math.PI) / 180);
-    const open = this.feel.explode.target;
     // In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza.
     const rest = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
     const girth = this.active?.girth;
@@ -836,6 +874,15 @@ export class CellBreakEngine {
     this.hitPoint = null;
   }
 
+  /** Il puntatore ovunque sulla pagina, anche sopra i comandi: muove la camera e il pennello. */
+  gaze(x: number, y: number): void {
+    if (!this.reducedMotion) this.hub?.point(x / this.width, y / this.height);
+  }
+
+  gazeAway(): void {
+    this.hub?.unpoint();
+  }
+
   pointerLeave(): void {
     this.hoverPending = this.isHovering = false;
     this.setHover(null);
@@ -908,6 +955,7 @@ export class CellBreakEngine {
       default:
         break;
     }
+    if (!this.worlds?.world) this.hub?.onEvent(event);
     this.hooks.onArtifactEvent(event);
   }
 
@@ -942,7 +990,10 @@ export class CellBreakEngine {
     if (this.reducedMotion) return;
     const world = this.worlds?.world;
     if (world) world.onImpact?.(origin, strength);
-    else this.particles?.burst(origin, strength);
+    else {
+      this.particles?.burst(origin, strength);
+      this.hub?.shock(origin, strength);
+    }
   }
 
   // ------------------------------------------------------------------ loop
@@ -1027,16 +1078,19 @@ export class CellBreakEngine {
       };
       slot.rig.update(frame);
       if (this.worlds?.world) this.worlds.update({ ...frame, enter: this.worlds.enter, pointer: this.pointer });
+      else this.hub?.update(frame, realDt);
     }
 
     this.pose(this.view);
+    if (!this.worlds?.world) this.hub?.prepareDraw(realDt, onTwos);
     this.particles?.update(dt, this.time);
     this.updateHover();
     this.emitCallouts();
   }
 
   /** Mette oggetto e camera nella posa richiesta, con le molle dove sono adesso. */
-  private pose({ elevation = 0, yaw = HUB_VIEW.yaw, pitch = HUB_VIEW.pitch, isGrounded = false }: WorldView): void {
+  private pose(view: WorldView): void {
+    const { elevation = 0, yaw = HUB_VIEW.yaw, pitch = HUB_VIEW.pitch, isGrounded = false } = view;
     const { feel, camera } = this;
     const floats = !this.reducedMotion && !isGrounded;
     this.pivot.rotation.set(pitch + feel.pitch.value * (isGrounded ? 0.35 : 1), yaw + feel.yaw.value + (floats ? Math.sin(this.time * 0.7) * 0.07 : 0), 0);
@@ -1046,6 +1100,16 @@ export class CellBreakEngine {
     camera.rotation.set(-elevation, 0, 0);
     // Lo spostamento segue gli assi della camera, così vale anche quando guarda dall'alto.
     camera.position.set(feel.shiftX.value, feel.shiftY.value, feel.distance.value * pullBack).applyEuler(camera.rotation);
+    this.materials.uniforms.back.value = Math.max(0, camera.position.z - REST_DISTANCE);
+    if (view === HUB_VIEW && this.hub) {
+      // Chi guarda si sporge: la camera scivola di lato e gira un po' indietro, così l'oggetto resta al suo posto e il set no.
+      const x = this.hub.gazeX.value * PARALLAX.x;
+      const y = this.hub.gazeY.value * PARALLAX.y;
+      const z = camera.position.z;
+      camera.position.x += x;
+      camera.position.y += y;
+      camera.rotation.set(-Math.atan2(y, z) * PARALLAX.hold, Math.atan2(x, z) * PARALLAX.hold, 0, 'YXZ');
+    }
     camera.fov = feel.fov.value;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -1185,6 +1249,7 @@ export class CellBreakEngine {
     }
     this.rigs.clear();
     this.worlds?.dispose();
+    this.hub?.dispose();
     this.composer?.dispose();
     this.particles?.dispose();
     this.live.dispose();

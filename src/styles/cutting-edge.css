@@ -68,15 +68,9 @@
     text-box: trim-both cap alphabetic;
     top: var(--y);
   }
-  .rail-item > span:first-child,
+  .rail-item > :is(b, span),
 .deck header h2 {
     text-box: trim-both cap alphabetic;
-  }
-  .rail-item {
-    padding-block: 0.75rem;
-  }
-  .rail-item[aria-current='true'] {
-    padding-block: 1.05rem;
   }
 }
 
@@ -84,7 +78,7 @@
 
 @supports (margin-left: calc(sibling-index() * 1px)) {
   .rail li {
-    margin-left: calc((sibling-count() - sibling-index() + 1) * 0.72rem);
+    margin-left: calc((sibling-count() - sibling-index() + 1) * var(--row) * var(--tan));
   }
   .callout {
     animation-delay: calc(sibling-index() * 28ms);

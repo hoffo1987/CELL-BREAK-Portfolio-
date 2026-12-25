@@ -26,6 +26,8 @@ const KEEP = 4;
 const DEFAULT_WIPE = 0.55;
 /** La base lavora con 40 unità di profondità; un paesaggio ne vuole di più. */
 const WORLD_FAR = 120;
+/** Alla base: ci stanno il fondale del set e la camera arretrata del telefono. */
+export const HUB_FAR = 90;
 
 /** Un oggetto in scena, con i suoi materiali di partenza. */
 export interface WorldBody {
@@ -321,7 +323,7 @@ export class WorldStage {
     }
     for (const hull of body.hulls) hull.visible = true;
     hub.add(bodies);
-    camera.far = 40;
+    camera.far = HUB_FAR;
     camera.updateProjectionMatrix();
   }
 
