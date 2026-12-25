@@ -1,6 +1,6 @@
 # CELL-BREAK
 
-Portfolio di progetti veri. La base è in cel shading: ogni progetto è un oggetto 3D da toccare, smontare e ascoltare. Quando lo apri, il sito diventa il suo mondo: altra luce, altra materia, altra impaginazione, ricostruite dall'identità e dai materiali originali di quel progetto.
+Portfolio di quattordici progetti veri. Ognuno sta su un palco dipinto a mano libera: un oggetto 3D in cel shading da toccare, smontare e ascoltare, un set tutto suo e il titolo in rilievo. A colori si vede solo dentro il taglio diagonale; fuori è disegno a gesso, e il puntatore è il pennello che lo colora. Cambiando progetto il fotogramma si rompe in cocci di cartone. Aprendolo, il sito diventa il suo mondo: altra luce, altra materia, altra impaginazione, ricostruite dai materiali originali di quel progetto.
 
 React 19 disegna l'interfaccia, Three.js puro (WebGPU con ripiego su WebGL2) disegna la scena.
 
@@ -18,43 +18,75 @@ npm run preview  # prova la build in dist/
 | Azione | Tastiera | Gamepad |
 | :-- | :-- | :-- |
 | Progetto precedente o successivo | `←` `→` oppure `A` `D` | L1, R1, D-pad |
-| Smonta l'oggetto | `Spazio` tenuto premuto, oppure `E` | Grilletto destro |
+| Progetto per numero | da `1` a `9` | |
+| Tutti i progetti, sulla tavola indice | `↓`, `S` oppure `T` | Grilletto sinistro |
 | Entra nel mondo del progetto | `Invio` | □ / X |
+| Smonta l'oggetto | `Spazio` tenuto premuto, oppure `E` | Grilletto destro |
+| Comando principale dell'oggetto | | ✕ / A |
+| Gira l'oggetto | | Stick destro |
 | MAIN // B-SIDES | `C` | △ / Y |
-| Impostazioni | `Tab` | Create / View |
+| Musica | `P` | |
 | Muto | `M` | Options / Menu |
+| Impostazioni | `Tab` | Create / View |
 | Chiudi | `Esc` | ○ / B |
 
-Con il mouse: trascina l'oggetto per ruotarlo, usa i suoi tasti, oppure taglia lo sfondo con un gesto veloce per cambiare progetto.
+Con il mouse: trascina l'oggetto per girarlo, usa i suoi tasti, tocca i pezzi del set che dicono il loro nome, oppure taglia lo sfondo con un gesto veloce per cambiare progetto. La rotella allontana la camera fino alla tavola indice e, in avanti, rientra nella vignetta scelta. Sul telefono valgono gli stessi gesti col dito.
 
-`Tab` apre le impostazioni solo se il fuoco non è già su un pulsante. Premuto tre volte entra nei comandi del sito, così la navigazione da tastiera resta completa.
+`Tab` apre le impostazioni solo se il fuoco non è già su un pulsante. Premuto tre volte entra nei comandi del sito, così la navigazione da tastiera resta completa. Lettere e numeri si spengono da Impostazioni, «Tasti rapidi»: serve a chi detta a voce.
 
 ## Indirizzi utili
 
 - `/#voxshow` apre direttamente un progetto.
 - `/?view=deck` è la regia: impostazioni e comandi del palco in un'altra finestra o su un secondo schermo.
+- `/?cover` rivede la copertina, che di solito compare una volta per visita.
 - `/?gl` forza WebGL2, `/?outline=hull` forza il contorno di riserva. Servono solo per la diagnosi.
 
 ## Cosa modificare
 
-- **Testi, colori e dati dei progetti:** solo `src/data/projects.json`. Il resto del sito si aggiorna da lì.
-- **Suoni:** registrazioni vere in `public/audio/`, con autori e fonti in [`CREDITI.md`](public/audio/CREDITI.md). Mancano le due musiche: vedi [`public/audio/README.md`](public/audio/README.md).
-- **Un progetto nuovo:** aggiungi il tipo in `src/types/project.ts`, poi l'oggetto in `src/engine/artifacts/`, il mondo in `src/worlds/<tipo>/`, e registrali in `artifacts/index.ts`, `worlds/scenes.ts` e `worlds/panels.ts`. TypeScript segnala quello che manca. VoxShow è il riferimento completo. Servono anche tre immagini ferme: `public/posters/<tipo>.webp` (l'oggetto della base, sfondo trasparente), `public/worlds/<tipo>.webp` e `<tipo>-tall.webp` (il mondo in orizzontale e in verticale).
+- **Testi, colori e dati dei progetti:** solo `src/data/projects.json`. Da lì li prendono il sito, l'elenco per chi non ha JavaScript e l'anteprima dei link.
+- **Suoni:** registrazioni vere in `public/audio/`, con autori e fonti in [`CREDITI.md`](public/audio/CREDITI.md). Le due musiche sono montate con quelle stesse registrazioni; partono solo se qualcuno le accende. Formati, nomi e istruzioni in [`public/audio/README.md`](public/audio/README.md).
+- **Indirizzo pubblico:** l'anteprima di chi condivide il link ha bisogno dell'indirizzo completo. Su Vercel si trova da sé; altrove: `SITE_URL=https://… npm run build`.
+
+### Un progetto nuovo
+
+1. Aggiungi il tipo in `src/types/project.ts` e la sua scheda in `projects.json`. TypeScript segnala il resto.
+2. L'oggetto in `src/engine/artifacts/`, registrato in `artifacts/index.ts`.
+3. Il set in `src/engine/sets/<tipo>.ts`: si carica da solo, basta che esporti `create`. Gli attrezzi sono in `sets/kit.ts`.
+4. Il mondo in `src/worlds/<tipo>/`, registrato in `worlds/scenes.ts` e `worlds/panels.ts`. VoxShow è il riferimento completo.
+5. Le immagini ferme, qui sotto.
+
+## Immagini e file ricavati
+
+Questi file si rigenerano, non si ritoccano a mano. Gli script con Playwright vogliono `npm run dev` acceso.
+
+| File | Come si rifà | Quando |
+| :-- | :-- | :-- |
+| `public/stages/`, `src/tavola/tones.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
+| `public/social.jpg`, `public/icons/` | `node scripts/build-social.mjs` | cambia la tavola indice o il segno |
+| `src/engine/title/glyphs.json` | `python3 scripts/export-glyphs.py` | un titolo usa una lettera nuova |
+| `src/styles/cursors.css` | `node scripts/build-cursors.mjs` | cambia un cursore |
+| `public/audio/bgm/` | `python3 scripts/build-music.py` | cambia la musica |
 
 ## Struttura
 
 ```
 src/
+  cover/         la copertina che si apre all'arrivo, disegnata mentre il resto si scarica
   data/          projects.json e l'elenco dei suoni
-  engine/        scena 3D, materiali cel, fisica a molle, un file per ogni oggetto
+  engine/        scena 3D, materiali cel, fisica a molle
+    artifacts/   un oggetto per progetto
+    sets/        un set dipinto per progetto, e gli attrezzi per costruirli
+    title/       i titoli in rilievo, ricavati dal carattere variabile
+    break/       il fotogramma che si rompe
+  tavola/        l'indice: una pagina di manga con una vignetta per progetto
   worlds/        un mondo per progetto: scena, scheda, caratteri e stile suoi
-  audio/         mixer Web Audio, solo sample veri
+  audio/         mixer Web Audio, solo registrazioni vere
   capabilities/  un adattatore per ogni API sperimentale: se manca, il sito prosegue senza
   components/    HUD in React
   state/         stato, comandi, scorciatoie, collegamento con la regia
-  styles/        base in CSS stabile, novità 2025-2026 in cutting-edge.css
+  styles/        base in CSS stabile, movimento in motion.css, novità 2025-2026 in cutting-edge.css
 ```
 
 ## Quando qualcosa manca
 
-Senza WebGPU, o se WebGPU si ferma, il sito usa WebGL2. Senza 3D restano le stesse schede con un'immagine ferma di ogni mondo; lo stesso succede scegliendo «Senza 3D» nelle impostazioni, o per un solo progetto se il suo oggetto non si scarica. Contagocce, vibrazione, finestra in primo piano e modello AI locale compaiono solo nei browser che li hanno.
+Senza WebGPU, o se WebGPU si ferma, il sito usa WebGL2. Senza 3D restano le stesse schede con un'immagine ferma di ogni set e di ogni mondo; lo stesso succede scegliendo «Senza 3D» nelle impostazioni, o per un solo progetto se il suo oggetto non si scarica. Senza JavaScript resta l'elenco dei progetti. Chi chiede meno movimento al sistema operativo non vede né copertina né cocci: i progetti si alternano di netto. Contagocce, vibrazione, finestra in primo piano e modello AI locale compaiono solo nei browser che li hanno.

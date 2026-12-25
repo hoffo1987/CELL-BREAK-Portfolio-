@@ -1,8 +1,10 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
+import type { ProjectEntry } from './src/types/project';
 
+const PROJECTS = resolve(import.meta.dirname, 'src/data/projects.json');
 const AUDIO_ROOT = resolve(import.meta.dirname, 'public/audio');
 const AUDIO_EXT = /\.(opus|ogg|mp3|wav|m4a|flac)$/i;
 const VIRTUAL_ID = 'virtual:audio-files';
@@ -75,8 +77,51 @@ function bookAppPlugin(): Plugin {
   };
 }
 
+const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
+
+/**
+ * Chi non esegue JavaScript trova comunque l'elenco dei progetti, e chi condivide il link un'anteprima.
+ * I testi vengono da projects.json. L'indirizzo pubblico si legge da SITE_URL, o da quello che Vercel dichiara durante la build.
+ */
+function plainPagePlugin(): Plugin {
+  const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+  const site = (SITE_URL ?? (VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '');
+  const list = (projects: ProjectEntry[]): string =>
+    projects
+      .map(({ title, kind, tagline, links }) => {
+        const more = links.map(({ label, url }) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join(', ');
+        return `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(kind)}. ${escapeHtml(tagline)}${more && ` ${more}.`}</p></li>`;
+      })
+      .join('');
+  return {
+    name: 'cell-break:plain-page',
+    transformIndexHtml(html) {
+      // Letto a ogni pagina e non importato: una modifica ai testi non deve far ripartire il server di sviluppo.
+      const { projects } = JSON.parse(readFileSync(PROJECTS, 'utf8')) as { projects: ProjectEntry[] };
+      const [main, bsides] = [projects.filter(({ mode }) => mode === 'main'), projects.filter(({ mode }) => mode === 'bsides')];
+      const description = /name="description"\s+content="([^"]+)"/.exec(html)?.[1] ?? '';
+      const share: [name: string, content: string][] = [
+        ['og:type', 'website'],
+        ['og:locale', 'it_IT'],
+        ['og:site_name', 'CELL-BREAK'],
+        ['og:title', 'CELL-BREAK'],
+        ['og:description', description],
+        ['og:image', `${site}/social.jpg`],
+        ['og:image:width', '1200'],
+        ['og:image:height', '630'],
+        ['og:image:alt', 'La tavola con i quattordici progetti, stampata come una pagina di manga'],
+      ];
+      if (site) share.push(['og:url', `${site}/`]);
+      const tags: HtmlTagDescriptor[] = share.map(([property, content]) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' }));
+      tags.push({ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' });
+      if (site) tags.push({ tag: 'link', attrs: { rel: 'canonical', href: `${site}/` }, injectTo: 'head' });
+      return { html: html.replace('<!--progetti-->', `<h2>Main</h2><ul>${list(main)}</ul><h2>B-Sides</h2><ul>${list(bsides)}</ul>`), tags };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), audioFilesPlugin(), bookAppPlugin()],
+  plugins: [react(), audioFilesPlugin(), plainPagePlugin(), bookAppPlugin()],
   build: {
     target: 'esnext',
     // La sintassi di cutting-edge.css (if(), attr() tipizzato, corner-shape, shape())
