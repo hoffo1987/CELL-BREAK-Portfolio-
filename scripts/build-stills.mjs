@@ -157,7 +157,7 @@ const take = async ({ id, artifact }, name) => {
   const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale })).newPage();
   try {
     await page.goto(`${base}/?solo&gl#${id}`);
-    await page.waitForFunction(() => window.cellBreak && !document.querySelector('.stage-poster') && window.cellBreak.hub?.active, null, { timeout: 60_000 });
+    await page.waitForFunction(() => window.cellBreak && !document.querySelector('.stage-poster') && window.cellBreak.hub?.active, null, { timeout: 240_000 });
     const shot = await page.evaluate(shoot, { artifact, isTall: name === 'tall' });
     if (shot.tones) tones[artifact] = shot.tones;
     for (const [file, bytes] of Object.entries(shot.files)) {
