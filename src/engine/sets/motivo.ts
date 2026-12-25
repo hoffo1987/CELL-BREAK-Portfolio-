@@ -1,6 +1,9 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { atan, attribute, cameraPosition, dot, float, floor, fract, fwidth, hash, int, length, max, min, mix, normalize, normalWorld, positionLocal, positionWorld, smoothstep, step, uniform, userData, varying, vec2, vec3, vec4 } from 'three/tsl';
+import {
+  atan, attribute, cameraPosition, dot, float, floor, fract, fwidth, hash, int, length, max, min, mix, normalize, normalWorld, positionLocal, positionWorld,
+  smoothstep, step, uniform, userData, varying, vec2, vec3, vec4,
+} from 'three/tsl';
 import type { Notte } from '../../worlds/motivo/notte';
 import { extrude, softLathe, tube } from '../artifacts/kit';
 import { type FloatNode, type Vec2Node, type Vec3Node, writeCelAttribute } from '../celPipeline';
@@ -15,6 +18,8 @@ import type { HubSet, SetContext } from './types';
  */
 
 type Vec3 = readonly [number, number, number];
+type Random = (min: number, max: number) => number;
+type Range = readonly [from: number, to: number];
 const { PI, sin, cos, abs, hypot } = Math;
 
 const FLOOR = -2.6;
@@ -100,6 +105,26 @@ function wedge(r0: number, r1: number, a0: number, a1: number, h: number, n = 1)
   return flat(p);
 }
 
+/** Un dodicesimo della ruota: lastra ad arco con due denti, tutta d'un pezzo. */
+function cog(r0: number, r1: number, r2: number, h: number): THREE.BufferGeometry {
+  const half = HOUR / 2 - 0.01;
+  const rim: (readonly [r: number, a: number])[] = [[r1, -half]];
+  for (const middle of [-HOUR / 4, HOUR / 4]) for (const [r, side] of [[r1, -1], [r2, -1], [r2, 1], [r1, 1]] as const) rim.push([r, middle + side * 0.075]);
+  rim.push([r1, half]);
+  for (let i = 0; i <= 6; i++) rim.push([r0, half - (i / 3) * half]);
+  return extrude(rim.map(([r, a]) => [cos(a) * r, sin(a) * r]), h, 0).rotateX(-PI / 2).translate(0, h / 2, 0);
+}
+
+/** Nastro a due facce tra due linee: il fianco di una scala a chiocciola, senza spigoli. */
+function ribbon(low: readonly Vec3[], high: readonly Vec3[]): THREE.BufferGeometry {
+  const p: number[] = [];
+  for (let i = 0; i + 1 < low.length; i++) {
+    const [a, b, c, d] = [low[i]!, low[i + 1]!, high[i + 1]!, high[i]!];
+    p.push(...a, ...b, ...c, ...a, ...c, ...d, ...c, ...b, ...a, ...d, ...c, ...a);
+  }
+  return flat(p);
+}
+
 function flat(points: number[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(points), 3));
@@ -118,8 +143,9 @@ const BRIM = [
   [1, 0.015],
 ] as const;
 
-/** Un vetro che si accende e si spegne quando gli pare; una luce che non si spegne mai. */
+/** Un vetro che si accende e si spegne quando gli pare; uno che dorme poco; una luce che si spegne solo se cade la luna. */
 const WINDOW = 1;
+const SLEEPLESS = 1.3;
 const LANTERN = 2;
 
 /**
@@ -164,10 +190,11 @@ class Mason {
     return this.add(geometry, 'body', { at, rot, tone, outline: this.timber });
   }
 
-  /** Qualche mattone scoperto, sparso: basta a dire pietra. */
-  bricks(count: number, w: number, h: number, tone: number, rnd: (min: number, max: number) => number): this {
+  /** Qualche mattone scoperto, sparso: basta a dire pietra. `openings` sono le quote di porte e finestre. */
+  bricks(count: number, w: number, h: number, tone: number, rnd: Random, openings: readonly Range[] = []): this {
     for (let i = 0; i < count; i++) {
       const y = Math.floor(rnd(0.6, h / 0.15 - 0.4)) * 0.15;
+      if (openings.some(([from, to]) => y > from && y < to)) continue;
       this.add(beam(rnd(0.16, 0.26), 0.1, 0.05), 'accent', { at: [rnd(-0.42, 0.42) * w, y, 0], tone: tone + (i % 3 ? 0.16 : -0.2), outline: this.wall });
     }
     return this;
@@ -179,7 +206,10 @@ class Mason {
     this.wood(beam(0.032, h, 0.03), [x, y + h / 2, 0.07], [0, 0, 0], -0.2);
     this.wood(beam(w, 0.032, 0.03), [x, y + h * 0.46, 0.07], [0, 0, 0], -0.2);
     this.add(beam(w + 0.2, 0.055, 0.16), 'accent', { at: [x, y - 0.07, 0.04], tone: 0.28 });
-    if (shutters) for (const side of [-1, 1]) this.add(beam(w * 0.5, h * 0.94, 0.04), shutters, { at: [x + side * (w * 0.8 + 0.03), y + h * 0.46, 0.09], rot: [0, side * -0.45, 0], tone: -0.3 });
+    if (!shutters) return this;
+    for (const side of [-1, 1]) {
+      this.add(beam(w * 0.5, h * 0.94, 0.04), shutters, { at: [x + side * (w * 0.8 + 0.03), y + h * 0.46, 0.09], rot: [0, side * -0.45, 0], tone: -0.3 });
+    }
     return this;
   }
 
@@ -197,7 +227,8 @@ class Mason {
     for (let i = 0; i < rows; i++) {
       const [t0, f0] = BRIM[i]!;
       const [t1, f1] = i === rows - 1 ? BRIM[6] : BRIM[i + 1]!;
-      this.add(skirt(sides, rx, rz, y + t0 * h - 0.03, f0 * 1.05, y + t1 * h, f1), slot, { tone: tone + (i % 2 ? 0.07 : -0.04), outline: first + Math.floor(i / seams) * 0.5 });
+      const tiles = skirt(sides, rx, rz, y + t0 * h - 0.03, f0 * 1.05, y + t1 * h, f1);
+      this.add(tiles, slot, { tone: tone + (i % 2 ? 0.07 : -0.04), outline: first + Math.floor(i / seams) * 0.5 });
     }
     return this;
   }
@@ -230,19 +261,13 @@ class Mason {
     });
   }
 
-  /** Scala esterna di legno: gradini, fianco, corrimano. */
-  stairs(x0: number, y0: number, x1: number, y1: number, z: number, width: number): this {
-    const [dx, dy] = [x1 - x0, y1 - y0];
-    const n = Math.max(3, Math.round(abs(dy) / 0.095));
-    const step = this.kit.nextSeed();
-    for (let i = 0; i < n; i++) this.add(beam(abs(dx) / n + 0.03, 0.045, width), 'board', { at: [x0 + (dx * (i + 0.5)) / n, y0 + (dy * (i + 1)) / n, z], tone: 0.12, outline: step });
-    const slope = Math.atan2(dy, dx);
-    const long = hypot(dx, dy);
-    const [x, y, front] = [(x0 + x1) / 2, (y0 + y1) / 2, z + width / 2];
-    this.wood(beam(long, 0.075, 0.04), [x, y - 0.03, front], [0, 0, slope]);
-    this.wood(beam(long, 0.04, 0.045), [x, y + 0.3, front], [0, 0, slope]);
-    for (let i = 0; i <= n; i += 3) this.wood(beam(0.032, 0.32, 0.032), [x0 + (dx * i) / n, y0 + (dy * i) / n + 0.15, front]);
-    return this;
+  /** Scala esterna di pietra, tutta d'un pezzo: pochi gradini grandi, una sagoma sola. Sale da `x0` a `x1`, poi il ballatoio fino a `x2`. */
+  steps(x0: number, x1: number, x2: number, h: number, z: number, depth: number, tone: number): this {
+    const n = 5;
+    const profile: [number, number][] = [[x2, -0.3], [x0, -0.3]];
+    for (let i = 0; i < n; i++) profile.push([x0 + ((x1 - x0) * i) / n, (h * (i + 1)) / n], [x0 + ((x1 - x0) * (i + 1)) / n, (h * (i + 1)) / n]);
+    profile.push([x2, h]);
+    return this.add(extrude(profile, depth, 0), 'accent', { at: [0, 0, z], tone });
   }
 
   /** Fonde tutto e lo piega. Da dritto a piegato ogni vertice si sposta di `aBend`: lo shader ne fa una molla. */
@@ -290,11 +315,15 @@ interface Cottage {
   tiles: SlotName;
   tilesTone: number;
   shutters: SlotName;
+  /** Dietro i testi della pagina il disegno resta semplice. */
+  plain?: boolean;
+  /** Un secondo comignolo davanti, dove il titolo non copre il fumo; altrimenti c'è un abbaino. */
+  hearth?: boolean;
   seed: number;
 }
 
 /** Casetta con la cantina di pietra, la scala fuori e un cappello più grande di lei. */
-function cottage(m: Mason, { w, d, side, tone, tiles, tilesTone, shutters, seed }: Cottage): Built {
+function cottage(m: Mason, { w, d, side, tone, tiles, tilesTone, shutters, plain = false, hearth = false, seed }: Cottage): Built {
   const rnd = random(seed);
   const base = 0.62;
   const loft = 0.5;
@@ -303,21 +332,26 @@ function cottage(m: Mason, { w, d, side, tone, tiles, tilesTone, shutters, seed 
   m.wood(beam(w + 0.12, 0.09, d + 0.12), [0, base + 0.03, 0]);
   m.add(beam(w, loft, d), 'accent', { at: [0, base + 0.07 + loft / 2, 0], tone, outline: m.wall });
   m.within([0, 0, d * 0.45], 0, () => {
-    m.bricks(9, w * 0.88, base, tone - 0.1, rnd);
-    m.door(-side * w * 0.24, 0.3, 0.46);
-    m.lantern(-side * w * 0.04, 0.5, side, 0.9);
+    if (!plain) m.bricks(9, w * 0.88, base, tone - 0.1, rnd);
+    m.door(-side * w * 0.29, 0.3, 0.46);
+    if (plain) m.lantern(0, 0.5, side, 0.9);
   });
   m.within([0, base + 0.08, d / 2], 0, () => {
+    m.window(side * w * 0.32, 0.12, 0.24, 0.29, { shutters, glow: SLEEPLESS });
+    if (plain) return;
     for (const x of [-0.48, -0.16, 0.48]) m.wood(beam(0.07, loft, 0.06), [x * w, loft / 2, 0]);
     m.wood(beam(0.06, loft * 1.05, 0.05), [-side * 0.32 * w, loft / 2, 0], [0, 0, side * 0.55]);
-    m.window(side * w * 0.32, 0.12, 0.24, 0.29, { shutters });
     m.add(arch(0.25, 0.42, 0.07), 'board', { at: [side * w * 0.01, 0, 0.02], tone: 0.1 });
   });
-  m.stairs(side * (w / 2 + 0.36), 0, side * w * 0.12, base + 0.06, d / 2 + 0.2, 0.3);
-  m.add(beam(w * 0.3, 0.06, 0.36), 'board', { at: [0, base + 0.04, d / 2 + 0.18], tone: 0.05 });
-  m.hat(4, w / 2 + 0.24, d / 2 + 0.24, eaves, 1.02, tiles, tilesTone, { seams: 3 });
-  m.dormer([-side * 0.04, eaves + 0.14, d / 2 + 0.04], 0.86, tone, tiles, tilesTone + 0.05, LANTERN);
-  return { height: eaves + 1.02, smoke: [m.chimney(-side * w * 0.3, eaves + 0.05, -0.05, 0.72, 0.22, side * 0.12)] };
+  m.hat(4, w / 2 + 0.24, d / 2 + 0.24, eaves, 1.02, tiles, tilesTone, { seams: plain ? 6 : 3 });
+  if (!plain) {
+    m.steps(side * (w / 2 + 0.4), side * w * 0.13, side * w * -0.08, base + 0.08, d / 2 + 0.16, 0.4, tone + 0.3);
+    m.within([0, 0, d / 2 + 0.36], 0, () => m.lantern(side * w * 0.08, 0.53, side, 1.05));
+    if (!hearth) m.dormer([-side * 0.04, eaves + 0.14, d / 2 + 0.04], 0.86, tone, tiles, tilesTone + 0.05, LANTERN);
+  }
+  const smoke = [m.chimney(-side * w * 0.3, eaves + 0.05, -0.05, 0.72, 0.22, side * 0.12)];
+  if (hearth) smoke.push(m.chimney(side * w * 0.17, eaves + 0.03, d / 2 + 0.02, 0.27, 0.2, side * 0.1));
+  return { height: eaves + 1.02, smoke };
 }
 
 interface Townhouse {
@@ -359,7 +393,10 @@ function townhouse(m: Mason, { w, d, floors, roof, side, tone, tiles, tilesTone,
       for (const x of plain ? [-0.49, 0.49] : [-0.49, 0, 0.49]) m.wood(beam(0.09, h, 0.06), [x * wide, h / 2, 0]);
       if (!plain && i % 2) for (const x of [-1, 1]) m.wood(beam(0.07, h * 1.02, 0.05), [x * wide * 0.37, h / 2, 0], [0, 0, x * -0.42]);
       const count = plain ? 1 : 2;
-      for (let k = 0; k < count; k++) m.window((count === 1 ? rnd(-0.1, 0.1) : (k - 0.5) * 0.5) * wide, h * 0.26 + rnd(-0.04, 0.04), 0.32, 0.46, { shutters: i % 2 ? undefined : shutters });
+      for (let k = 0; k < count; k++) {
+        const x = (count === 1 ? rnd(-0.1, 0.1) : (k - 0.5) * 0.5) * wide;
+        m.window(x, h * 0.26 + rnd(-0.04, 0.04), 0.32, 0.46, { shutters: i % 2 ? undefined : shutters });
+      }
     });
     // La parete verso la luna ha una finestra sola, e si vede da lontano.
     if (i > 0) m.within([shift + (side * wide) / 2, y, 0], (side * PI) / 2, () => m.window(rnd(-0.2, 0.2), h * 0.28, 0.32, 0.42));
@@ -381,31 +418,43 @@ function townhouse(m: Mason, { w, d, floors, roof, side, tone, tiles, tilesTone,
 }
 
 /** Quota del quadrante sulla torre: esce appena sopra il titolo. */
-const FACE = { y: 7.28, z: 0.86, r: 0.56 };
+const FACE = { y: 7.2, z: 0.86, r: 0.52 };
 
 /** La torre dell'orologio, con la scala che le gira intorno e la porta a mezz'aria. */
 function tower(m: Mason): Built {
   const rnd = random(4);
+  // Dieci lati: una faccia guarda avanti per la porta e nessuna si vede di taglio.
+  const SIDES = 10;
   const stone = (r1: number, r0: number, y0: number, y1: number, tone: number): void => {
-    m.add(new THREE.CylinderGeometry(r1, r0, y1 - y0, 8, Math.ceil((y1 - y0) / 0.5)).toNonIndexed(), 'accent', { at: [0, (y0 + y1) / 2, 0], rot: [0, PI / 8, 0], tone, outline: m.wall });
+    const shaft = new THREE.CylinderGeometry(r1, r0, y1 - y0, SIDES, Math.ceil((y1 - y0) / 0.5)).toNonIndexed();
+    m.add(shaft, 'accent', { at: [0, (y0 + y1) / 2, 0], rot: [0, PI / SIDES, 0], tone, outline: m.wall });
   };
   stone(0.76, 0.9, -0.4, 1.75, 0.02);
   stone(0.7, 0.76, 1.75, 3.9, 0.08);
   stone(0.76, 0.7, 3.9, 6, 0.02);
   stone(1.06, 0.76, 6, 6.4, -0.1);
-  for (const [r, y] of [[0.76, 1.75], [0.7, 3.9], [0.76, 6]] as const) m.wood(new THREE.CylinderGeometry(r + 0.07, r + 0.04, 0.14, 8), [0, y, 0], [0, PI / 8, 0]);
-  for (const [turn, r] of [[0, 0.75], [-PI / 4, 0.76], [PI / 4, 0.76]] as const) m.within([sin(turn) * r, 0, cos(turn) * r], turn, () => m.bricks(9, 0.6, 5.6, 0.02, rnd));
+  for (const [r, y] of [[0.76, 1.75], [0.7, 3.9], [0.76, 6]] as const) m.wood(new THREE.CylinderGeometry(r + 0.07, r + 0.04, 0.14, SIDES), [0, y, 0], [0, PI / SIDES, 0]);
+  const openings: Range[] = [[0.8, 1.75], [2.45, 3.2], [4.15, 5.7]];
+  for (const turn of [0, -PI / 5, PI / 5]) m.within([sin(turn) * 0.75, 0, cos(turn) * 0.75], turn, () => m.bricks(16, 0.46, 5.6, 0.02, rnd, openings));
   for (const [a, y] of [[-0.35, 2.6], [0.3, 4.3], [-0.1, 5.1]] as const) m.within([sin(a) * 0.68, y, cos(a) * 0.68], a, () => m.window(0, 0, 0.2, 0.42));
   // La scala parte da terra dalla parte della piazza, sale passando davanti e poi gira dietro.
   const helix = (t: number, r: number, up: number): Vec3 => [cos(PI * (1 - 3 * t)) * r, t * 4.6 + up, sin(PI * (1 - 3 * t)) * r];
   const STEPS = 45;
-  const step = m.timber + 0.5;
+  const turns = (r: number, up: number): Vec3[] => Array.from({ length: 85 }, (_, i) => helix(i / 84, r, up));
   for (let i = 0; i < STEPS; i++) {
     const t = (i + 0.5) / STEPS;
-    m.add(beam(0.42, 0.07, 0.27), 'board', { at: helix(t, 1.06, 0), rot: [0, PI * (3 * t - 1), 0], tone: i % 2 ? 0.2 : 0.02, outline: step });
-    if (i % 4 === 0) m.wood(beam(0.04, 0.36, 0.04), helix(t, 1.25, 0.18));
+    m.add(beam(0.42, 0.07, 0.27), 'board', { at: helix(t, 1.05, 0), rot: [0, PI * (3 * t - 1), 0], tone: i % 2 ? 0.2 : 0.02, outline: m.timber });
+    if (i % 5 === 0) m.wood(beam(0.045, 0.4, 0.045), helix(t, 1.26, 0.2));
   }
-  for (const [up, r] of [[0.37, 0.03], [-0.05, 0.045]] as const) m.wood(tube(Array.from({ length: 28 }, (_, i) => helix(i / 27, 1.26, up)), r, 84, 4), [0, 0, 0]);
+  // Il fianco copre le teste dei gradini: a gesso resta una spirale pulita.
+  m.add(ribbon(turns(1.27, -0.1), turns(1.27, 0.09)), 'board', { tone: -0.12, outline: m.timber });
+  m.wood(tube(turns(1.27, 0.41), 0.032, 84, 4), [0, 0, 0]);
+  // In cima un pianerottolo, e la porta del campanaro.
+  const landing = helix(1, 1.02, 0);
+  m.wood(beam(0.62, 0.09, 0.6), [landing[0], landing[1] + 0.02, -0.24]);
+  m.wood(beam(0.07, 0.62, 0.07), [1.27, landing[1] + 0.26, 0.02]);
+  m.wood(beam(0.06, 0.5, 0.06), [0.98, landing[1] - 0.2, -0.1], [0, 0, 0.75]);
+  m.within([0.7, landing[1] + 0.06, -0.24], PI / 2, () => m.door(0, 0.34, 0.6, true));
   m.within([0, 0.9, 0.79], 0, () => m.door(0.1, 0.36, 0.6, true).lantern(0.42, 0.72, 1, 1.4));
 
   m.add(beam(1.72, 1.62, 1.6), 'accent', { at: [0, 7.21, 0], tone: 0.06 });
@@ -414,8 +463,11 @@ function tower(m: Mason): Built {
   // Il quadrante: smalto chiaro, dodici tacche, un cerchio d'ottone.
   m.within([0, FACE.y, FACE.z - 0.06], 0, () => {
     m.add(new THREE.CylinderGeometry(FACE.r, FACE.r, 0.08, 28), 'cream', { rot: [PI / 2, 0, 0], glow: 0.32 });
-    m.add(new THREE.TorusGeometry(FACE.r + 0.03, 0.06, 6, 28), 'copper', { at: [0, 0, 0.03], tone: -0.08 });
-    for (let i = 0; i < 12; i++) m.wood(beam(i % 3 ? 0.035 : 0.06, i % 3 ? 0.09 : 0.14, 0.02), [sin(i * HOUR) * FACE.r * 0.8, cos(i * HOUR) * FACE.r * 0.8, 0.05], [0, 0, -i * HOUR], -0.5);
+    m.add(new THREE.TorusGeometry(FACE.r + 0.03, 0.055, 6, 28), 'copper', { at: [0, 0, 0.03], tone: -0.08 });
+    for (let i = 0; i < 12; i++) {
+      const [w, h] = i % 3 ? [0.035, 0.09] : [0.06, 0.14];
+      m.wood(beam(w, h, 0.02), [sin(i * HOUR) * FACE.r * 0.8, cos(i * HOUR) * FACE.r * 0.8, 0.05], [0, 0, -i * HOUR], -0.5);
+    }
   });
   // Sopra il quadrante la cella della campana, aperta.
   for (const [x, z] of [[-0.6, 0.55], [0.6, 0.55], [-0.6, -0.55], [0.6, -0.55]] as const) m.add(beam(0.16, 1, 0.16), 'accent', { at: [x, 8.55, z] });
@@ -433,7 +485,8 @@ const FACES: readonly ((m: Mason) => void)[] = [
     for (let i = 0; i < 13; i++) {
       const a = (i / 13) * PI * 2 + 0.24;
       const long = i % 2 ? 0.2 : 0.3;
-      m.add(new THREE.ConeGeometry(0.085, long, 4), 'secondary', { at: [cos(a) * (0.29 + long / 2), -0.5 + sin(a) * (0.29 + long / 2), -0.03], rot: [0, 0, a - PI / 2 + 0.25], tone: i % 2 ? -0.42 : -0.24, outline: m.wall });
+      const at: Vec3 = [cos(a) * (0.29 + long / 2), -0.5 + sin(a) * (0.29 + long / 2), -0.03];
+      m.add(new THREE.ConeGeometry(0.085, long, 4), 'secondary', { at, rot: [0, 0, a - PI / 2 + 0.25], tone: i % 2 ? -0.42 : -0.24, outline: m.wall });
     }
     m.add(new THREE.SphereGeometry(0.31, 16, 10), 'secondary', { at: [0, -0.5, 0], scale: [1, 1.04, 0.5], tone: 0.04 });
     for (const side of [-1, 1]) {
@@ -447,7 +500,8 @@ const FACES: readonly ((m: Mason) => void)[] = [
     for (let i = 0; i < 9; i++) {
       const a = PI / 2 + (i - 4) * 0.33;
       const long = 0.32 - abs(i - 4) * 0.018;
-      m.add(new THREE.ConeGeometry(0.06, long, 4), 'tint1', { at: [cos(a) * (0.2 + long / 2), -0.42 + sin(a) * (0.13 + long / 2), -0.03], rot: [0, 0, a - PI / 2], tone: i % 2 ? 0.35 : -0.25, outline: m.wall });
+      const at: Vec3 = [cos(a) * (0.2 + long / 2), -0.42 + sin(a) * (0.13 + long / 2), -0.03];
+      m.add(new THREE.ConeGeometry(0.06, long, 4), 'tint1', { at, rot: [0, 0, a - PI / 2], tone: i % 2 ? 0.35 : -0.25, outline: m.wall });
     }
     const [top, tip, low, brow]: Vec3[] = [[0, -0.2, 0.06], [0, -0.74, 0.13], [0, -0.98, 0.02], [0, -0.32, 0.17]];
     for (const side of [-1, 1]) {
@@ -460,16 +514,17 @@ const FACES: readonly ((m: Mason) => void)[] = [
   },
   // Restare: un blocco che non si sposta.
   (m) => {
-    m.add(beam(0.54, 0.6, 0.24), 'tint2', { at: [0, -0.56, 0] });
-    m.add(beam(0.68, 0.16, 0.32), 'tint2', { at: [0, -0.24, 0], tone: 0.14 });
-    m.add(beam(0.42, 0.08, 0.05), 'tint2', { at: [0, -0.4, 0.13], tone: 0.45 });
+    m.add(beam(0.54, 0.6, 0.24), 'tint2', { at: [0, -0.56, 0], tone: 0.34 });
+    m.add(beam(0.68, 0.16, 0.32), 'tint2', { at: [0, -0.24, 0], tone: -0.22 });
+    m.add(beam(0.42, 0.08, 0.05), 'tint2', { at: [0, -0.4, 0.13], tone: -0.22 });
     for (const side of [-1, 1]) m.add(beam(0.15, 0.06, 0.03), 'rubber', { at: [side * 0.13, -0.52, 0.125] });
-    m.add(beam(0.09, 0.2, 0.08), 'tint2', { at: [0, -0.56, 0.14], tone: 0.3 });
+    m.add(beam(0.09, 0.2, 0.08), 'tint2', { at: [0, -0.56, 0.14], tone: 0.55 });
     m.add(beam(0.32, 0.07, 0.03), 'rubber', { at: [0, -0.74, 0.125] });
   },
   // Chiamare: una campana con la bocca aperta.
   (m) => {
-    m.add(softLathe([[0, 0.4], [0.1, 0.38], [0.19, 0.27], [0.23, 0.1], [0.29, -0.12], [0.4, -0.36], [0.37, -0.42], [0, -0.42]], 16), 'tint3', { at: [0, -0.5, 0], scale: [1, 1, 0.55] });
+    const bell = softLathe([[0, 0.4], [0.1, 0.38], [0.19, 0.27], [0.23, 0.1], [0.29, -0.12], [0.4, -0.36], [0.37, -0.42], [0, -0.42]], 16);
+    m.add(bell, 'tint3', { at: [0, -0.5, 0], scale: [1, 1, 0.55] });
     m.add(new THREE.SphereGeometry(0.13, 12, 8), 'rubber', { at: [0, -0.68, 0.12], scale: [0.85, 1.25, 0.5] });
     for (const side of [-1, 1]) {
       m.add(beam(0.16, 0.045, 0.04), 'rubber', { at: [side * 0.11, -0.4, 0.115], rot: [0, side * 0.3, side * -0.5] });
@@ -497,11 +552,26 @@ interface House {
   /** Secondi prima che l'onda della campana la raggiunga. */
   wait: number;
   phase: number;
-  /** Di quanto si fa avanti sugli schermi stretti, dove i lati non si vedono. */
-  slide: number;
+  /** Sugli schermi stretti i lati non si vedono: di quanto viene verso il centro e di quanto scende, per stare accanto alla luna. */
+  tuck: readonly [aside: number, down: number];
+}
+
+/** Il lotto: dove sta una casa, da che parte si sporge, quando arriva. */
+interface Plot {
+  at: readonly [x: number, z: number];
+  yaw: number;
+  reach: readonly [x: number, z: number];
+  delay: number;
+  curl?: Bend['curl'];
+  tuck?: House['tuck'];
+  tap?: string;
 }
 
 const LEAN = { stiffness: 78, damping: 6.2 } as const;
+/** Quanto si stacca da terra una casa che sobbalza. */
+const HOP = 0.95;
+/** Quando l'oggetto si smonta le case fanno largo: di lato e indietro. */
+const ROOM = { aside: 0.5, back: 0.4 } as const;
 
 export function create({ kit, emit, materials, rig, reducedMotion }: SetContext): HubSet {
   const rnd = random(31);
@@ -520,41 +590,59 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   /** La sera: più la luna è vicina, più ogni banda scivola in quella sotto. */
   const evening = (color: Vec3Node, below: Vec3Node, amount: number): Vec3Node => mix(color, below, near.mul(amount)) as unknown as Vec3Node;
 
-  /** La vernice del kit con quattro cose in più che servono a questa città: la sera, la luna che fa luce, le finestre che vivono da sole e la piega. */
-  const cityPaint = (bends: boolean): THREE.MeshBasicNodeMaterial => {
+  /** Le candele della corona scaldano la pietra sotto, a gradini: ogni candela spenta stringe la pozza. */
+  const candles = uniform(3.3);
+  const candlelight = (color: Vec3Node): Vec3Node => {
+    const from = positionWorld.xz.sub(vec2(0, -2)).toVar();
+    const strength = float(1).sub(length(from).div(candles)).add(kit.grain(from.mul(0.3) as unknown as Vec2Node).g.sub(0.5).mul(0.2));
+    const pool = floor(strength.clamp(0, 0.999).mul(4)).div(3);
+    return mix(color, color.mul(0.5).add(kit.tone('secondary', 0.12).mul(0.6)), pool.mul(0.8)) as unknown as Vec3Node;
+  };
+
+  /**
+   * La vernice del kit con ciò che serve a questa città: la sera, le finestre che vivono da sole e, per le case, la piega
+   * e la luna che fa luce sulle pareti che la guardano. Il resto (piazza, nuvole, maschere) prende la luce delle candele.
+   */
+  const cityPaint = (house: boolean): THREE.MeshBasicNodeMaterial => {
     const cel = attribute<'vec4'>('aCel', 'vec4');
     const slot = int(cel.x.add(0.5));
-    const band = (bank: typeof u.palLit, name: string): Vec3Node => varying(materials.shift(bank.element(slot) as unknown as Vec3Node, cel.w as unknown as FloatNode), name) as unknown as Vec3Node;
-    const lit = band(u.palLit, 'vCityLit');
+    const band = (bank: typeof u.palLit, name: string): Vec3Node =>
+      varying(materials.shift(bank.element(slot) as unknown as Vec3Node, cel.w as unknown as FloatNode), name) as unknown as Vec3Node;
+    const own = band(u.palLit, 'vCityLit');
+    const lit = house ? own : candlelight(own);
     const mid = band(u.palMid, 'vCityMid');
     const shade = band(u.palShade, 'vCityShade');
     const seed = varying(cel.y, 'vCitySeed') as unknown as FloatNode;
     const source = varying(cel.z, 'vCitySource') as unknown as FloatNode;
 
     const id = floor(seed.mul(2).add(0.5));
-    const isWindow = step(0.75, source).mul(step(source, 1.5));
-    // Ogni finestra ha il suo giro di 9-23 secondi: se ne accende o spegne una alla volta.
-    const turn = fract(kit.time.div(hash(id).mul(14).add(9)).add(hash(id.add(7))));
-    const isLit = step(turn, near.mul(0.2).add(0.74)).mul(step(hash(id.add(3)), alight));
-    const awake = bends ? (userData('awake', 'float') as unknown as FloatNode) : float(0);
+    const isLight = step(0.75, source);
+    // Ogni finestra ha il suo giro, da 14 a 40 secondi: se ne accende o spegne una alla volta.
+    const turn = fract(kit.time.div(hash(id).mul(26).add(14)).add(hash(id.add(7))));
+    const share = source.sub(WINDOW).mul(0.75).add(0.72).add(near.mul(0.2));
+    const isLit = step(turn, share).mul(step(hash(id.add(3)), alight));
+    const awake = house ? (userData('awake', 'float') as unknown as FloatNode) : float(0);
     const on = max(isLit, awake).clamp(0, 1);
-    const glow = mix(source.min(1), on, isWindow) as unknown as FloatNode;
-    const dark = isWindow.mul(float(1).sub(on));
+    const glow = mix(source, on, isLight) as unknown as FloatNode;
+    const dark = isLight.mul(float(1).sub(on));
     const pane = (color: Vec3Node, tone: number): Vec3Node => mix(color, kit.tone('body', tone), dark) as unknown as Vec3Node;
-    const paint = materials.painted(pane(evening(lit, mid, 0.7), 0.1), pane(evening(mid, shade, 0.6), 0), pane(evening(shade, shade.mul(0.6) as unknown as Vec3Node, 0.6), -0.2), glow);
-
-    // Le pareti girate verso la luna prendono la sua luce, in una quarta banda col bordo a pennello.
-    const away = moon.sub(positionWorld).toVar();
-    const facing = dot(normalize(normalWorld), normalize(vec3(away.x, away.y.mul(0.3).add(0.4), 1.1)));
-    const stroke = kit.grain(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y).mul(0.4) as unknown as Vec2Node).g.sub(0.5).mul(0.3);
-    const reach = smoothstep(14, 5, length(away)).mul(near.mul(0.25).add(0.5));
-    const moonlight = smoothstep(0.6, 0.66, facing.add(stroke)).mul(reach).mul(float(1).sub(glow));
+    const deep = evening(shade, shade.mul(0.6) as unknown as Vec3Node, 0.6);
+    const paint = materials.painted(pane(evening(lit, mid, 0.7), 0.1), pane(evening(mid, shade, 0.6), 0), pane(deep, -0.2), glow);
+    const dusk = paint.rgb.mul(float(1).sub(near.mul(0.5).mul(float(1).sub(glow))));
 
     const material = new THREE.MeshBasicNodeMaterial();
-    material.name = bends ? 'motivo-case' : 'motivo-cose';
-    if (bends) material.positionNode = positionLocal.add(attribute<'vec3'>('aBend', 'vec3').mul((userData('lean', 'float') as unknown as FloatNode).sub(1)));
-    material.colorNode = vec4(mix(paint.rgb, kit.tone('accent', 0.6), moonlight), 1);
+    material.name = house ? 'motivo-case' : 'motivo-cose';
+    material.colorNode = vec4(dusk, 1);
     material.mrtNode = materials.layer('set', seed);
+    if (house) {
+      material.positionNode = positionLocal.add(attribute<'vec3'>('aBend', 'vec3').mul((userData('lean', 'float') as unknown as FloatNode).sub(1)));
+      // Una quarta banda, col bordo a pennello e la tinta della parete: chiara di luna.
+      const away = moon.sub(positionWorld).toVar();
+      const facing = dot(normalize(normalWorld), normalize(vec3(away.x, away.y.mul(0.3).add(0.4), 1.1)));
+      const stroke = kit.grain(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y).mul(0.4) as unknown as Vec2Node).g.sub(0.5).mul(0.3);
+      const moonlight = smoothstep(0.6, 0.66, facing.add(stroke)).mul(smoothstep(15, 6, length(away))).mul(float(1).sub(glow));
+      material.colorNode = vec4(mix(dusk, mix(lit, mix(kit.tone('accent', 0.5), kit.tone('secondary', 0.55), dawn), 0.3), moonlight), 1);
+    }
     return kit.owns(material);
   };
   const housePaint = cityPaint(true);
@@ -577,10 +665,10 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       const from = cameraPosition.xy.add(positionWorld.xy.sub(cameraPosition.xy).mul(ratio)).sub(moon.xy).toVar();
       const reach = length(from).toVar();
       const blot = kit.grain(from.mul(0.21) as unknown as Vec2Node).toVar();
-      const evenly = reach.add(blot.r.sub(0.5).mul(0.16));
-      let out = evening(color, color.mul(0.55) as unknown as Vec3Node, 0.8);
-      out = mix(out, kit.tone('tint3', -0.3), near.mul(0.5).mul(smoothstep(4.5, 1.2, reach))) as unknown as Vec3Node;
-      out = mix(out, kit.tone('secondary', 0.35), dawn.mul(0.5).mul(smoothstep(5, 1, reach))) as unknown as Vec3Node;
+      const evenly = reach.add(blot.r.sub(0.5).mul(0.07));
+      let out = evening(color, color.mul(kit.tone('tint2', 0.1)).mul(0.62) as unknown as Vec3Node, 1);
+      out = mix(out, kit.tone('tint3', -0.52), near.mul(0.7).mul(smoothstep(4.6, 1.3, reach))) as unknown as Vec3Node;
+      out = mix(out, kit.tone('secondary', 0.35), dawn.mul(0.6).mul(smoothstep(5.4, 1, reach))) as unknown as Vec3Node;
       for (const [radius, strength] of [[2.3, 0.12], [1.86, 0.16], [1.48, 0.2]] as const) {
         out = mix(out, kit.tone('accent', 0.55), smoothstep(radius + 0.012, radius - 0.012, evenly).mul(strength)) as unknown as Vec3Node;
       }
@@ -588,7 +676,7 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       const ring = floor(lane).toVar();
       const count = ring.mod(4).add(5);
       const around = atan(from.y, from.x).div(PI * 2).add(0.5);
-      const walk = around.mul(count).add(hash(ring).mul(9)).add(kit.time.mul(0.006).mul(count)).toVar();
+      const walk = around.mul(count).add(hash(ring).mul(9)).add(kit.time.mul(reducedMotion ? 0 : 0.006).mul(count)).toVar();
       const seat = floor(walk).mod(count).add(ring.mul(16)).toVar();
       const part = fract(walk).toVar();
       const long = hash(seat.add(5)).mul(0.5).add(0.14);
@@ -610,10 +698,14 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   ].map(({ z, y, tone, period, speed, size, delay }, i) => {
     const m = new Mason(kit);
     const half = (7.1 - z) * 0.62 + 4;
-    const bumps = Array.from({ length: 8 }, (_, k) => ({ x: ((k + rnd(-0.25, 0.25)) / 8) * period, r: rnd(0.9, 1.5) * size, up: rnd(-0.35, 0.25) * size, back: rnd(-0.7, 0.7) }));
+    const bumps = Array.from({ length: 8 }, (_, k) => {
+      const x = ((k + rnd(-0.25, 0.25)) / 8) * period;
+      return { x, r: rnd(0.9, 1.5) * size, up: rnd(-0.35, 0.25) * size, back: rnd(-0.7, 0.7) };
+    });
     for (let lap = Math.floor(-half / period) - 1; lap * period < half; lap++) {
       for (const { x, r, up, back } of bumps) {
-        m.add(new THREE.SphereGeometry(1, 14, 7, 0, PI * 2, 0, PI * 0.55), 'accent', { at: [x + lap * period, up, back], scale: [r * 1.25, r * 0.86, r], tone: tone + (r > 1.2 * size ? 0.08 : 0), outline: m.wall });
+        const dome = new THREE.SphereGeometry(1, 14, 7, 0, PI * 2, 0, PI * 0.55);
+        m.add(dome, 'accent', { at: [x + lap * period, up, back], scale: [r * 1.25, r * 0.86, r], tone: tone + (r > 1.2 * size ? 0.08 : 0), outline: m.wall });
       }
     }
     m.add(beam(half * 2 + period * 2, 3.2, 1), 'accent', { at: [0, -1.5, 0.2], tone, outline: m.wall });
@@ -636,7 +728,7 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       const pixel = fwidth(r).max(0.004);
       const joint = smoothstep(pixel.mul(0.4), pixel.mul(1.4).add(0.03), seam);
       const lit = base.mul(stone.mul(0.22).add(0.89)).mul(joint.mul(0.3).add(0.7)) as unknown as Vec3Node;
-      return evening(lit, lit.mul(0.5) as unknown as Vec3Node, 0.8);
+      return candlelight(evening(lit, lit.mul(0.4) as unknown as Vec3Node, 0.95));
     },
   });
   plaza.geometry.dispose();
@@ -650,7 +742,11 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   for (const [r0, r1, n, tone] of [[0.72, 1.5, 6, 0.26], [1.54, 2.5, 12, 0.12]] as const) {
     for (let i = 0; i < n; i++) slabs.add(wedge(r0, r1, (i / n) * PI * 2 + 0.012, ((i + 1) / n) * PI * 2 - 0.012, 0.06, 5), 'accent', { tone: tone + rnd(-0.07, 0.07) });
   }
-  slabs.add(new THREE.CylinderGeometry(0.62, 0.66, 0.1, 24), 'copper', { at: [0, 0.03, 0], tone: -0.15 });
+  // In mezzo, un medaglione con la luna.
+  slabs.add(new THREE.CylinderGeometry(0.64, 0.68, 0.1, 28), 'copper', { at: [0, 0.03, 0], tone: -0.1 });
+  slabs.add(new THREE.CylinderGeometry(0.5, 0.5, 0.02, 24), 'accent', { at: [0, 0.085, 0], tone: -0.5 });
+  slabs.add(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 24), 'cream', { at: [0, 0.095, 0], tone: 0 });
+  slabs.add(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 24), 'accent', { at: [0.13, 0.105, -0.05], tone: -0.5 });
   const base = kit.piece('lastre', { at: HEART, entrance: 'grow', loose: 0.15 });
   base.mesh(slabs.finish(), plainPaint);
 
@@ -658,56 +754,106 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   for (let i = 0; i < 12; i++) {
     const a = i * HOUR;
     const stone = { tone: i % 2 ? 0.36 : 0, outline: kit.nextSeed() };
-    crown.add(wedge(2.66, 3.86, a - HOUR / 2 + 0.01, a + HOUR / 2 - 0.01, 0.1, 6), 'accent', stone);
-    for (let k = 0; k < 4; k++) crown.add(wedge(3.86, 4.12, a + ((k - 1.5) * HOUR) / 4 - 0.04, a + ((k - 1.5) * HOUR) / 4 + 0.04, 0.1), 'accent', stone);
-    for (let k = 1; k < 5; k++) crown.add(wedge(3.6, 3.76, a + (k * HOUR) / 5 - 0.011, a + (k * HOUR) / 5 + 0.011, 0.106), 'accent', { ...stone, tone: -0.4 });
+    crown.add(cog(2.66, 3.86, 4.18, 0.1), 'accent', { rot: [0, -a, 0], ...stone });
     // La tacca delle dodici è una luna: si vede girare.
     if (i === 6) {
       crown.add(new THREE.CylinderGeometry(0.4, 0.42, 0.08, 20), 'copper', { at: [cos(a) * 3.22, 0.1, sin(a) * 3.22], tone: 0.1 });
-      crown.add(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 18), 'accent', { at: [cos(a) * 3.22 + 0.1, 0.13, sin(a) * 3.22 + 0.06], tone: -0.4 });
+      crown.add(new THREE.CylinderGeometry(0.31, 0.31, 0.04, 18), 'accent', { at: [cos(a) * 3.22 + 0.15, 0.13, sin(a) * 3.22 + 0.08], tone: 0 });
     } else crown.add(wedge(i % 3 ? 3 : 2.8, 3.5, a - (i % 3 ? 0.035 : 0.055), a + (i % 3 ? 0.035 : 0.055), 0.14), 'copper', { tone: i % 3 ? -0.2 : 0.05 });
   }
   const dial = kit.piece('quadrante', { at: HEART, entrance: 'grow', delay: 0.06, loose: 0.15, tap: "Fai scattare l'ora" });
-  dial.mesh(crown.finish(), plainPaint);
+  const ring = dial.moving('anello');
+  ring.mesh(crown.finish(), plainPaint);
+  // Le lancette della piazza, ferro battuto steso a terra: segnano la stessa ora della torre.
+  const irons = [[2.44, 0.13], [1.62, 0.17]].map(([long, wide], i) => {
+    const m = new Mason(kit);
+    const half = (side: number): [number, number][] => [[side * wide! * 0.45, 0.62], [side * wide!, long! * 0.72], [side * wide! * 2.1, long! * 0.72]];
+    const blade: [number, number][] = [...half(1), [0, long!], ...half(-1).toReversed()];
+    m.add(extrude(blade, 0.05, 0), 'body', { at: [0, 0.1 + i * 0.05, 0], rot: [-PI / 2, 0, 0], tone: -0.5 });
+    const iron = dial.moving(`ferro-${i}`);
+    iron.mesh(m.finish(), plainPaint);
+    return iron;
+  });
 
   // ---------------------------------------------------------------- le case
   const houses: House[] = [];
-  const build = (name: string, at: readonly [x: number, z: number], yaw: number, reach: readonly [number, number], delay: number, plan: (m: Mason) => Built, { tap = 'Raddrizza la casa', curl = [0.72, 0.3], slide = 0 }: { tap?: string; curl?: Bend['curl']; slide?: number } = {}): House => {
+  const build = (name: string, { at, yaw, reach, delay, curl = [0.72, 0.3], tuck = [0, 0], tap = 'Raddrizza la casa' }: Plot, plan: (m: Mason) => Built): House => {
     const m = new Mason(kit);
     const { height, smoke } = plan(m);
     // La luna sta dove sta: la direzione si dà nel mondo e qui si riporta nel piano della casa.
     const bend: Bend = { height, reach: [reach[0] * cos(yaw) - reach[1] * sin(yaw), reach[0] * sin(yaw) + reach[1] * cos(yaw)], curl };
-    const piece = kit.piece(name, { at: [at[0], FLOOR, at[1]], rot: [0, yaw, 0], entrance: 'fold', delay, loose: 0.5, apart: [Math.sign(at[0]) * 0.5, 0, -0.4], tap });
+    const apart: Vec3 = [Math.sign(at[0]) * ROOM.aside, 0, -ROOM.back];
+    const piece = kit.piece(name, { at: [at[0], FLOOR, at[1]], rot: [0, yaw, 0], entrance: 'fold', delay, loose: 0.5, apart, tap });
     const mesh = piece.mesh(m.finish(bend), housePaint);
     mesh.userData.lean = 1;
     mesh.userData.awake = 0;
-    const house: House = { name, piece, mesh, at: new THREE.Vector3(at[0], FLOOR, at[1]), yaw, bend, smoke, delay, lean: new Spring(LEAN, 1), hop: new Spring({ stiffness: 210, damping: 9 }), hold: 0, wait: Infinity, phase: rnd(0, 6), slide };
+    const house: House = {
+      name,
+      piece,
+      mesh,
+      at: new THREE.Vector3(at[0], FLOOR, at[1]),
+      yaw,
+      bend,
+      smoke,
+      delay,
+      tuck,
+      lean: new Spring(LEAN, 1),
+      hop: new Spring({ stiffness: 210, damping: 9 }),
+      hold: 0,
+      wait: Infinity,
+      phase: rnd(0, 6),
+    };
     houses.push(house);
     return house;
   };
   const low = { curl: [0.6, 0.35] } as const;
-  build('casa-1', [-4.1, -5.5], -0.12, [0.62, 0.15], 0.12, (m) => cottage(m, { w: 1.62, d: 1.25, side: 1, tone: 0, tiles: 'tint2', tilesTone: -0.16, shutters: 'tint3', seed: 1 }), low);
-  build('casa-2', [-7.2, -6.6], 0.1, [0.75, 0.15], 0.2, (m) => cottage(m, { w: 1.9, d: 1.4, side: 1, tone: -0.1, tiles: 'accent', tilesTone: -0.42, shutters: 'tint1', seed: 2 }), low);
-  const right = build('casa-3', [7.6, -6.5], -0.1, [-0.7, 0.15], 0.24, (m) => cottage(m, { w: 1.75, d: 1.3, side: -1, tone: -0.05, tiles: 'tint2', tilesTone: -0.2, shutters: 'tint1', seed: 3 }), low);
-  const left = build('casa-4', [-5.1, -9.3], 0.1, [2.3, 0.5], 0.3, (m) => townhouse(m, { w: 1.45, d: 1.4, floors: [1.2, 1.15, 1.1, 1.05, 1, 0.95, 0.95], roof: 1.25, side: 1, tone: -0.12, tiles: 'body', tilesTone: -0.3, shutters: 'tint3', turret: true, seed: 5 }), { slide: 1.5 });
-  build('casa-5', [-8.2, -9.8], 0.25, [2.3, 0.5], 0.36, (m) => townhouse(m, { w: 2, d: 1.7, floors: [1.2, 1.1, 1.05, 1, 0.9], roof: 2.6, side: 1, tone: -0.2, tiles: 'tint2', tilesTone: -0.45, shutters: 'tint1', plain: true, seed: 9 }), { slide: 1.8 });
-  const belfry = build('torre', [4.95, -8.5], -0.1, [-1.75, 0.5], 0.26, tower, { tap: 'Suona la torre', curl: [0.9, 0.2], slide: 1.2 });
-  build('casa-6', [7.9, -10.6], -0.22, [-2.2, 0.5], 0.36, (m) => townhouse(m, { w: 1.9, d: 1.7, floors: [1.2, 1.1, 1.05, 1, 0.95], roof: 2.8, side: -1, tone: -0.16, tiles: 'body', tilesTone: -0.3, shutters: 'tint3', turret: true, seed: 14 }), { slide: 1.8 });
-  build('casa-7', [10.8, -9.6], -0.3, [-2.4, 0.4], 0.42, (m) => townhouse(m, { w: 2, d: 1.7, floors: [1.2, 1.1, 1.05], roof: 2.9, side: -1, tone: -0.22, tiles: 'tint2', tilesTone: -0.45, plain: true, seed: 21 }));
-  build('casa-8', [-10.9, -9], 0.35, [2.4, 0.4], 0.42, (m) => townhouse(m, { w: 2, d: 1.7, floors: [1.2, 1.1, 1.05], roof: 2.9, side: 1, tone: -0.24, tiles: 'accent', tilesTone: -0.5, plain: true, seed: 27 }));
+  const TALL = [1.2, 1.1, 1.05, 1, 0.95] as const;
+  const EDGE = { w: 2, d: 1.7, floors: TALL.slice(0, 3), roof: 2.9, plain: true } as const;
+  build('casa-1', { at: [-4.1, -5.5], yaw: -0.12, reach: [0.62, 0.15], delay: 0.12, ...low }, (m) =>
+    cottage(m, { w: 1.62, d: 1.25, side: 1, tone: 0, tiles: 'tint2', tilesTone: -0.16, shutters: 'tint3', hearth: true, seed: 1 }));
+  build('casa-2', { at: [-7.2, -6.6], yaw: 0.1, reach: [0.75, 0.15], delay: 0.2, ...low }, (m) =>
+    cottage(m, { w: 1.9, d: 1.4, side: 1, tone: -0.1, tiles: 'accent', tilesTone: -0.42, shutters: 'tint1', plain: true, seed: 2 }));
+  build('casa-3', { at: [7.6, -6.5], yaw: -0.1, reach: [-0.7, 0.15], delay: 0.24, ...low }, (m) =>
+    cottage(m, { w: 1.75, d: 1.3, side: -1, tone: -0.05, tiles: 'tint2', tilesTone: -0.2, shutters: 'tint1', seed: 3 }));
+  const left = build('casa-4', { at: [-5.1, -9.3], yaw: 0.1, reach: [2.3, 0.5], delay: 0.3, tuck: [1.35, 2.1] }, (m) =>
+    townhouse(m, {
+      w: 1.45,
+      d: 1.4,
+      floors: [1.2, 1.15, 1.1, 1.05, 1, 0.95, 0.95],
+      roof: 1.25,
+      side: 1,
+      tone: -0.12,
+      tiles: 'body',
+      tilesTone: -0.55,
+      shutters: 'tint3',
+      turret: true,
+      seed: 5,
+    }));
+  build('casa-5', { at: [-8.2, -9.8], yaw: 0.25, reach: [2.3, 0.5], delay: 0.36, tuck: [1.8, 0] }, (m) =>
+    townhouse(m, { ...EDGE, floors: TALL, roof: 2.6, side: 1, tone: -0.2, tiles: 'tint2', tilesTone: -0.45, shutters: 'tint1', seed: 9 }));
+  const belfry = build('torre', { at: [4.95, -8.5], yaw: -0.1, reach: [-1.75, 0.5], delay: 0.26, curl: [0.9, 0.2], tuck: [1.9, 2.2], tap: 'Suona la torre' }, tower);
+  build('casa-6', { at: [7.9, -10.6], yaw: -0.22, reach: [-2.2, 0.5], delay: 0.36, tuck: [2.4, 0] }, (m) =>
+    townhouse(m, { w: 1.9, d: 1.7, floors: TALL, roof: 2.8, side: -1, tone: -0.16, tiles: 'body', tilesTone: -0.3, shutters: 'tint3', turret: true, seed: 14 }));
+  build('casa-7', { at: [10.8, -9.6], yaw: -0.3, reach: [-2.4, 0.4], delay: 0.42 }, (m) =>
+    townhouse(m, { ...EDGE, side: -1, tone: -0.22, tiles: 'tint2', tilesTone: -0.45, seed: 21 }));
+  build('casa-8', { at: [-10.9, -9], yaw: 0.35, reach: [2.4, 0.4], delay: 0.42 }, (m) =>
+    townhouse(m, { ...EDGE, side: 1, tone: -0.24, tiles: 'accent', tilesTone: -0.5, seed: 27 }));
 
   /** 0 = schermo largo, 1 = telefono: le case dei lati si stringono intorno alla luna. */
   let narrow = 0;
+  /** 0-1: quanto l'oggetto è smontato. */
+  let spread = 0;
   /** Un punto fissato a una casa, con la piega di adesso. */
   const probe = new THREE.Vector3();
-  const slideOf = ({ at, slide }: House): number => -Math.sign(at.x) * slide * narrow;
   const hook = (house: House, p: Vec3, out: THREE.Vector3): THREE.Vector3 => {
-    const { at, yaw, bend, lean, hop } = house;
+    const { at, yaw, bend, lean, hop, tuck } = house;
     probe.set(...p);
     bendPoint(probe, bend, out);
     const x = p[0] + (out.x - p[0]) * lean.value;
     const z = p[2] + (out.z - p[2]) * lean.value;
-    return out.set(at.x + slideOf(house) + x * cos(yaw) + z * sin(yaw), at.y + p[1] + (out.y - p[1]) * lean.value + Math.max(0, hop.value) * 0.3, at.z - x * sin(yaw) + z * cos(yaw));
+    const y = p[1] + (out.y - p[1]) * lean.value + Math.max(0, hop.value) * HOP - tuck[1] * narrow;
+    const aside = Math.sign(at.x) * (ROOM.aside * spread - tuck[0] * narrow);
+    return out.set(at.x + aside + x * cos(yaw) + z * sin(yaw), at.y + y, at.z - ROOM.back * spread - x * sin(yaw) + z * cos(yaw));
   };
 
   // Le lancette vere: stanno fuori dal muro, quindi la piega la seguono a mano.
@@ -727,36 +873,29 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
     return m.finish({ height: h! + 2.8, reach: [side! * 1.7, 0.4], curl: [0.7, 0.4] }).translate(x!, -3.6, z!);
   });
   const skyline = kit.piece('lontane', { entrance: 'rise', delay: 0.34, loose: 0.2 });
-  const farMesh = skyline.mesh(mergeGeometries(far, false), housePaint);
-  farMesh.userData.lean = 1;
-  farMesh.userData.awake = 0;
+  const horizon = skyline.mesh(mergeGeometries(far, false), housePaint);
+  horizon.userData.lean = 1;
+  horizon.userData.awake = 0;
   for (const geometry of far) geometry.dispose();
 
-  // ---------------------------------------------------------------- fili e maschere
-  const ropes = [
-    { from: [left, [0.8, 8.05, 0.3]], to: [belfry, [-0.9, 8.4, 0.7]], sag: 0.16, seats: [0.13, 0.32, 0.51, 0.7, 0.88], size: 0.86 },
-    { from: [belfry, [0.72, 1.95, 0.7]], to: [right, [0, 2.15, 0]], sag: 0.16, seats: [0.27, 0.62], size: 0.92 },
-  ] as const;
-  const SEGMENTS = 24;
+  // ---------------------------------------------------------------- il filo delle maschere, dal cappello di una casa alla torre
+  const SEGMENTS = 30;
+  const KNOTS = { left: [0.1, 8.15, 0], right: [-0.9, 7.98, 0.7] } as const;
   const cord = new THREE.BufferGeometry();
-  const strand = new THREE.BufferAttribute(new Float32Array(ropes.length * (SEGMENTS + 1) * 9), 3).setUsage(THREE.DynamicDrawUsage);
+  const strand = new THREE.BufferAttribute(new Float32Array((SEGMENTS + 1) * 9), 3).setUsage(THREE.DynamicDrawUsage);
   cord.setAttribute('position', strand);
   cord.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(strand.count * 3).fill(0.577), 3));
-  const lines: number[] = [];
-  for (let r = 0; r < ropes.length; r++) for (let i = 0; i < SEGMENTS; i++) for (let k = 0; k < 3; k++) {
-    const a = (r * (SEGMENTS + 1) + i) * 3 + k;
-    const b = (r * (SEGMENTS + 1) + i) * 3 + ((k + 1) % 3);
-    lines.push(a, b, a + 3, b, b + 3, a + 3);
-  }
-  cord.setIndex(lines);
+  cord.setIndex(Array.from({ length: SEGMENTS * 3 }, (_, i) => {
+    const next = i - (i % 3) + ((i + 1) % 3);
+    return [i, next, i + 3, next, next + 3, i + 3];
+  }).flat());
   writeCelAttribute(cord, 'rubber', kit.nextSeed(), 0);
   const garland = kit.piece('maschere', { entrance: 'drop', delay: 0.62, loose: 0, tap: 'Cambia faccia' });
   garland.mesh(cord, plainPaint).frustumCulled = false;
 
-  const masks = ropes.flatMap(({ seats, size }, rope) => seats.map((seat, i) => ({
-    rope,
-    size,
-    face: (i * 3 + rope * 2) % 4,
+  const masks = [0.14, 0.33, 0.52, 0.71, 0.9].map((seat, i) => ({
+    /** Le facce già mostrate, e per ultima quella che ha addosso. */
+    deck: [(i * 3) % 4],
     seat: new Spring({ stiffness: 46, damping: 10.5 }, seat),
     /** Mezzi giri: a metà di ognuno la maschera è di taglio, e lì cambia faccia. */
     turn: new Spring({ stiffness: 90, damping: 9 }),
@@ -764,12 +903,9 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
     lift: 0,
     phase: rnd(0, 6),
     at: new THREE.Vector3(),
-  })));
-  const faces = FACES.map((carve) => {
-    const m = new Mason(kit);
-    m.add(beam(0.02, 0.24, 0.02), 'rubber', { at: [0, -0.1, 0] });
-    carve(m);
-    const mesh = new THREE.InstancedMesh(m.finish(), plainPaint, masks.length);
+  }));
+  const hang = (geometry: THREE.BufferGeometry, material: THREE.Material): THREE.InstancedMesh => {
+    const mesh = new THREE.InstancedMesh(geometry, material, masks.length);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     // Le maschere volano: i limiti per il tocco si danno larghi una volta sola.
@@ -777,12 +913,23 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
     mesh.boundingBox = new THREE.Box3(new THREE.Vector3(-30, -30, -30), new THREE.Vector3(30, 30, 30));
     garland.group.add(mesh);
     return mesh;
+  };
+  const faces = FACES.map((carve) => {
+    const m = new Mason(kit);
+    m.add(beam(0.02, 0.24, 0.02), 'rubber', { at: [0, -0.1, 0] });
+    carve(m);
+    return hang(m.finish(), plainPaint);
   });
+  // Non si vede: è la presa per il dito, più larga di una maschera che dondola.
+  const grip = hang(new THREE.SphereGeometry(0.52, 8, 6).translate(0, -0.5, 0), kit.owns(new THREE.MeshBasicNodeMaterial({ visible: false })));
 
   // ---------------------------------------------------------------- fumo e gatto
-  const puffs = houses.flatMap((house) => house.smoke.flatMap((mouth) => [0, 1, 2, 3].map((i) => ({ house, mouth, at: i / 4 + rnd(-0.05, 0.05), size: rnd(0.8, 1.2) }))));
+  const mouths = houses.flatMap((house) => house.smoke.map((mouth) => ({ house, mouth })));
+  const puffs = mouths.flatMap((from) => [0, 1, 2].map((i) => ({ ...from, at: i / 3 + rnd(-0.04, 0.04), size: rnd(1.05, 1.45) })));
   const lobes = new Mason(kit);
-  for (const [x, y, r] of [[0, 0, 0.19], [0.17, 0.05, 0.13], [-0.15, 0.08, 0.12]] as const) lobes.add(new THREE.IcosahedronGeometry(r, 1), 'accent', { at: [x, y, 0], tone: 0.5, outline: lobes.wall });
+  for (const [x, y, r] of [[0, 0, 0.19], [0.17, 0.05, 0.13], [-0.15, 0.08, 0.12]] as const) {
+    lobes.add(new THREE.IcosahedronGeometry(r, 1), 'accent', { at: [x, y, 0], tone: 0.5, outline: lobes.wall });
+  }
   const smoke = new THREE.InstancedMesh(lobes.finish(), plainPaint, puffs.length);
   smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   smoke.frustumCulled = false;
@@ -790,21 +937,27 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
 
   // Il gatto della piazza: sta seduto sull'anello e la sua coda fa da pendolo.
   const CAT = new THREE.Vector3(-2.85, FLOOR + 0.1, -2.3);
-  const CAT_YAW = 0.95;
+  const CAT_YAW = 0.8;
   const cat = kit.piece('gatto', { at: [CAT.x, CAT.y, CAT.z], rot: [0, CAT_YAW, 0], entrance: 'drop', delay: 0.6, loose: 0.8, tap: 'Fai saltare il gatto' });
+  const rim = smoothstep(0.5, 0.56, dot(normalize(normalWorld), normalize(vec3(0.75, 0.62, -0.2))));
+  const fur = kit.custom(mix(kit.tone('body', -0.8), kit.tone('accent', 0.1), rim) as unknown as Vec3Node, { airy: false });
   const torso = cat.moving('corpo');
-  torso.add(softLathe([[0, 0], [0.13, 0.01], [0.165, 0.07], [0.15, 0.17], [0.1, 0.28], [0.065, 0.35], [0, 0.37]], 14), 'rubber', { scale: [0.92, 1, 1.12], tone: -0.25, outline: 0.5 });
-  for (const x of [-0.05, 0.05]) torso.add(new THREE.CylinderGeometry(0.026, 0.034, 0.2, 7), 'rubber', { at: [x, 0.1, 0.14], rot: [-0.18, 0, 0], tone: -0.25, outline: 0.5 });
+  const belly = softLathe([[0, 0], [0.13, 0.01], [0.165, 0.07], [0.15, 0.17], [0.1, 0.28], [0.065, 0.35], [0, 0.37]], 14);
+  const trunk = new Mason(kit).add(belly, 'body', { scale: [0.92, 1, 1.12] });
+  for (const x of [-0.05, 0.05]) trunk.add(new THREE.CylinderGeometry(0.026, 0.034, 0.2, 7), 'body', { at: [x, 0.1, 0.14], rot: [-0.18, 0, 0] });
+  torso.mesh(trunk.finish(), fur);
   const head = torso.moving('testa', [0, 0.36, 0.05]);
-  head.add(new THREE.SphereGeometry(0.115, 12, 9), 'rubber', { at: [0, 0.05, 0.02], scale: [1.12, 0.94, 0.96], tone: -0.25 });
+  const skull = new Mason(kit).add(new THREE.SphereGeometry(0.125, 14, 10), 'body', { at: [0, 0.05, 0.02], scale: [1.14, 0.94, 0.96] });
   for (const x of [-1, 1]) {
-    head.add(new THREE.ConeGeometry(0.05, 0.12, 4), 'rubber', { at: [x * 0.075, 0.155, 0], rot: [0, 0, x * -0.28], tone: -0.25 });
-    head.add(new THREE.SphereGeometry(0.024, 7, 5), 'secondary', { at: [x * 0.045, 0.07, 0.115], glow: 1 });
+    skull.add(new THREE.ConeGeometry(0.052, 0.13, 4), 'body', { at: [x * 0.085, 0.165, 0], rot: [0, 0, x * -0.28] });
+    head.add(new THREE.SphereGeometry(0.03, 8, 6), 'secondary', { at: [x * 0.056, 0.055, 0.12], scale: [1, 1.15, 0.6], glow: 1 });
   }
+  head.mesh(skull.finish(), fur);
   const tail = torso.moving('coda', [0, 0.05, -0.14]);
-  tail.add(tube([[0, 0, 0], [0.01, 0.13, -0.09], [0, 0.28, -0.08], [0.03, 0.42, -0.05], [0.09, 0.46, -0.04]], 0.026, 16, 6), 'rubber', { tone: -0.25, outline: 0.5 });
+  tail.mesh(tube([[0, 0, 0], [0.01, 0.13, -0.09], [0, 0.28, -0.08], [0.03, 0.42, -0.05], [0.09, 0.46, -0.04]], 0.028, 16, 6), fur);
   /** Salto vero: velocità, gravità, atterraggio che schiaccia. */
   const leap = { y: 0, speed: 0, squash: new Spring({ stiffness: 260, damping: 12 }), spin: new Spring({ stiffness: 60, damping: 11 }) };
+  const stare = { yaw: new Spring({ stiffness: 120, damping: 15 }), pitch: new Spring({ stiffness: 120, damping: 15 }) };
   const jump = (speed: number): void => {
     if (!reducedMotion && leap.y < 0.02) leap.speed = speed;
   };
@@ -812,7 +965,6 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   // ---------------------------------------------------------------- vita
   const round = new Spring({ stiffness: 170, damping: 11 });
   const clock = new Spring({ stiffness: 60, damping: 11 });
-  const candle = { at: [0, FLOOR, -1.6] as [number, number, number], radius: 4, slot: 'secondary' as const };
   let steps = notte.passi;
   let nextTick = TICK;
   let tolls = 0;
@@ -828,50 +980,53 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   const matrix = new THREE.Matrix4();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
 
+  /** Angolo delle due lancette, lunga e corta: uno scatto vale cinque minuti. */
+  const hour = (hand: number): number => (hand === 0 ? clock.value * HOUR : (clock.value * HOUR) / 12 + 1.9);
   const ropeAt = (t: number, sag: number, wind: number): THREE.Vector3 => p.lerpVectors(a, b, t).setY(p.y - sag * 4 * t * (1 - t)).setZ(p.z + wind * sin(t * PI));
 
   /** Case, lancette, fili, maschere, fumo e gatto prendono posa: dodici volte al secondo. */
   function pose(time: number, since: number, presence: number, pointer: THREE.Vector3): void {
     for (const house of houses) {
-      const { piece, mesh, yaw, lean, hop, hold } = house;
-      const x = slideOf(house);
+      const { piece, mesh, at, yaw, lean, hop, hold, tuck } = house;
+      const x = -Math.sign(at.x) * tuck[0] * narrow;
       mesh.userData.lean = lean.value;
       mesh.userData.awake = hold > 0 ? 1 : 0;
-      piece.group.position.set(x * cos(yaw), Math.max(0, hop.value) * 0.3, x * sin(yaw));
-      piece.group.scale.set(1 - hop.value * 0.07, 1 + hop.value * 0.12, 1 - hop.value * 0.07);
+      piece.group.position.set(x * cos(yaw), Math.max(0, hop.value) * HOP - tuck[1] * narrow, x * sin(yaw));
+      piece.group.scale.set(1 - hop.value * 0.12, 1 + hop.value * 0.2, 1 - hop.value * 0.12);
     }
     probe.set(0, FACE.y, FACE.z);
     const tilt = bendPoint(probe, belfry.bend, a) * belfry.lean.value * Math.sign(belfry.bend.reach[0]);
     hands.forEach(({ group }, i) => {
       group.position.set(a.x * belfry.lean.value, FACE.y + (a.y - FACE.y) * belfry.lean.value, FACE.z + (a.z - FACE.z) * belfry.lean.value);
-      group.rotation.z = -tilt - clock.value * HOUR * (i ? 1 / 12 : 1) - (i ? 1.9 : 0);
+      group.rotation.z = -tilt - hour(i);
     });
+    irons.forEach(({ group }, i) => (group.rotation.y = -hour(i)));
 
+    hook(left, KNOTS.left, a);
+    hook(belfry, KNOTS.right, b);
+    const wind = reducedMotion ? 0 : sin(time * 1.1) * 0.06;
+    // Se le case si avvicinano il filo si allenta appena: le maschere devono restare sopra il titolo.
+    const sag = 0.16 + Math.max(0, 6.2 - a.distanceTo(b)) * 0.02;
+    for (let i = 0; i <= SEGMENTS; i++) {
+      ropeAt(i / SEGMENTS, sag, wind);
+      strand.setXYZ(i * 3, p.x, p.y + 0.02, p.z);
+      strand.setXYZ(i * 3 + 1, p.x, p.y - 0.012, p.z + 0.016);
+      strand.setXYZ(i * 3 + 2, p.x, p.y - 0.012, p.z - 0.016);
+    }
     for (const mesh of faces) for (let i = 0; i < masks.length; i++) mesh.setMatrixAt(i, gone);
-    ropes.forEach(({ from, to, sag }, r) => {
-      hook(from[0], from[1], a);
-      hook(to[0], to[1], b);
-      const wind = reducedMotion ? 0 : sin(time * 1.1 + r * 2) * 0.06;
-      for (let i = 0; i <= SEGMENTS; i++) {
-        ropeAt(i / SEGMENTS, sag, wind);
-        const o = (r * (SEGMENTS + 1) + i) * 3;
-        strand.setXYZ(o, p.x, p.y + 0.02, p.z);
-        strand.setXYZ(o + 1, p.x, p.y - 0.012, p.z + 0.016);
-        strand.setXYZ(o + 2, p.x, p.y - 0.012, p.z - 0.016);
-      }
-      masks.forEach((mask, i) => {
-        if (mask.rope !== r) return;
-        ropeAt(mask.seat.value, sag, wind);
-        const flight = abs(mask.seat.target - mask.seat.value) > 0.004 ? clamp(abs(mask.seat.velocity) * 1.4, 0, 1) * mask.lift : 0;
-        p.y += flight * 0.24;
-        p.z += flight * 0.5;
-        mask.at.copy(p);
-        const breeze = reducedMotion ? 0 : sin(time * 1.7 + mask.phase) * 0.1 + sin(time * 2.9 + mask.phase * 2) * 0.04;
-        const look = clamp((pointer.x - p.x) * 0.12, -0.7, 0.7) * presence;
-        const turns = Math.floor(mask.turn.value + 0.5);
-        q.setFromEuler(e.set(sin(time * 1.3 + mask.phase) * (reducedMotion ? 0 : 0.05), (mask.turn.value - turns) * PI + look, breeze + mask.swing.value));
-        faces[(mask.face + turns) % 4]!.setMatrixAt(i, matrix.compose(p, q, s.setScalar(mask.size * (1 + abs(flight) * 0.15))));
-      });
+    masks.forEach((mask, i) => {
+      ropeAt(mask.seat.value, sag, wind);
+      const flight = abs(mask.seat.target - mask.seat.value) > 0.004 ? clamp(abs(mask.seat.velocity) * 1.4, 0, 1) * mask.lift : 0;
+      p.y += flight * 0.24;
+      p.z += flight * 0.5;
+      mask.at.copy(p);
+      const breeze = reducedMotion ? 0 : sin(time * 1.7 + mask.phase) * 0.1 + sin(time * 2.9 + mask.phase * 2) * 0.04;
+      const look = clamp((pointer.x - p.x) * 0.12, -0.7, 0.7) * presence;
+      const turns = Math.floor(mask.turn.value + 0.5);
+      q.setFromEuler(e.set(sin(time * 1.3 + mask.phase) * (reducedMotion ? 0 : 0.05), (mask.turn.value - turns) * PI + look, breeze + mask.swing.value));
+      matrix.compose(p, q, s.setScalar(0.92 + abs(flight) * 0.13));
+      faces[mask.deck[Math.min(turns, mask.deck.length - 1)]!]!.setMatrixAt(i, matrix);
+      grip.setMatrixAt(i, matrix);
     });
     strand.needsUpdate = true;
     for (const mesh of faces) mesh.instanceMatrix.needsUpdate = true;
@@ -880,29 +1035,40 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       const life = reducedMotion ? at : (time * 0.16 + at) % 1;
       hook(house, mouth, p);
       const drift = -Math.sign(house.at.x) * life * life * 0.9;
-      p.set(p.x + drift + sin(life * 7 + i) * 0.07, p.y + life * 1.25, p.z + life * 0.2);
+      p.set(p.x + drift + sin(life * 7 + i) * 0.07, p.y + life * (1.25 - Math.max(0, house.hop.value) * HOP), p.z + life * 0.2);
       const grown = since < house.delay + 0.7 ? 0 : size * sin(Math.min(1, life * 1.15 + 0.08) * PI) * (0.6 + life * 0.9);
       q.setFromEuler(e.set(0, 0, drift * 1.2 + i));
-      smoke.setMatrixAt(i, matrix.compose(p, q, s.setScalar(Math.max(0.0001, grown))));
+      // Sotto i tre pixel uno sbuffo è solo una briciola: meglio niente.
+      smoke.setMatrixAt(i, grown < 0.12 ? gone : matrix.compose(p, q, s.setScalar(grown)));
     });
     smoke.instanceMatrix.needsUpdate = true;
 
-    // Il gatto guarda la luna; se c'è qualcuno, guarda lui. Più la luna è vicina, più si fa piccolo.
     const crouch = near.value * 0.22;
     const slide = narrow * 1.1;
     torso.group.position.set(slide * cos(CAT_YAW), leap.y, slide * sin(CAT_YAW));
     torso.group.rotation.y = leap.spin.value;
     torso.group.scale.set(1 + crouch * 0.4 - leap.squash.value * 0.3, 1 - crouch + leap.squash.value * 0.5, 1 + crouch * 0.4 - leap.squash.value * 0.3);
-    const x = CAT.x + slide;
-    const [dx, dy, dz] = [mixed(moon.value.x, pointer.x, presence) - x, mixed(moon.value.y, pointer.y, presence) - CAT.y - 0.4, mixed(moon.value.z, 1.5, presence) - CAT.z];
-    head.group.rotation.set(-clamp(Math.atan2(dy, hypot(dx, dz)), -0.5, 0.7), clamp(Math.atan2(dx, dz) - CAT_YAW, -1.3, 1.3), 0, 'YXZ');
+    head.group.rotation.set(-stare.pitch.value, stare.yaw.value, 0, 'YXZ');
     tail.group.rotation.z = reducedMotion ? 0.3 : sin(time * PI * 1.5) * 0.55;
   }
 
-  /** Due maschere vicine sul filo più in vista si scambiano il posto: una passa sopra, l'altra davanti. */
+  const inOrder = (): typeof masks => masks.toSorted((x, y) => x.seat.target - y.seat.target);
+
+  /** Il gatto guarda la luna; ogni tanto si volta verso chi guarda, e se c'è un puntatore segue quello. */
+  function gazeOfCat(time: number, presence: number, pointer: THREE.Vector3): void {
+    const isCurious = time % 7 > 5.4;
+    p.copy(moon.value);
+    if (presence > 0.3) p.set(pointer.x, pointer.y, 1.5);
+    else if (isCurious) p.set(0, 0.6, 7);
+    p.sub(CAT).setX(p.x - narrow * 1.1);
+    stare.yaw.target = clamp(Math.atan2(p.x, p.z) - CAT_YAW, -1.3, 1.3);
+    stare.pitch.target = clamp(Math.atan2(p.y - 0.4, hypot(p.x, p.z)), -0.3, 0.32);
+  }
+
+  /** Due maschere vicine si scambiano il posto: una passa sopra e davanti, l'altra sotto e dietro. */
   function swap(): void {
-    const row = masks.filter(({ rope }) => rope === 0).sort((x, y) => x.seat.target - y.seat.target);
-    const i = Math.floor(Math.random() * (row.length - 1));
+    const row = inOrder();
+    const i = Math.floor(rnd(0, row.length - 1.001));
     const [one, two] = [row[i]!, row[i + 1]!];
     [one.seat.target, two.seat.target] = [two.seat.target, one.seat.target];
     one.lift = 1;
@@ -914,7 +1080,7 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
   }
 
   function tick(hours: number): void {
-    round.target -= hours * HOUR;
+    round.target += hours * HOUR;
     clock.target += hours;
     nextTick = TICK;
     jump(2.1);
@@ -926,16 +1092,17 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
 
   return {
     air: { slot: 'accent', tone: 0.4, from: 13, to: 36, max: 0.72 },
-    lamp: candle,
     shadow: 0.9,
     wind: 1,
-    update({ dt, onTwos, time, since, gaze, pointer, presence }) {
+    update({ dt, onTwos, time, since, audio, gaze, pointer, presence, explode }) {
       now = time;
-      near.value = notte.vicina;
+      // All'alba la luna è ancora vicina, ma la luce torna.
+      near.value = notte.vicina * (1 - notte.alba * 0.85);
       dawn.value = notte.alba;
       moon.value.setFromMatrixPosition(moonGroup.matrixWorld);
       alight.value = Math.min(1, alight.value + dt * 0.4);
       narrow = clamp((u.back.value - 3) / 2.5, 0, 1);
+      spread = clamp(explode, 0, 1);
 
       // Ogni passo della luna è un'ora sulla piazza; la manovella la riporta indietro.
       if (notte.passi !== steps) {
@@ -944,20 +1111,23 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       }
       nextTick -= dt;
       if (nextTick <= 0 && !reducedMotion) tick(1);
-      dial.group.rotation.y = round.step(dt);
+      ring.group.rotation.y = round.step(dt);
       clock.step(dt);
 
       let flames = 0;
       for (const flame of notte.fiamme) flames += flame;
-      candle.radius = 1.8 + (flames / notte.fiamme.length) * 2.2;
+      candles.value = 1 + (flames / notte.fiamme.length) * 2.3;
 
+      // Coi bassi la città annuisce.
+      const beat = audio.live && !reducedMotion ? audio.bass * 0.16 : 0;
+      const slump = (1 + notte.vicina * 0.7) * (1 - notte.alba * 0.7) + beat;
+      horizon.userData.lean = slump;
       for (const house of houses) {
         if (house.wait < Infinity && (house.wait -= dt) <= 0) {
           house.wait = Infinity;
-          house.hop.kick(8);
+          house.hop.kick(11.5);
         }
         house.hold = Math.max(0, house.hold - dt);
-        const slump = (1 + notte.vicina * 0.7) * (1 - notte.alba * 0.7);
         // Chi guarda si sposta e la città lo segue con la testa.
         const curious = gaze.x * presence * -Math.sign(house.at.x) * 0.14;
         const breath = reducedMotion ? 0 : sin(time * 0.8 + house.phase) * 0.035;
@@ -982,6 +1152,9 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       }
       leap.squash.step(dt);
       leap.spin.step(dt);
+      gazeOfCat(time, presence, pointer);
+      stare.yaw.step(dt);
+      stare.pitch.step(dt);
       if (!onTwos) return;
       if (!reducedMotion) for (const { piece, period, speed } of banks) piece.group.position.x = (time * speed) % period;
       pose(time, since, presence, pointer);
@@ -994,7 +1167,7 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
         alight.value = 0;
         jump(5);
         for (const house of houses) {
-          house.hop.kick(-9);
+          house.hop.kick(-8);
           house.lean.kick(-5);
         }
       }
@@ -1011,6 +1184,11 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       } else if (name === 'maschere') {
         let best = masks[0]!;
         for (const mask of masks) if (mask.at.distanceToSquared(point) < best.at.distanceToSquared(point)) best = mask;
+        // La faccia nuova non è mai quella di prima né quella delle vicine.
+        const row = inOrder();
+        const seat = row.indexOf(best);
+        const taken = [row[seat - 1], best, row[seat + 1]].map((mask) => mask?.deck.at(-1));
+        best.deck.push([1, 2, 3].map((k) => (best.deck.at(-1)! + k) % 4).find((face) => !taken.includes(face))!);
         best.turn.target += 1;
         best.swing.kick(1.6);
         if (reducedMotion) best.turn.snap(best.turn.target);
@@ -1024,7 +1202,9 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
         lastToll = now;
         clock.target += 12;
         houses.forEach((house) => (house.wait = house.at.distanceTo(belfry.at) * 0.045));
-        jump(3);
+        belfry.lean.kick(-3);
+        for (const mask of masks) mask.swing.kick(mask.phase > 3 ? 1.5 : -1.5);
+        jump(3.6);
         emit({ type: 'sfx', id: 'bronze_bell', gain: 0.6, rate: 0.9 });
         if (tolls >= 3) {
           tolls = 0;
@@ -1035,7 +1215,7 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
         if (!house) return;
         house.hold = 0.9;
         house.lean.kick(-6);
-        house.hop.kick(5);
+        house.hop.kick(4.5);
         emit({ type: 'sfx', id: 'wood_block', gain: 0.5, rate: 1.5 - house.bend.height * 0.08 });
       }
     },
@@ -1045,16 +1225,14 @@ export function create({ kit, emit, materials, rig, reducedMotion }: SetContext)
       nextTick = TICK;
       // La piazza arriva girando, come una ruota appena lasciata.
       round.snap(round.target);
-      if (!reducedMotion) round.value += 2.6;
+      if (!reducedMotion) round.value -= 2.6;
       for (const house of houses) {
         house.lean.snap(reducedMotion ? 1 : 0);
         house.hop.snap(0);
         house.hold = 0;
         house.wait = Infinity;
       }
-      pose(0, 99, 0, p.set(0, 0, 0));
+      pose(0, 0, 0, s.set(0, 0, 0));
     },
   };
 }
-
-const mixed = (from: number, to: number, t: number): number => from + (to - from) * t;
