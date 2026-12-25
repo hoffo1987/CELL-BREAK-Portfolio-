@@ -4,23 +4,34 @@ import { projectFromUrl, railProjects } from './projects';
 import { type Dispatch, store } from './store';
 
 const KEY_REPEAT = 170;
+/** Sotto questi millisecondi Spazio è un colpo, sopra è tenuto premuto. */
+const SPACE_TAP = 260;
+
+interface ShortcutOptions {
+  isStage: boolean;
+  /** Il lato e l'oggetto del palco comandato: in regia stanno in un'altra finestra. */
+  mode: PortfolioMode;
+  isExploded: boolean;
+  hotkeys: boolean;
+}
 
 /**
- * Scorciatoie da tastiera, uguali sul palco e in regia. `dispatch` deve essere stabile, `mode` è il lato del palco comandato.
+ * Scorciatoie da tastiera, uguali sul palco e in regia. `dispatch` deve essere stabile.
  * Senza `hotkeys` lettere e numeri tacciono; frecce, Invio, Spazio, Tab ed Esc restano.
  * Restituisce l'ultimo dispositivo usato, per sapere se il fuoco va restituito.
  */
-export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { isStage: boolean; mode: PortfolioMode; hotkeys: boolean }): RefObject<'key' | 'pointer'> {
+export function useShortcuts(dispatch: Dispatch, { isStage, mode, isExploded, hotkeys }: ShortcutOptions): RefObject<'key' | 'pointer'> {
   const lastInput = useRef<'key' | 'pointer'>('pointer');
-  const latest = useRef({ mode, hotkeys });
+  const latest = useRef({ mode, isExploded, hotkeys });
   useLayoutEffect(() => {
-    latest.current = { mode, hotkeys };
+    latest.current = { mode, isExploded, hotkeys };
   });
 
   useEffect(() => {
-    let isHolding = false;
+    /** Da quando Spazio è giù. */
+    let heldSince: number | null = null;
     let lastStep = 0;
-    /** `plancia` = l'ha aperta Tab; `uscita` = Tab l'ha appena chiusa e il prossimo Tab entra nei pulsanti. */
+    /** `plancia` = le impostazioni le ha aperte Tab; `uscita` = Esc le ha appena chiuse e il prossimo Tab entra nei pulsanti del sito. */
     let tabbing: 'plancia' | 'uscita' | null = null;
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -30,6 +41,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { i
       // Un menu a tendina aperto usa per sé frecce, Invio ed Esc.
       if (target.closest('option')) return;
       if (event.key === 'Escape') {
+        tabbing = tabbing === 'plancia' && store.get().overlayOpen ? 'uscita' : null;
         dispatch({ type: 'escape' });
         return;
       }
@@ -41,16 +53,15 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { i
 
       switch (key) {
         case 'tab':
-          // Tab comanda la plancia solo a fuoco libero, o se l'ha aperta lui: la navigazione da tastiera resta intatta.
-          // Sulla tavola indice Tab passa da una vignetta all'altra, come in ogni elenco.
-          if (!isStage || event.shiftKey || store.get().indexOpen || (target !== document.body && !(target.id === 'plancia' && tabbing === 'plancia'))) return;
+          // Tab apre le impostazioni solo a fuoco libero. Da lì in poi è il Tab di sempre: scorre le voci, e sulla tavola indice le vignette.
+          if (!isStage || event.shiftKey || target !== document.body || store.get().indexOpen || store.get().overlayOpen) return;
           if (tabbing === 'uscita') {
             tabbing = null;
             document.querySelector<HTMLElement>('.hud-top button')?.focus();
             break;
           }
-          dispatch({ type: 'overlay' });
-          tabbing = store.get().overlayOpen ? 'plancia' : 'uscita';
+          dispatch({ type: 'overlay', open: true });
+          tabbing = 'plancia';
           break;
         case 'arrowleft':
         case 'a':
@@ -79,8 +90,8 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { i
         case ' ':
           if (isOnControl) return;
           if (!event.repeat) {
-            isHolding = true;
-            dispatch({ type: 'explode', open: true });
+            heldSince = latest.current.isExploded ? null : event.timeStamp;
+            dispatch({ type: 'explode' });
           }
           break;
         case 'enter':
@@ -108,14 +119,16 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { i
       }
       event.preventDefault();
     };
-    const release = (): void => {
-      if (!isHolding) return;
-      isHolding = false;
-      dispatch({ type: 'explode', open: false });
+    /** Un colpo di Spazio smonta e lascia smontato. Tenuto premuto, smonta solo finché lo si tiene. */
+    const release = (now: number): void => {
+      const isHold = heldSince !== null && now - heldSince > SPACE_TAP;
+      heldSince = null;
+      if (isHold) dispatch({ type: 'explode', open: false });
     };
     const onKeyUp = (event: KeyboardEvent): void => {
-      if (event.key === ' ') release();
+      if (event.key === ' ') release(event.timeStamp);
     };
+    const onBlur = (): void => release(Infinity);
     const onPointerDown = (): void => {
       lastInput.current = 'pointer';
     };
@@ -131,14 +144,14 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { i
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', release);
+    window.addEventListener('blur', onBlur);
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('click', onClick);
     if (isStage) window.addEventListener('hashchange', onHashChange);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', release);
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('click', onClick);
       window.removeEventListener('hashchange', onHashChange);

@@ -152,7 +152,12 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
   useImperativeHandle(
     ref,
     (): TavolaHandle => ({
-      open: (id) => sheet.current?.open(indexOf(id)),
+      open(id) {
+        const index = indexOf(id);
+        sheet.current?.open(index);
+        // Il fuoco va sulla vignetta del progetto in scena: da lì frecce, Tab e Invio fanno il resto. Prima di aprirsi la pagina è nascosta e non può riceverlo.
+        items.current[index]?.focus({ preventScroll: true });
+      },
       enter: (id) => sheet.current?.enter(id === undefined ? undefined : indexOf(id)),
       choose: () => sheet.current?.enter(sheet.current.focused),
       move(dx, dy) {
@@ -175,11 +180,6 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
     }),
     [],
   );
-
-  // Aperta la tavola, il fuoco va sulla vignetta del progetto in scena: da lì frecce, Tab e Invio fanno il resto.
-  useEffect(() => {
-    if (open) items.current[sheet.current!.focused]?.focus({ preventScroll: true });
-  }, [open]);
 
   const point = (event: ReactPointerEvent): number | null => {
     const index = sheet.current?.point(event.clientX, event.clientY) ?? null;

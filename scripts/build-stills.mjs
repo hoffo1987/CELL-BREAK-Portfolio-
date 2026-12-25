@@ -3,7 +3,8 @@
 //   <tipo>-tall.webp     lo stesso, nell'inquadratura del telefono
 //   <tipo>-panel.webp    per la tavola indice: sopra il dipinto, sotto il solo tratto a mano (nero = foglio, bianco = china)
 //   <tipo>-figure.webp   per la tavola indice: l'oggetto ritagliato
-// e in src/tavola/tones.json dove stanno il nero e il bianco di ogni immagine, per retinarla.
+// in src/tavola/tones.json dove stanno il nero e il bianco di ogni immagine, per retinarla;
+// in src/data/anchors.json dove cadono i pezzi sull'immagine dell'oggetto: senza 3D i fili delle targhette arrivano lì.
 // Va rilanciato quando cambia un set o un oggetto.
 //
 // Uso: node scripts/build-stills.mjs [id…] [--base http://127.0.0.1:5173]
@@ -20,6 +21,7 @@ const option = (name, fallback) => {
 const base = option('--base', 'http://127.0.0.1:5173');
 const out = option('--out', fileURLToPath(new URL('../public/stages/', import.meta.url)));
 const tonesFile = option('--tones', fileURLToPath(new URL('../src/tavola/tones.json', import.meta.url)));
+const anchorsFile = option('--anchors', fileURLToPath(new URL('../src/data/anchors.json', import.meta.url)));
 const { projects } = JSON.parse(readFileSync(new URL('../src/data/projects.json', import.meta.url), 'utf8'));
 const wanted = projects.filter(({ id, artifact }) => args.length === 0 || args.includes(id) || args.includes(artifact));
 
@@ -45,6 +47,16 @@ const shoot = async ({ artifact, isTall }) => {
   const u = engine.materials.uniforms;
   engine.hub.title.root.visible = false;
   engine.hubFx.visible = false;
+
+  // L'immagine dell'oggetto è un quadrato alto quanto lo schermo, nella stessa inquadratura: i punti si misurano su quello.
+  const round = (value) => Number(value.toFixed(3));
+  engine.pivot.updateMatrixWorld();
+  const parts = Object.fromEntries(
+    engine.active.rig.parts.map((part) => {
+      const { x, y } = part.object.localToWorld(part.anchor.clone()).project(engine.camera);
+      return [part.id, [round(0.5 + (x * engine.width) / engine.height / 2), round(0.5 - y / 2)]];
+    }),
+  );
 
   const { canvas } = engine;
   const grab = () => {
@@ -138,7 +150,32 @@ const shoot = async ({ artifact, isTall }) => {
   const poster = await createImageBitmap(await (await fetch(`/posters/${artifact}.webp`)).blob());
   const figure = new OffscreenCanvas(1280, 1280);
   figure.getContext('2d').drawImage(poster, 0, 0, 1280, 1280);
+  const { data: cutout } = pixels(figure);
+  const box = [1280, 1280, 0, 0];
+  for (let i = 3, at = 0; i < cutout.length; i += 4, at++) {
+    if (cutout[i] < 40) continue;
+    const [x, y] = [at % 1280, Math.floor(at / 1280)];
+    if (x < box[0]) box[0] = x;
+    if (y < box[1]) box[1] = y;
+    if (x > box[2]) box[2] = x;
+    if (y > box[3]) box[3] = y;
+  }
+  /** Un punto appena fuori dalla sagoma, per esempio su un anello visto di taglio, si sposta sul pieno più vicino. */
+  const settle = ([u, v]) => {
+    const isSolid = (x, y) => x >= 0 && y >= 0 && x < 1280 && y < 1280 && cutout[(Math.round(y) * 1280 + Math.round(x)) * 4 + 3] > 200;
+    for (let reach = 0; reach < 200; reach += 4) {
+      for (let turn = 0; turn < 48; turn++) {
+        const [dx, dy] = [Math.cos((turn * Math.PI) / 24), Math.sin((turn * Math.PI) / 24)];
+        const [x, y] = [u * 1280 + dx * reach, v * 1280 + dy * reach];
+        // Dentro di qualche pixel, oltre il contorno.
+        if (isSolid(x, y)) return isSolid(x + dx * 18, y + dy * 18) ? [round((x + dx * 18 * Math.sign(reach)) / 1280), round((y + dy * 18 * Math.sign(reach)) / 1280)] : [round(x / 1280), round(y / 1280)];
+      }
+    }
+    return [u, v];
+  };
+  for (const [id, point] of Object.entries(parts)) parts[id] = settle(point);
   return {
+    anchors: { box: box.map((value) => round(value / 1280)), parts },
     tones: [...range(pixels(painted).data, 0.01, 0.82), ...range(pixels(figure).data, 0.04, 0.86)],
     files: {
       [artifact]: await encode(shrink(painted, 1600, 900), 0.76),
@@ -150,6 +187,7 @@ const shoot = async ({ artifact, isTall }) => {
 
 mkdirSync(out, { recursive: true });
 const tones = existsSync(tonesFile) ? JSON.parse(readFileSync(tonesFile, 'utf8')) : {};
+const anchors = existsSync(anchorsFile) ? JSON.parse(readFileSync(anchorsFile, 'utf8')) : {};
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 
 const take = async ({ id, artifact }, name) => {
@@ -160,6 +198,7 @@ const take = async ({ id, artifact }, name) => {
     await page.waitForFunction(() => window.cellBreak && !document.querySelector('.stage-poster') && window.cellBreak.hub?.active, null, { timeout: 240_000 });
     const shot = await page.evaluate(shoot, { artifact, isTall: name === 'tall' });
     if (shot.tones) tones[artifact] = shot.tones;
+    if (shot.anchors) anchors[artifact] = shot.anchors;
     for (const [file, bytes] of Object.entries(shot.files)) {
       const buffer = Buffer.from(bytes, 'base64');
       writeFileSync(`${out}/${file}.webp`, buffer);
@@ -176,5 +215,11 @@ const take = async ({ id, artifact }, name) => {
 // Una pagina per volta: senza scheda grafica due disegni insieme andrebbero più piano, non più svelti.
 for (const project of wanted) for (const name of Object.keys(VIEWS)) await take(project, name);
 await browser.close();
-const sorted = Object.fromEntries(projects.filter(({ artifact }) => tones[artifact]).map(({ artifact }) => [artifact, tones[artifact]]));
-writeFileSync(tonesFile, `${JSON.stringify(sorted, null, 2).replace(/\[\s+([^\]]+?)\s+\]/g, (_, list) => `[${list.replace(/\s+/g, ' ')}]`)}\n`);
+
+/** Un tipo per volta, nell'ordine dei progetti, con le liste di numeri su una riga sola. */
+const save = (file, values) => {
+  const sorted = Object.fromEntries(projects.filter(({ artifact }) => values[artifact]).map(({ artifact }) => [artifact, values[artifact]]));
+  writeFileSync(file, `${JSON.stringify(sorted, null, 2).replace(/\[\s+([^\]]+?)\s+\]/g, (_, list) => `[${list.replace(/\s+/g, ' ')}]`)}\n`);
+};
+save(tonesFile, tones);
+save(anchorsFile, anchors);

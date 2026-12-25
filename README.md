@@ -21,7 +21,7 @@ npm run preview  # prova la build in dist/
 | Progetto per numero | da `1` a `9` | |
 | Tutti i progetti, sulla tavola indice | `↓`, `S` oppure `T` | Grilletto sinistro |
 | Entra nel mondo del progetto | `Invio` | □ / X |
-| Smonta l'oggetto | `Spazio` tenuto premuto, oppure `E` | Grilletto destro |
+| Smonta l'oggetto | `Spazio` o `E`; tenendo premuto `Spazio` si sbircia soltanto | Grilletto destro |
 | Comando principale dell'oggetto | | ✕ / A |
 | Gira l'oggetto | | Stick destro |
 | MAIN // B-SIDES | `C` | △ / Y |
@@ -32,7 +32,7 @@ npm run preview  # prova la build in dist/
 
 Con il mouse: trascina l'oggetto per girarlo, usa i suoi tasti, tocca i pezzi del set che dicono il loro nome, oppure taglia lo sfondo con un gesto veloce per cambiare progetto. La rotella allontana la camera fino alla tavola indice e, in avanti, rientra nella vignetta scelta. Sul telefono valgono gli stessi gesti col dito.
 
-`Tab` apre le impostazioni solo se il fuoco non è già su un pulsante. Premuto tre volte entra nei comandi del sito, così la navigazione da tastiera resta completa. Lettere e numeri si spengono da Impostazioni, «Tasti rapidi»: serve a chi detta a voce.
+`Tab` apre le impostazioni solo se il fuoco non è già su un pulsante; lì dentro torna un `Tab` normale. `Esc` le chiude e il `Tab` dopo entra nei comandi del sito, così la navigazione da tastiera resta completa. L'elenco di gesti e tasti è in cima alle impostazioni, alla voce «Comandi». Lettere e numeri si spengono da lì, «Tasti rapidi»: serve a chi detta a voce.
 
 ## Indirizzi utili
 
@@ -61,7 +61,7 @@ Questi file si rigenerano, non si ritoccano a mano. Gli script con Playwright vo
 
 | File | Come si rifà | Quando |
 | :-- | :-- | :-- |
-| `public/stages/`, `src/tavola/tones.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
+| `public/stages/`, `src/tavola/tones.json`, `src/data/anchors.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
 | `public/social.jpg`, `public/icons/` | `node scripts/build-social.mjs` | cambia la tavola indice o il segno |
 | `src/engine/title/glyphs.json` | `python3 scripts/export-glyphs.py` | un titolo usa una lettera nuova |
 | `src/styles/cursors.css` | `node scripts/build-cursors.mjs` | cambia un cursore |

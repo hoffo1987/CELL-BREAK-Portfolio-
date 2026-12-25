@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { DeckSnapshot } from '../state/deckLink';
 import type { Dispatch } from '../state/store';
+import { DeckGuide } from './DeckGuide';
 import { useInvokerTarget } from './invoker';
 import { moveDeckFocus, TelemetryDeck } from './TelemetryDeck';
 
@@ -36,6 +37,7 @@ export function UltrahandOverlay({ open, snapshot, dispatch, children }: Ultraha
       <TelemetryDeck
         snapshot={snapshot}
         dispatch={dispatch}
+        guide={<DeckGuide hotkeys={snapshot.hotkeys} audio={snapshot.audio} />}
         footer={
           <>
             <span>

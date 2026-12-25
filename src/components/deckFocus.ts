@@ -1,4 +1,4 @@
-const ROWS = 'button.deck-row:not(:disabled), .deck-row input, .deck-row select:not(:disabled)';
+const ROWS = 'button.deck-row:not(:disabled), summary.deck-row, .deck-row input, .deck-row select:not(:disabled)';
 
 /** Sposta il cursore della plancia di una voce, ricominciando dall'altro capo. */
 export function stepDeckFocus(root: HTMLElement, step: 1 | -1): void {

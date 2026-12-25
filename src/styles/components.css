@@ -259,12 +259,12 @@
   opacity: 0.45;
   pointer-events: none;
 }
-.btn[aria-pressed='true'],
+.btn:is([aria-pressed='true'], [data-on='true']),
 .btn.is-accent {
   --face: var(--accent);
   --label: var(--on-accent);
 }
-.btn[aria-pressed='true'] {
+.btn:is([aria-pressed='true'], [data-on='true']) {
   transform: translate(3px, 3px);
   box-shadow: 3px 3px 0 var(--ink);
 }
@@ -310,6 +310,7 @@
   --plate: var(--chalk);
   --print: var(--ink);
   --cut: 0.72rem;
+  position: relative;
   display: flex;
   align-items: stretch;
   height: 3rem;
@@ -440,6 +441,11 @@
     position: absolute;
     inset: 0 0 0 -0.7rem;
   }
+}
+/* Le voci si toccano: la cornice del fuoco sta dentro la sua, o coprirebbe la vicina. */
+.rail-item:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
 }
 .rail-item:focus-visible::before {
   transform: none;
@@ -701,13 +707,8 @@
 
 /* ================================================================== callout exploded view */
 
-.callouts svg,
-.callouts:not([data-grid='true']) .callout {
+.callouts:not([data-on='true']) > * {
   visibility: hidden;
-}
-.callouts[data-on='true'] svg,
-.callouts[data-on='true'] .callout {
-  visibility: visible;
 }
 /* Con la scheda aperta i pezzi sono già elencati lì: sul palco resta solo l'oggetto. */
 .app[data-drawer='open'] .callouts {
@@ -725,19 +726,6 @@
     clip-path: inset(0);
   }
 }
-/* Flat Mode: senza scena 3D le schede si dispongono da sole. */
-.callouts[data-grid='true'] {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
-  align-content: center;
-  gap: 1.1rem;
-  padding: 13vh max(var(--edge), 50vw - 50vh - 9rem) 15vh;
-}
-.callouts[data-grid='true'] .callout {
-  position: relative;
-}
-
 .callouts svg {
   position: absolute;
   inset: 0;
@@ -771,8 +759,10 @@
   padding: 0.6rem 0.8rem 0.7rem;
   will-change: transform;
 }
-.callout h3 {
+.callout :is(h3, b) {
+  display: block;
   font-size: 1.12rem;
+  font-weight: 800;
   font-stretch: 92%;
   line-height: 1.05;
 }
@@ -781,14 +771,34 @@
   line-height: 1.32;
   margin-top: 0.3rem;
 }
-.callout b {
-  display: inline-block;
-  margin-top: 0.4rem;
-  font-size: 0.82rem;
-  font-weight: 800;
-  background: var(--c);
-  color: var(--ink);
-  padding: 0.1rem 0.45rem;
+/* Dove c'è posto solo per i nomi, la targhetta scelta porta la sua spiegazione in fondo allo schermo. */
+button.callout {
+  text-align: start;
+  pointer-events: auto;
+}
+button.callout[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.callouts g[data-chosen='true'] polyline {
+  stroke-width: 11;
+}
+.callouts g[data-chosen='true'] polyline + polyline {
+  stroke-width: 6;
+}
+.callout-detail {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(3.4vh + 3.4rem);
+  max-width: min(34rem, 46vw);
+  font-weight: 550;
+  text-wrap: pretty;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px var(--ink);
+  stroke-linejoin: round;
+}
+.callout-detail b {
+  font-weight: 850;
 }
 
 /* ================================================================== scheda progetto */
@@ -871,8 +881,8 @@
   width: min(29rem, 100vw);
   display: flex;
   flex-direction: column;
-  background: #101114;
-  color: #fff;
+  background: var(--panel);
+  color: var(--chalk);
   box-shadow: 8px 0 0 var(--ink);
   transition: transform var(--t-in) var(--ease-snap-out), visibility 0s;
 }
@@ -889,8 +899,8 @@
   font-size: 1rem;
 }
 .deck header {
-  padding: 1.3rem 1.5rem 0.9rem;
-  border-bottom: 2px solid #fff;
+  padding: 1.3rem 0.9rem 0.9rem;
+  border-bottom: 2px solid;
   margin: 0 0.6rem;
 }
 .deck header h2 {
@@ -899,7 +909,7 @@
 }
 .deck header p {
   font-size: 0.92rem;
-  color: #b9bdc7;
+  color: var(--panel-soft);
   margin-top: 0.3rem;
 }
 .deck-list {
@@ -907,13 +917,13 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #5a5f6b transparent;
+  scrollbar-color: var(--panel-off) transparent;
   padding: 0.4rem 0.6rem 1rem;
 }
 .deck-group {
   padding: 1.1rem 0.9rem 0.35rem;
   font: 800 0.95rem/1.2 var(--text);
-  color: #b9bdc7;
+  color: var(--panel-soft);
 }
 .deck-row {
   display: flex;
@@ -923,13 +933,13 @@
   width: 100%;
   min-height: 3.1rem;
   padding: 0.45rem 0.9rem;
-  border-bottom: 1px solid #353841;
+  border-bottom: 1px solid var(--panel-line);
   text-align: start;
   font-weight: 600;
 }
 .deck-row > :last-child {
   font-weight: 750;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -937,11 +947,10 @@
   display: block;
   font-size: 0.85rem;
   font-weight: 500;
-  color: #b9bdc7;
+  color: var(--panel-soft);
 }
-button.deck-row:hover,
-label.deck-row:hover {
-  background: #1c1e24;
+:is(button, label, summary).deck-row:hover {
+  background: var(--panel-lit);
 }
 /* Il cursore di Ultrahand: cornice spessa attorno alla voce, mai un alone. */
 .deck-row:focus-visible,
@@ -949,23 +958,23 @@ label.deck-row:focus-within {
   outline: 4px solid var(--accent);
   outline-offset: -2px;
   box-shadow: none;
-  background: #1c1e24;
+  background: var(--panel-lit);
 }
 .deck-row :focus-visible {
   outline: none;
   box-shadow: none;
 }
 .deck-row:disabled {
-  color: #7d818c;
+  color: var(--panel-off);
 }
 .deck-row:disabled > :last-child {
-  color: #7d818c;
+  color: var(--panel-off);
 }
 .deck-row input[type='range'] {
   appearance: none;
   width: 9.5rem;
   height: 1.7rem;
-  background: linear-gradient(var(--accent) 0 0) 0 50% / calc(var(--v) * 100%) 0.5rem no-repeat, linear-gradient(#3b3f4a 0 0) 0 50% /
+  background: linear-gradient(var(--accent) 0 0) 0 50% / calc(var(--v) * 100%) 0.5rem no-repeat, linear-gradient(var(--panel-line) 0 0) 0 50% /
     100% 0.5rem no-repeat;
   cursor: ew-resize;
   outline: none;
@@ -974,22 +983,29 @@ label.deck-row:focus-within {
   appearance: none;
   width: 0.85rem;
   height: 1.7rem;
-  background: #fff;
+  background: var(--chalk);
   border: 0;
 }
 .deck-row input[type='range']::-moz-range-thumb {
   width: 0.85rem;
   height: 1.7rem;
-  background: #fff;
+  background: var(--chalk);
   border: 0;
   border-radius: 0;
 }
-.deck-row select {
-  background: #000;
-  color: #fff;
-  border: 2px solid #fff;
-  padding: 0.35rem 0.6rem;
-  font-weight: 700;
+/* Una targhetta tagliata in fondo, con lo stesso angolo dell'insegna. */
+.deck-row > select:last-child {
+  min-height: 2.1rem;
+  padding: 0.35rem 1.2rem 0.35rem 0.8rem;
+  background: var(--chalk);
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  font-weight: 750;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.52rem) 100%, 0 100%);
+}
+.deck-row > select:disabled {
+  background: var(--panel-off);
 }
 .deck-spark {
   display: flex;
@@ -997,7 +1013,7 @@ label.deck-row:focus-within {
   gap: 2px;
   height: 3rem;
   margin: 0.8rem 0.9rem 0.2rem;
-  border-bottom: 2px solid #5a5f6b;
+  border-bottom: 2px solid var(--panel-off);
 }
 .deck-spark i {
   flex: 1;
@@ -1012,7 +1028,7 @@ label.deck-row:focus-within {
   gap: 0.4rem 1.4rem;
   margin: 0 0.6rem;
   padding: 0.8rem 0.9rem calc(env(safe-area-inset-bottom) + 1rem);
-  border-top: 2px solid #fff;
+  border-top: 2px solid;
   font-weight: 700;
 }
 .deck footer button {
@@ -1040,6 +1056,67 @@ label.deck-row:focus-within {
     min-height: 2.75rem;
   }
 }
+/* Le voci che si aprono: l'elenco dei comandi e quello delle funzioni del browser. */
+.deck-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.deck-more > summary::-webkit-details-marker {
+  display: none;
+}
+.deck-more > summary > :last-child::before {
+  content: 'Mostra';
+}
+.deck-more[open] > summary > :last-child::before {
+  content: 'Nascondi';
+}
+.deck-more[open] > summary {
+  border-bottom-color: transparent;
+}
+.deck-guide {
+  padding: 0 0.9rem 0.6rem;
+  border-bottom: 1px solid var(--panel-line);
+}
+.deck-guide > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+}
+.deck-guide dt {
+  font-weight: 700;
+}
+.deck-guide dd {
+  grid-column: 1;
+  color: var(--panel-soft);
+  font-size: 0.92rem;
+}
+.deck-guide .keys {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  gap: 0.3rem;
+}
+.deck-guide kbd {
+  min-width: 1.75rem;
+  padding: 0.28rem 0.45rem;
+  border: 2px solid;
+  font: 800 0.85rem/1 var(--text);
+  text-align: center;
+  color: var(--chalk);
+}
+.for-touch {
+  display: none;
+}
+/* Al tocco cambiano le istruzioni e i tasti non servono, né le righe fatte solo di un tasto. */
+@media (hover: none) {
+  .for-touch {
+    display: inline;
+  }
+  :is(.for-mouse, .deck-guide .keys, .deck-guide > div:not(:has(dd:not(.keys)))) {
+    display: none;
+  }
+}
 .deck-status {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1057,22 +1134,22 @@ label.deck-row:focus-within {
   width: 0.7rem;
   height: 0.7rem;
   flex: none;
-  border: 2px solid #7d818c;
+  border: 2px solid var(--panel-off);
 }
 .deck-status li[data-on='true']::before {
   background: var(--accent);
   border-color: var(--accent);
 }
 .deck-status li[data-on='false'] {
-  color: #9a9eaa;
+  color: var(--panel-soft);
 }
 
 /* Finestra Picture-in-Picture: un documento a parte, con gli stessi stili */
 .deck-window {
   position: absolute;
   inset: 0;
-  background: #101114;
-  color: #fff;
+  background: var(--panel);
+  color: var(--chalk);
   color-scheme: dark;
 }
 
@@ -1146,8 +1223,8 @@ label.deck-row:focus-within {
 .regia {
   position: absolute;
   inset: 0;
-  background: #101114;
-  color: #fff;
+  background: var(--panel);
+  color: var(--chalk);
   color-scheme: dark;
   display: grid;
   grid-template: 100% / minmax(0, 27rem) minmax(0, 1fr);
@@ -1158,7 +1235,7 @@ label.deck-row:focus-within {
   display: grid;
   align-content: start;
   gap: 1.9rem;
-  border-left: 2px solid #353841;
+  border-left: 2px solid var(--panel-line);
 }
 .regia-top {
   display: flex;
@@ -1188,7 +1265,7 @@ label.deck-row:focus-within {
   overflow: hidden;
   background: var(--card);
   color: var(--ink);
-  border: 4px solid #000;
+  border: 4px solid var(--ink);
 }
 .regia-card img {
   position: absolute;
@@ -1208,10 +1285,10 @@ label.deck-row:focus-within {
   text-align: start;
 }
 .regia-card[aria-current='true'] {
-  outline: 5px solid #fff;
+  outline: 5px solid var(--chalk);
 }
 .regia-card[aria-current='true'] span {
-  background: #fff;
+  background: var(--chalk);
   color: var(--ink);
 }
 .regia-card:focus-visible {
@@ -1346,17 +1423,31 @@ label.deck-row:focus-within {
   }
 }
 
-/* Schermi stretti o molto bassi: accanto all'oggetto c'è posto solo per titolo e modello. */
-@media (max-aspect-ratio: 3/2), (max-height: 640px) {
+/* Tablet: le spiegazioni restano, più strette. */
+@media (max-aspect-ratio: 3/2) {
   .callout {
-    width: 10.4rem;
-    padding: 0.7rem 0.7rem 0.6rem;
+    width: min(14rem, 18vw);
   }
-  .callout h3 {
-    font-size: 0.92rem;
+  .callout :is(h3, b) {
+    font-size: 1rem;
   }
   .callout p {
-    display: none;
+    font-size: 0.86rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .callout {
+    width: min(17.5rem, (100vw - 2 * var(--edge) - 0.75rem) / 2);
+  }
+}
+/* Telefoni e finestre molto basse: accanto all'oggetto c'è posto solo per i nomi. Stessa condizione in `CalloutLayer.tsx`. */
+@media (max-aspect-ratio: 1/1) and (max-width: 40rem), (max-height: 640px) {
+  .callout {
+    width: min(10.4rem, (100vw - 2 * var(--edge) - 0.75rem) / 2);
+    padding: 0.7rem 0.7rem 0.6rem;
+  }
+  .callout b {
+    font-size: 0.92rem;
   }
 }
 
@@ -1386,6 +1477,15 @@ label.deck-row:focus-within {
   }
   .mode-switch span {
     padding: 0 0.5rem;
+  }
+}
+/* Sotto il pollice l'area che si prende arriva a 44 px anche dove la voce disegnata è più bassa. */
+@media (pointer: coarse) {
+  .brand::after,
+  .rail-item::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem -0.2rem;
   }
 }
 /* Cinque comandi in fila qui non ci stanno: musica e muto si trovano nelle impostazioni. */
@@ -1511,26 +1611,13 @@ label.deck-row:focus-within {
   .app[data-drawer='open'] :is(.rail, .brief) {
     transform: translateY(60vh);
   }
-
-  .callouts[data-grid='true'] {
-    /* Due schede sopra l'oggetto, le altre sotto. */
-    grid-template-rows: auto 1fr auto auto;
-    align-content: stretch;
-    gap: 0.7rem;
-    padding: 9.5vh var(--edge) calc(env(safe-area-inset-bottom) + 10.4rem);
-  }
-  .callouts[data-grid='true'] .callout:nth-child(n + 3) {
-    grid-row: 3;
-  }
-  .callouts[data-grid='true'] .callout:nth-child(n + 5) {
-    grid-row: 4;
-  }
-}
-
-/* Telefoni corti: tre file di schede lasciano poco spazio, il modello resta detto dal colore. */
-@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
-  .callouts:not([data-grid='true']) .callout b {
-    display: none;
+  /* Dove di solito c'è la presentazione, sopra i due pulsanti. */
+  .callout-detail {
+    right: var(--edge);
+    bottom: calc(env(safe-area-inset-bottom) + 5.4rem);
+    max-width: none;
+    font-size: 0.95rem;
+    line-height: 1.35;
   }
 }
 

@@ -76,12 +76,28 @@ export function DeckValue({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Una voce che si apre sul posto. */
+export function DeckMore({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+  return (
+    <details className="deck-more">
+      <summary className="deck-row">
+        <span>
+          {label}
+          {note && <small>{note}</small>}
+        </span>
+        {/* «Mostra» o «Nascondi» lo scrive il CSS: per chi ascolta lo stato lo dice già il browser. */}
+        <span aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 /** Le funzioni nuove che il sito usa se ci sono. */
 function BrowserSupport() {
   const capabilities = detectCapabilities();
   return (
-    <>
-      <h3 className="deck-group">Cosa sa fare questo browser</h3>
+    <DeckMore label="Cosa sa fare questo browser">
       <ul className="deck-status">
         {APIS.map(({ key, label }) => (
           <li key={key} data-on={capabilities[key]}>
@@ -90,7 +106,7 @@ function BrowserSupport() {
           </li>
         ))}
       </ul>
-    </>
+    </DeckMore>
   );
 }
 
@@ -98,12 +114,14 @@ interface TelemetryDeckProps {
   snapshot: DeckSnapshot;
   dispatch: Dispatch;
   title?: ReactNode;
+  /** In cima all'elenco: i comandi del palco. */
+  guide?: ReactNode;
   /** Righe aggiuntive: finestre e controller. */
   children?: ReactNode;
   footer?: ReactNode;
 }
 
-export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', children, footer }: TelemetryDeckProps) {
+export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', guide, children, footer }: TelemetryDeckProps) {
   const { telemetry, flat, muted, music, levels, hotkeys, quality } = snapshot;
   const history = useFpsHistory(flat ? undefined : telemetry?.fps, telemetry);
   const peak = Math.max(60, ...history);
@@ -122,6 +140,7 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', chil
         </p>
       </header>
       <div className="deck-list">
+        {guide}
         <h3 className="deck-group">Audio</h3>
         {snapshot.audio.hasMusic && (
           <DeckAction label="Musica" note="Accesa, muove anche le scene" value={music ? 'Accesa' : 'Spenta'} pressed={music} onPress={() => dispatch({ type: 'playback' })} />

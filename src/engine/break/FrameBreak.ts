@@ -76,7 +76,14 @@ export class FrameBreak {
   private readonly camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(Math.atan(1 / DISTANCE)) * 2, 1, 0.05, 20);
   private readonly geometry = new THREE.InstancedBufferGeometry();
   private readonly material = new THREE.NodeMaterial();
-  private readonly frozen: THREE.RenderTarget;
+  /**
+   * Due lastre. Tagliando mentre i pezzi di prima volano ancora, il fotogramma nuovo li contiene: non lo si può stampare
+   * sulla lastra che loro stanno leggendo. La seconda prende memoria solo a chi taglia così in fretta.
+   */
+  private readonly plates: readonly [THREE.RenderTarget, THREE.RenderTarget];
+  private plate: 0 | 1 = 0;
+  /** L'immagine stampata sui pezzi: la lastra dell'ultimo fermo. */
+  private readonly image: THREE.TextureNode;
   private readonly place: THREE.BufferAttribute;
   private readonly piece: THREE.BufferAttribute;
   private readonly launch: THREE.BufferAttribute;
@@ -97,7 +104,9 @@ export class FrameBreak {
     private readonly materials: CelMaterials,
     isHdr: boolean,
   ) {
-    this.frozen = new THREE.RenderTarget(1, 1, { type: isHdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false });
+    const blank = (): THREE.RenderTarget => new THREE.RenderTarget(1, 1, { type: isHdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false });
+    this.plates = [blank(), blank()];
+    this.image = texture(this.plates[0].texture);
     const data = (size: number): THREE.BufferAttribute => new THREE.BufferAttribute(new Float32Array(MAX_VERTICES * size), size).setUsage(THREE.DynamicDrawUsage);
     this.place = data(3);
     this.piece = data(4);
@@ -179,7 +188,7 @@ export class FrameBreak {
 
     this.material.fragmentNode = Fn(() => {
       const aspect = screenSize.x.div(screenSize.y);
-      const print = texture(this.frozen.texture, vec2(home.x.div(aspect).mul(0.5).add(0.5), float(0.5).sub(home.y.mul(0.5)))).toVar();
+      const print = this.image.sample(vec2(home.x.div(aspect).mul(0.5).add(0.5), float(0.5).sub(home.y.mul(0.5)))).toVar();
       const image = print.rgb;
 
       // Bordo: china sul filo, poi l'anima bianca del cartone. Compare dove è passata la crepa e si allarga in volo.
@@ -244,15 +253,18 @@ export class FrameBreak {
   /** Congela ciò che `draw` disegna: va chiamato prima di toccare la scena. */
   freeze(draw: () => void): void {
     const { renderer } = this;
+    if (this.isRunning) this.plate = this.plate === 0 ? 1 : 0;
+    const plate = this.plates[this.plate];
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.frozen.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    plate.setSize(Math.max(1, size.x), Math.max(1, size.y));
     const target = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.frozen);
+    renderer.setRenderTarget(plate);
     try {
       draw();
     } finally {
       renderer.setRenderTarget(target);
     }
+    this.image.value = plate.texture;
     // I colori della rottura sono quelli del progetto che esce.
     const u = this.materials.uniforms;
     const paint = (into: THREE.Color, from: THREE.Vector3): void => {
@@ -398,6 +410,6 @@ export class FrameBreak {
     this.elapsed = SECONDS;
     this.geometry.dispose();
     this.material.dispose();
-    this.frozen.dispose();
+    for (const plate of this.plates) plate.dispose();
   }
 }

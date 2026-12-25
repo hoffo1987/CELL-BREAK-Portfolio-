@@ -1,4 +1,5 @@
-import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { type Ref, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import anchors from '../data/anchors.json';
 import type { CalloutBounds, CalloutPoint } from '../engine/CellBreakEngine';
 import type { ProjectEntry } from '../types/project';
 
@@ -10,8 +11,8 @@ export interface CalloutHandle {
 interface CalloutLayerProps {
   ref: Ref<CalloutHandle>;
   project: ProjectEntry;
-  /** In Flat Mode non ci sono coordinate 3D: le schede si dispongono da sole in griglia. */
-  asGrid: boolean;
+  /** Senza 3D l'oggetto non si apre: i fili vanno ai pezzi della sua immagine ferma. */
+  isStill: boolean;
 }
 
 interface Card {
@@ -49,6 +50,16 @@ const STUB = 14;
 /** Pixel da guadagnare perché valga la pena scambiare due schede. */
 const SWAP_GAIN = 16;
 const SHOW_AT = 0.55;
+
+/** Misurati da `scripts/build-stills.mjs`, in parti del lato dell'immagine. */
+const ANCHORS: Record<string, { box: number[]; parts: Record<string, number[]> }> = anchors;
+
+/** Dove accanto all'oggetto c'è posto solo per i nomi, le schede sono pulsanti e la spiegazione si legge una per volta. Stessa condizione in `components.css`. */
+const NAMES_ONLY = matchMedia('(max-aspect-ratio: 1/1) and (max-width: 40rem), (max-height: 640px)');
+const onNamesOnly = (notify: () => void): (() => void) => {
+  NAMES_ONLY.addEventListener('change', notify);
+  return () => NAMES_ONLY.removeEventListener('change', notify);
+};
 
 /** Impila le schede di un lato senza sovrapposizioni, restando il più vicino possibile al proprio pezzo. */
 function stack(cards: { card: Card; want: number }[], top: number, bottom: number): number[] {
@@ -101,197 +112,222 @@ function untangle(entries: readonly Entry[], slots: readonly Slot[]): void {
   }
 }
 
-/** Callout tecnici: una scheda per pezzo, legata da un filo. */
-export function CalloutLayer({ ref, project, asGrid }: CalloutLayerProps) {
+/** Mette le schede attorno all'oggetto e tira i fili. */
+class Board {
+  private readonly cards = new Map<string, Card>();
+  private size = { width: 0, height: 0, card: 0, top: 0, bottom: 0 };
+  private lastUpdate = 0;
+
+  constructor(
+    private readonly root: HTMLElement,
+    project: ProjectEntry,
+  ) {
+    for (const { partId } of project.explodedCallouts) {
+      const element = root.querySelector<HTMLElement>(`[data-card="${partId}"]`);
+      const line = root.querySelector<SVGGElement>(`[data-line="${partId}"]`);
+      if (!element || !line) continue;
+      const [lines, dot] = [[...line.querySelectorAll('polyline')], line.querySelector('circle')!];
+      this.cards.set(partId, { element, lines, dot, side: 1, slot: 0, x: 0, y: 0, height: 0, placed: false });
+    }
+  }
+
+  /** Da rifare quando cambia lo schermo o l'altezza di una scheda: arriva il font, un titolo va a capo. */
+  measure(): void {
+    let width = 0;
+    for (const card of this.cards.values()) {
+      card.height = card.element.offsetHeight;
+      card.placed = false;
+      width = card.element.offsetWidth;
+    }
+    const { clientWidth, clientHeight, parentElement } = this.root;
+    const isPortrait = clientWidth < clientHeight;
+    // offsetTop ignora le trasformazioni: vale anche mentre la barra è fuori campo per la scheda aperta.
+    const header = parentElement!.querySelector<HTMLElement>('.hud-top')!;
+    const footer = parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.state')!;
+    this.size = {
+      width: clientWidth,
+      height: clientHeight,
+      card: width,
+      top: Math.max(isPortrait ? 0 : clientHeight * 0.115, header.offsetTop + header.offsetHeight + 8),
+      bottom: Math.min(clientHeight * 0.875, footer.offsetTop - 8),
+    };
+  }
+
+  watch(observer: ResizeObserver): void {
+    observer.observe(this.root);
+    for (const { element } of this.cards.values()) observer.observe(element);
+  }
+
+  /** Senza 3D: i pezzi sono dove li mostra l'immagine. */
+  updateStill(poster: Element, artifact: string): void {
+    const { box, parts } = ANCHORS[artifact] ?? { box: [0, 0, 1, 1], parts: {} };
+    const [frame, origin] = [poster.getBoundingClientRect(), this.root.getBoundingClientRect()];
+    const x = (u: number): number => frame.left - origin.left + u * frame.width;
+    const y = (v: number): number => frame.top - origin.top + v * frame.height;
+    const points = Object.entries(parts).map(([partId, [u, v]]) => ({ partId, x: x(u!), y: y(v!) }));
+    this.update(points, 1, { minX: x(box[0]!), minY: y(box[1]!), maxX: x(box[2]!), maxY: y(box[3]!) });
+  }
+
+  readonly update: CalloutHandle['update'] = (points, progress, bounds) => {
+    const { root, cards } = this;
+    const visible = progress > SHOW_AT && points.length > 0;
+    if (root.dataset.on !== String(visible)) {
+      root.dataset.on = String(visible);
+      for (const card of cards.values()) card.placed = false;
+    }
+    if (!visible) return;
+
+    const { width, height, card: cardWidth, top, bottom } = this.size;
+    const entries = points.flatMap((point) => {
+      const card = cards.get(point.partId);
+      return card ? [{ card, point }] : [];
+    });
+    if (entries.length === 0 || width === 0) return;
+    const xs = entries.map((entry) => entry.point.x);
+    const edge = Math.max(16, width * 0.022);
+    // Aria tra schede e sagoma: comprende il contorno chiaro, che cresce con l'altezza dello schermo.
+    const air = Math.max(22, height * 0.028);
+
+    // Passo legato al tempo: su uno schermo lento le schede arrivano nello stesso momento.
+    const now = performance.now();
+    const follow = 1 - Math.exp(-(now - this.lastUpdate) * 0.015);
+    this.lastUpdate = now;
+
+    const place = ({ card, point }: Entry, x: number, y: number, slot?: Slot): void => {
+      // Le schede seguono l'oggetto con calma; piccole oscillazioni non le spostano.
+      if (!card.placed) {
+        card.x = x;
+        card.y = y;
+        card.placed = true;
+      } else {
+        if (Math.abs(x - card.x) > SLACK) card.x += (x - card.x) * follow;
+        if (Math.abs(y - card.y) > SLACK) card.y += (y - card.y) * follow;
+      }
+      card.element.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`;
+      const isLeft = card.x + cardWidth / 2 < point.x;
+      let startX = isLeft ? card.x + cardWidth : card.x;
+      let startY = card.y + Math.min(20, card.height / 2);
+      let bendX = startX + (isLeft ? 1 : -1) * Math.min(26, Math.abs(point.x - startX) / 2);
+      let bendY = startY;
+      if (slot) {
+        // Scheda sopra o sotto l'oggetto: il filo esce dal bordo che guarda il pezzo.
+        startX = exitX(slot, point) + card.x - slot.x;
+        startY = isAbove(slot) ? card.y + card.height : card.y;
+        bendX = startX;
+        bendY = slot.bendY;
+      }
+      const path = `${startX.toFixed(1)},${startY.toFixed(1)} ${bendX.toFixed(1)},${bendY.toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+      for (const line of card.lines) line.setAttribute('points', path);
+      card.dot.setAttribute('cx', point.x.toFixed(1));
+      card.dot.setAttribute('cy', point.y.toFixed(1));
+    };
+
+    if (width < height) {
+      // Schermo verticale: tre schede sopra e tre sotto. Quella esterna è sola e il suo filo passa tra le due che ha accanto.
+      const tall = Math.max(...entries.map((entry) => entry.card.height));
+      const above = Math.max(top + tall + GAP, bounds.minY - air - tall);
+      const below = Math.min(bottom - tall - (entries.length > 5 ? GAP + tall : 0), bounds.maxY + air);
+      const right = width - edge - cardWidth;
+      const seat = (x: number, y: number, bendY: number): Slot => ({ x, y, from: x + 18, to: x + cardWidth - 28, bendY });
+      const slots = [
+        seat(edge, above, above + tall + STUB),
+        seat(right, above, above + tall + STUB),
+        { x: (width - cardWidth) / 2, y: above - GAP - tall, from: width / 2, to: width / 2, bendY: above + tall + STUB },
+        seat(edge, below, below - STUB),
+        seat(right, below, below - STUB),
+        { x: (width - cardWidth) / 2, y: below + tall + GAP, from: width / 2, to: width / 2, bendY: below - STUB },
+      ];
+      // I posti sono sei: un pezzo in più resta senza scheda, non senza disegno.
+      entries.length = Math.min(entries.length, slots.length);
+      if (entries.some((entry) => !entry.card.placed)) {
+        entries.sort((a, b) => a.point.y - b.point.y).forEach((entry, i) => (entry.card.slot = i));
+      }
+      untangle(entries, slots);
+      for (const entry of entries) {
+        const slot = slots[entry.card.slot]!;
+        place(entry, slot.x, slot.y, slot);
+      }
+      return;
+    }
+
+    const center = (Math.min(...xs) + Math.max(...xs)) / 2;
+    for (const { card, point } of entries) {
+      const lean = point.x - center;
+      // Isteresi: una scheda cambia lato solo se il pezzo ci è passato davvero.
+      if (!card.placed || Math.abs(lean) > width * 0.06) card.side = lean < 0 ? -1 : 1;
+    }
+    const most = Math.ceil(entries.length / 2);
+    for (const side of [-1, 1] as const) {
+      // Colonna troppo piena: i pezzi più vicini al centro passano dall'altra parte.
+      const crowd = entries.filter((entry) => entry.card.side === side).sort((a, b) => side * (b.point.x - a.point.x));
+      for (const { card } of crowd.slice(most)) card.side = side < 0 ? 1 : -1;
+    }
+    for (const side of [-1, 1] as const) {
+      const column = entries
+        .filter((entry) => entry.card.side === side)
+        .sort((a, b) => a.point.y - b.point.y)
+        .map(({ card, point }) => ({ card, point, want: point.y - card.height * 0.5 }));
+      const stackY = stack(column, top, bottom);
+      const x = side < 0 ? Math.max(edge, bounds.minX - air - cardWidth) : Math.min(width - edge - cardWidth, bounds.maxX + air);
+      column.forEach((entry, i) => place(entry, x, stackY[i]!));
+    }
+  };
+}
+
+/** Le targhette dell'oggetto aperto: una per pezzo, legata da un filo. Va rimontata a ogni progetto. */
+export function CalloutLayer({ ref, project, isStill }: CalloutLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
-  const cards = useRef(new Map<string, Card>());
-  const size = useRef({ width: 0, height: 0, card: 0, top: 0, bottom: 0 });
-  const lastUpdate = useRef(0);
+  const board = useRef<Board | null>(null);
+  const isNamesOnly = useSyncExternalStore(onNamesOnly, () => NAMES_ONLY.matches);
+  const [chosen, setChosen] = useState(0);
+  const { explodedCallouts: pieces, artifact } = project;
 
   useLayoutEffect(() => {
-    const root = layer.current!;
-    cards.current.clear();
-    if (asGrid) return;
+    const instance = new Board(layer.current!, project);
+    board.current = instance;
+    const poster = isStill ? layer.current!.parentElement!.querySelector('.stage-poster') : null;
     const measure = (): void => {
-      let width = 0;
-      for (const card of cards.current.values()) {
-        card.height = card.element.offsetHeight;
-        card.placed = false;
-        width = card.element.offsetWidth;
-      }
-      const { clientWidth, clientHeight } = root;
-      const isPortrait = clientWidth < clientHeight;
-      // offsetTop ignora le trasformazioni: vale anche mentre la barra è fuori campo per la scheda aperta.
-      const header = root.parentElement!.querySelector<HTMLElement>('.hud-top')!;
-      const footer = root.parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.state')!;
-      size.current = {
-        width: clientWidth,
-        height: clientHeight,
-        card: width,
-        top: Math.max(isPortrait ? 0 : clientHeight * 0.115, header.offsetTop + header.offsetHeight + 8),
-        bottom: Math.min(clientHeight * 0.875, footer.offsetTop - 8),
-      };
+      instance.measure();
+      if (poster) instance.updateStill(poster, artifact);
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    for (const callout of project.explodedCallouts) {
-      const element = root.querySelector<HTMLElement>(`[data-card="${callout.partId}"]`);
-      const line = root.querySelector<SVGGElement>(`[data-line="${callout.partId}"]`);
-      if (!element || !line) continue;
-      cards.current.set(callout.partId, {
-        element,
-        lines: [...line.querySelectorAll('polyline')],
-        dot: line.querySelector('circle')!,
-        side: 1,
-        slot: 0,
-        x: 0,
-        y: 0,
-        height: 0,
-        placed: false,
-      });
-      // Anche le schede: cambiano altezza quando arriva il font o il titolo va a capo.
-      observer.observe(element);
-    }
+    instance.watch(observer);
+    if (poster) observer.observe(poster);
     measure();
     return () => observer.disconnect();
-  }, [project, asGrid]);
+  }, [project, artifact, isStill, isNamesOnly]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      update(points, progress, bounds) {
-        const root = layer.current;
-        if (!root) return;
-        const visible = progress > SHOW_AT && points.length > 0;
-        if (root.dataset.on !== String(visible)) {
-          root.dataset.on = String(visible);
-          for (const card of cards.current.values()) card.placed = false;
-        }
-        if (!visible) return;
-
-        const { width, height, card: cardWidth, top, bottom } = size.current;
-        const entries = points.flatMap((point) => {
-          const card = cards.current.get(point.partId);
-          return card ? [{ card, point }] : [];
-        });
-        if (entries.length === 0 || width === 0) return;
-        const xs = entries.map((entry) => entry.point.x);
-        const edge = Math.max(16, width * 0.022);
-        // Aria tra schede e sagoma: comprende il contorno chiaro, che cresce con l'altezza dello schermo.
-        const air = Math.max(22, height * 0.028);
-
-        // Passo legato al tempo: su uno schermo lento le schede arrivano nello stesso momento.
-        const now = performance.now();
-        const follow = 1 - Math.exp(-(now - lastUpdate.current) * 0.015);
-        lastUpdate.current = now;
-
-        const place = ({ card, point }: Entry, x: number, y: number, slot?: Slot): void => {
-          // Le schede seguono l'oggetto con calma; piccole oscillazioni non le spostano.
-          if (!card.placed) {
-            card.x = x;
-            card.y = y;
-            card.placed = true;
-          } else {
-            if (Math.abs(x - card.x) > SLACK) card.x += (x - card.x) * follow;
-            if (Math.abs(y - card.y) > SLACK) card.y += (y - card.y) * follow;
-          }
-          card.element.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`;
-          const isLeft = card.x + cardWidth / 2 < point.x;
-          let startX = isLeft ? card.x + cardWidth : card.x;
-          let startY = card.y + Math.min(20, card.height / 2);
-          let bendX = startX + (isLeft ? 1 : -1) * Math.min(26, Math.abs(point.x - startX) / 2);
-          let bendY = startY;
-          if (slot) {
-            // Scheda sopra o sotto l'oggetto: il filo esce dal bordo che guarda il pezzo.
-            startX = exitX(slot, point) + card.x - slot.x;
-            startY = isAbove(slot) ? card.y + card.height : card.y;
-            bendX = startX;
-            bendY = slot.bendY;
-          }
-          const path = `${startX.toFixed(1)},${startY.toFixed(1)} ${bendX.toFixed(1)},${bendY.toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
-          for (const line of card.lines) line.setAttribute('points', path);
-          card.dot.setAttribute('cx', point.x.toFixed(1));
-          card.dot.setAttribute('cy', point.y.toFixed(1));
-        };
-
-        if (width < height) {
-          // Schermo verticale: tre schede sopra e tre sotto. Quella esterna è sola e il suo filo passa tra le due che ha accanto.
-          const tall = Math.max(...entries.map((entry) => entry.card.height));
-          const above = Math.max(top + tall + GAP, bounds.minY - air - tall);
-          const below = Math.min(bottom - tall - (entries.length > 5 ? GAP + tall : 0), bounds.maxY + air);
-          const right = width - edge - cardWidth;
-          const seat = (x: number, y: number, bendY: number): Slot => ({ x, y, from: x + 18, to: x + cardWidth - 28, bendY });
-          const slots = [
-            seat(edge, above, above + tall + STUB),
-            seat(right, above, above + tall + STUB),
-            { x: (width - cardWidth) / 2, y: above - GAP - tall, from: width / 2, to: width / 2, bendY: above + tall + STUB },
-            seat(edge, below, below - STUB),
-            seat(right, below, below - STUB),
-            { x: (width - cardWidth) / 2, y: below + tall + GAP, from: width / 2, to: width / 2, bendY: below - STUB },
-          ];
-          // I posti sono sei: un pezzo in più resta senza scheda, non senza disegno.
-          entries.length = Math.min(entries.length, slots.length);
-          if (entries.some((entry) => !entry.card.placed)) {
-            entries.sort((a, b) => a.point.y - b.point.y).forEach((entry, i) => (entry.card.slot = i));
-          }
-          untangle(entries, slots);
-          for (const entry of entries) {
-            const slot = slots[entry.card.slot]!;
-            place(entry, slot.x, slot.y, slot);
-          }
-          return;
-        }
-
-        const center = (Math.min(...xs) + Math.max(...xs)) / 2;
-        for (const { card, point } of entries) {
-          const lean = point.x - center;
-          // Isteresi: una scheda cambia lato solo se il pezzo ci è passato davvero.
-          if (!card.placed || Math.abs(lean) > width * 0.06) card.side = lean < 0 ? -1 : 1;
-        }
-        const most = Math.ceil(entries.length / 2);
-        for (const side of [-1, 1] as const) {
-          // Colonna troppo piena: i pezzi più vicini al centro passano dall'altra parte.
-          const crowd = entries.filter((entry) => entry.card.side === side).sort((a, b) => side * (b.point.x - a.point.x));
-          for (const { card } of crowd.slice(most)) card.side = side < 0 ? 1 : -1;
-        }
-        for (const side of [-1, 1] as const) {
-          const column = entries
-            .filter((entry) => entry.card.side === side)
-            .sort((a, b) => a.point.y - b.point.y)
-            .map(({ card, point }) => ({ card, point, want: point.y - card.height * 0.5 }));
-          const stackY = stack(column, top, bottom);
-          const x = side < 0 ? Math.max(edge, bounds.minX - air - cardWidth) : Math.min(width - edge - cardWidth, bounds.maxX + air);
-          column.forEach((entry, i) => place(entry, x, stackY[i]!));
-        }
-      },
-    }),
-    [],
-  );
+  useImperativeHandle(ref, () => ({ update: (points, progress, bounds) => board.current?.update(points, progress, bounds) }), []);
 
   return (
-    <div ref={layer} className="layer-callouts callouts" data-grid={asGrid} data-on={asGrid}>
-      {!asGrid && (
-        <svg aria-hidden="true">
-          {project.explodedCallouts.map((callout) => (
-            <g key={callout.partId} data-line={callout.partId}>
-              <polyline />
-              <polyline />
-              <circle r="6" />
-            </g>
-          ))}
-        </svg>
+    <div ref={layer} className="layer-callouts callouts">
+      <svg aria-hidden="true">
+        {pieces.map(({ partId }, i) => (
+          <g key={partId} data-line={partId} data-chosen={isNamesOnly && i === chosen}>
+            <polyline />
+            <polyline />
+            <circle r="6" />
+          </g>
+        ))}
+      </svg>
+      {pieces.map(({ partId, label, detail }, i) => {
+        const shared = { className: 'callout', 'data-card': partId, style: { '--i': i } as React.CSSProperties };
+        return isNamesOnly ? (
+          <button key={partId} type="button" {...shared} aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+            <b>{label}</b>
+          </button>
+        ) : (
+          <article key={partId} {...shared}>
+            <h3>{label}</h3>
+            <p>{detail}</p>
+          </article>
+        );
+      })}
+      {isNamesOnly && (
+        <p className="callout-detail" role="status">
+          <b>{pieces[chosen]?.label}.</b> {pieces[chosen]?.detail}
+        </p>
       )}
-      {project.explodedCallouts.map((callout, i) => (
-        <article
-          key={callout.partId}
-          className="callout"
-          data-card={callout.partId}
-          style={{ '--i': i } as React.CSSProperties}
-        >
-          <h3>{callout.label}</h3>
-          <p>{callout.detail}</p>
-        </article>
-      ))}
     </div>
   );
 }

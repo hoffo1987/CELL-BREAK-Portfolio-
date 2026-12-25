@@ -128,7 +128,7 @@
     content: '';
     width: 0.7rem;
     height: 0.45rem;
-    background: var(--accent);
+    background: currentColor;
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     transition: rotate var(--t-out) var(--ease-snap-out);
   }
@@ -136,10 +136,9 @@
     rotate: 180deg;
   }
   .deck-row select::picker(select) {
-    background: #000;
-    color: #fff;
-    border: 3px solid #fff;
-    box-shadow: 6px 6px 0 var(--ink);
+    background: var(--chalk);
+    color: var(--ink);
+    border: 3px solid var(--ink);
     padding: 0;
     margin-top: 0.35rem;
   }
@@ -151,7 +150,7 @@
     content: '';
     width: 0.6rem;
     height: 0.6rem;
-    background: var(--accent);
+    background: currentColor;
     align-self: center;
   }
   .deck-row option:is(:hover, :focus-visible) {
@@ -172,7 +171,7 @@
   .brief :is(h2, p) {
     -webkit-text-stroke: 0;
   }
-  .btn[aria-pressed='true'],
+  .btn:is([aria-pressed='true'], [data-on='true']),
 .mode-switch[aria-checked='false'] span:first-child,
 .mode-switch[aria-checked='true'] span:last-child {
     forced-color-adjust: none;

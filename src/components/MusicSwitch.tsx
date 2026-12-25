@@ -2,11 +2,13 @@ interface MusicSwitchProps {
   isOn: boolean;
   /** Falso anche a musica accesa, finché il nastro non è arrivato. */
   isSounding: boolean;
+  /** Falso se i tasti rapidi sono spenti. */
+  hasKey: boolean;
   onToggle(): void;
 }
 
 /** La musica si sceglie: una cassetta, coi rocchetti che girano solo quando il nastro suona davvero. */
-export function MusicSwitch({ isOn, isSounding, onToggle }: MusicSwitchProps) {
+export function MusicSwitch({ isOn, isSounding, hasKey, onToggle }: MusicSwitchProps) {
   return (
     <button
       type="button"
@@ -15,7 +17,7 @@ export function MusicSwitch({ isOn, isSounding, onToggle }: MusicSwitchProps) {
       aria-pressed={isOn}
       aria-busy={isOn && !isSounding}
       data-sounding={isSounding}
-      title="Musica (P)"
+      title={hasKey ? 'Musica (P)' : 'Musica'}
       onClick={onToggle}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

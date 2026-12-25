@@ -1,7 +1,10 @@
+import { railProjects } from '../state/projects';
 import type { PortfolioMode } from '../types/project';
 
+const COUNT = { main: railProjects('main').length, bsides: railProjects('bsides').length };
+
 /** Leva MAIN // B-SIDES. */
-export function ModeSwitch({ mode, onToggle }: { mode: PortfolioMode; onToggle(): void }) {
+export function ModeSwitch({ mode, hasKey = true, onToggle }: { mode: PortfolioMode; hasKey?: boolean; onToggle(): void }) {
   return (
     <button
       type="button"
@@ -9,8 +12,8 @@ export function ModeSwitch({ mode, onToggle }: { mode: PortfolioMode; onToggle()
       className="mode-switch"
       data-mode={mode}
       aria-checked={mode === 'bsides'}
-      aria-label="Modalità B-Sides"
-      title="MAIN // B-SIDES (C)"
+      aria-label={`B-SIDES, altri ${COUNT.bsides} progetti`}
+      title={`${mode === 'main' ? `Passa ai ${COUNT.bsides} lati B` : `Torna ai ${COUNT.main} progetti principali`}${hasKey ? ' (C)' : ''}`}
       onClick={onToggle}
     >
       <span>MAIN</span>

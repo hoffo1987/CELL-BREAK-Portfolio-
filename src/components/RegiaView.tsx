@@ -16,7 +16,7 @@ export function RegiaView() {
   const [isDismissed, setDismissed] = useState(false);
   const link = useRef<ReturnType<typeof connectDeck> | null>(null);
   const dispatch = useRef<Dispatch>((command) => link.current?.dispatch(command)).current;
-  useShortcuts(dispatch, { isStage: false, mode: snapshot?.mode ?? 'main', hotkeys: snapshot?.hotkeys ?? true });
+  useShortcuts(dispatch, { isStage: false, mode: snapshot?.mode ?? 'main', isExploded: snapshot?.exploded ?? false, hotkeys: snapshot?.hotkeys ?? true });
 
   useEffect(() => {
     document.title = 'Regia | CELL-BREAK';
@@ -92,10 +92,11 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
         <section aria-labelledby="regia-palco">
           <h2 id="regia-palco">Sul palco</h2>
           <div className="regia-row">
-            <button type="button" className="btn is-accent" aria-pressed={exploded} onClick={() => dispatch({ type: 'explode' })}>
-              {exploded ? 'Ricomponi' : 'Smonta'}
+            <button type="button" className="btn is-accent" data-on={exploded} onClick={() => dispatch({ type: 'explode' })}>
+              {/* Senza 3D non si smonta niente: si legge quali sono i pezzi. */}
+              {flat ? (exploded ? 'Chiudi i pezzi' : 'Pezzi') : exploded ? 'Ricomponi' : 'Smonta'}
             </button>
-            <button type="button" className="btn" aria-pressed={drawerOpen} onClick={() => dispatch({ type: 'drawer' })}>
+            <button type="button" className="btn" data-on={drawerOpen} onClick={() => dispatch({ type: 'drawer' })}>
               {drawerOpen ? 'Esci dal progetto' : 'Entra nel progetto'}
             </button>
             {!flat && controls.map((control) => <ControlButton key={control.id} control={control} dispatch={dispatch} />)}

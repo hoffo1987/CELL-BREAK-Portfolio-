@@ -44,6 +44,12 @@
   --paper: #f0ece4;
   --paper-line: #c1bdb5;
   --on-accent: #000;
+  /* I grigi dei pannelli sono china e gesso mescolati: tengono la tinta del resto del sito. */
+  --panel: color-mix(in oklab, var(--chalk) 4%, var(--ink));
+  --panel-lit: color-mix(in oklab, var(--chalk) 11%, var(--ink));
+  --panel-line: color-mix(in oklab, var(--chalk) 24%, var(--ink));
+  --panel-off: color-mix(in oklab, var(--chalk) 52%, var(--ink));
+  --panel-soft: color-mix(in oklab, var(--chalk) 76%, var(--ink));
   /* L'accento quando fa da inchiostro sul nero: mai più scuro di così. */
   --accent-ink: var(--accent);
 

@@ -239,7 +239,7 @@ export function App() {
     if (lastInput.current !== 'key' || !active || active === document.body) return;
     requestAnimationFrame(() => {
       if (active.isConnected && active.checkVisibility?.({ visibilityProperty: true }) !== false) return;
-      document.querySelector<HTMLElement>(store.get().drawerOpen ? '#scheda [data-scroll]' : '.brief-actions [aria-pressed]')?.focus();
+      document.querySelector<HTMLElement>(store.get().drawerOpen ? '#scheda [data-scroll]' : '.brief-actions [data-on]')?.focus();
     });
   };
 
@@ -746,7 +746,7 @@ export function App() {
     if (drawerOpen && ask === null) void builtInAi.availability().then(setAsk);
   }, [drawerOpen, ask]);
 
-  const lastInput = useShortcuts(stableDispatch, { isStage: true, mode, hotkeys });
+  const lastInput = useShortcuts(stableDispatch, { isStage: true, mode, isExploded: exploded, hotkeys });
 
   useEffect(() => {
     let pulled = 0;
@@ -769,6 +769,11 @@ export function App() {
   // ---------------------------------------------------------------- composizione
 
   const hover = (): void => sfx('ui_hover');
+  /** Con i tasti rapidi spenti la lettera non va promessa. */
+  const withKey = (name: string, key: string): string => (hotkeys ? `${name} (${key})` : name);
+
+  // Senza 3D l'oggetto non si apre: si leggono i nomi dei suoi pezzi.
+  const pieces = flat ? (exploded ? 'Chiudi i pezzi' : 'Pezzi') : exploded ? 'Ricomponi' : 'Smonta';
 
   return (
     <main
@@ -805,7 +810,7 @@ export function App() {
       </div>
 
       <StageCanvas project={project} flat={flat} ready={stage === 'ready'} hooks={stageHooks} />
-      {(!flat || exploded) && <CalloutLayer ref={callouts} project={project} asGrid={flat} />}
+      {(!flat || exploded) && <CalloutLayer key={project.id} ref={callouts} project={project} isStill={flat} />}
       <Tavola ref={tavola} open={indexOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
 
       <div className="layer-hud">
@@ -816,7 +821,7 @@ export function App() {
             aria-label={indexOpen ? 'CELL-BREAK: chiudi l’indice dei progetti' : 'CELL-BREAK: apri l’indice dei progetti'}
             aria-expanded={indexOpen}
             aria-controls="tavola"
-            title="Indice (T)"
+            title={withKey('Indice', 'T')}
             onClick={() => dispatch({ type: 'index' })}
           >
             <span>CELL-BREAK</span>
@@ -831,14 +836,14 @@ export function App() {
             </span>
           </button>
           <div>
-            <ModeSwitch mode={mode} onToggle={() => dispatch({ type: 'mode' })} />
-            {hasMusic && <MusicSwitch isOn={music} isSounding={isSounding} onToggle={() => dispatch({ type: 'playback' })} />}
+            <ModeSwitch mode={mode} hasKey={hotkeys} onToggle={() => dispatch({ type: 'mode' })} />
+            {hasMusic && <MusicSwitch hasKey={hotkeys} isOn={music} isSounding={isSounding} onToggle={() => dispatch({ type: 'playback' })} />}
             <button
               type="button"
               className="btn btn-icon mute-switch"
               aria-label="Muto"
               aria-pressed={muted}
-              title="Muto (M)"
+              title={withKey('Muto', 'M')}
               onClick={() => dispatch({ type: 'mute' })}
             >
               {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
@@ -862,8 +867,9 @@ export function App() {
             <button type="button" className="btn is-accent" {...invokerProps('scheda', '--toggle', () => dispatch({ type: 'drawer' }))}>
               Entra <kbd>Invio</kbd>
             </button>
-            <button type="button" className="btn" aria-pressed={exploded} onClick={() => dispatch({ type: 'explode' })}>
-              {exploded ? 'Ricomponi' : 'Smonta'} <kbd>Spazio</kbd>
+            {/* A cambiare è il nome: dire anche «premuto» lo contraddirebbe. */}
+            <button type="button" className="btn" data-on={exploded} onClick={() => dispatch({ type: 'explode' })}>
+              {pieces} <kbd>Spazio</kbd>
             </button>
           </div>
         </div>
