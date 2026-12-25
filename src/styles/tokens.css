@@ -54,7 +54,8 @@
   --slant: 14deg;
   --tan: 0.2493;
 
-  --edge: clamp(1rem, 2.2vw, 3.4rem);
+  /* Col telefono sdraiato il margine scavalca anche la tacca della fotocamera. */
+  --edge: max(clamp(1rem, 2.2vw, 3.4rem), env(safe-area-inset-left), env(safe-area-inset-right));
   --shadow: 6px 6px 0 var(--ink);
   --shadow-hover: 8px 8px 0 var(--ink);
   --shadow-active: 2px 2px 0 var(--ink);

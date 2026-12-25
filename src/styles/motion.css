@@ -86,7 +86,7 @@
     transform: translateX(110vw);
   }
 }
-@media (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
   .rail li {
     animation: none;
   }

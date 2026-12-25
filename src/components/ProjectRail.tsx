@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { accentOf } from '../state/theme';
 import type { ProjectEntry } from '../types/project';
 
 interface ProjectRailProps {
@@ -6,6 +7,19 @@ interface ProjectRailProps {
   activeId: string;
   onSelect(id: string): void;
   onHover(): void;
+}
+
+const PRINTS = `${import.meta.env.BASE_URL}stages/`;
+
+/** Il ritaglio di un progetto: il suo set stampato e l'oggetto che esce dalla cornice. Si vede al passaggio e col fuoco (components.css). */
+function Clipping({ project }: { project: ProjectEntry }) {
+  const print = (part: string): string => `url("${PRINTS}${project.artifact}-${part}.webp")`;
+  return (
+    <span className="rail-clipping" aria-hidden="true" style={{ ...accentOf(project), '--set': print('panel'), '--figure': print('figure') } as React.CSSProperties}>
+      <i />
+      <em>{project.kind}</em>
+    </span>
+  );
 }
 
 /** I titoli lunghi si stringono, così la voce attiva non arriva mai sopra l'oggetto. */
@@ -52,6 +66,7 @@ export function ProjectRail({ projects, activeId, onSelect, onHover }: ProjectRa
               <b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>
               <span>{project.title}</span>
             </button>
+            {project.id !== activeId && <Clipping project={project} />}
           </li>
         ))}
       </ul>

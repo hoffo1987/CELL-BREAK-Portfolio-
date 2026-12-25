@@ -104,7 +104,7 @@ interface TelemetryDeckProps {
 }
 
 export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', children, footer }: TelemetryDeckProps) {
-  const { telemetry, flat, muted, music, levels, quality } = snapshot;
+  const { telemetry, flat, muted, music, levels, hotkeys, quality } = snapshot;
   const history = useFpsHistory(flat ? undefined : telemetry?.fps, telemetry);
   const peak = Math.max(60, ...history);
   const backend = telemetry?.backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
@@ -175,6 +175,15 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', chil
           <DeckAction label="Colori scelti da te" value="Ripristina" onPress={() => dispatch({ type: 'palette', hex: null })} />
         )}
         {children}
+
+        <h3 className="deck-group">Tastiera</h3>
+        <DeckAction
+          label="Tasti rapidi"
+          note="Lettere e numeri comandano il sito"
+          value={hotkeys ? 'Accesi' : 'Spenti'}
+          pressed={hotkeys}
+          onPress={() => dispatch({ type: 'hotkeys' })}
+        />
 
         <h3 className="deck-group">Dati tecnici</h3>
         <DeckValue label="Fotogrammi al secondo" value={flat || !telemetry ? 'Fermo' : String(Math.round(telemetry.fps))} />

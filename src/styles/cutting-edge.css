@@ -86,7 +86,7 @@
 }
 
 @supports (container-type: scroll-state) {
-  @media (max-aspect-ratio: 1/1) {
+  @media (max-aspect-ratio: 1/1), (max-height: 520px) {
     .rail li {
       margin-left: 0;
       container-type: scroll-state;

@@ -13,6 +13,12 @@ html {
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
 }
+/* Sul telefono non si scende sotto i 16 px: più in piccolo si legge male, e iOS ingrandirebbe da sé la pagina toccando un campo. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  html {
+    font-size: clamp(100%, 0.62vw + 0.68vh, 150%);
+  }
+}
 
 body {
   background: var(--bg);

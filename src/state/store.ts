@@ -21,6 +21,8 @@ export interface AppState {
   /** Spenta finché qualcuno non la chiede. */
   music: boolean;
   levels: MixerLevels;
+  /** Lettere e numeri comandano il palco. Chi detta a voce le spegne: ogni parola sarebbe una raffica di comandi. */
+  hotkeys: boolean;
   /** Flat Mode: render loop fermo, sito navigabile in 2D. */
   flat: boolean;
   /** Flat Mode si è accesa da sola perché l'oggetto non si è scaricato: dura fino al prossimo progetto. */
@@ -65,6 +67,7 @@ export type Command =
   | { type: 'control'; id: string; phase: 'down' | 'up' }
   | { type: 'mute' }
   | { type: 'level'; bus: keyof MixerLevels; value: number }
+  | { type: 'hotkeys' }
   | { type: 'flat' }
   | { type: 'quality'; value: RenderQuality }
   /** null = torna ai colori del progetto. */
@@ -91,6 +94,7 @@ let state: AppState = {
   muted: false,
   music: false,
   levels: { master: 0.9, sfx: 0.9, bgm: 0.7 },
+  hotkeys: true,
   flat: false,
   isMissing: false,
   quality: 'auto',

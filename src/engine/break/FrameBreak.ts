@@ -6,6 +6,7 @@ import {
   dot,
   exp,
   float,
+  floor,
   Fn,
   fract,
   fwidth,
@@ -49,8 +50,21 @@ const MAX_VERTICES = 9000;
 const THICKNESS = 0.022;
 /** Distanza della camera dal fotogramma: vicina, così i pezzi che vengono avanti diventano enormi. */
 const DISTANCE = 2.3;
+/** Tratto di china di un pezzo, in mezze altezze di schermo. */
+const LINE = 0.0042;
+/** Quanto lo strappo morde al massimo dentro il taglio, in tratti. */
+const BITE = 2.1;
 const FACE = { front: 0, back: 1, side: 2 } as const;
 const LIGHT = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();
+
+/** Rumore morbido tra 0 e 1, abbastanza economico da farne più ottave a tutto schermo. */
+const pulp = Fn(([at]: [Vec2Node]) => {
+  const cell = floor(at).toVar();
+  const f = fract(at);
+  const u = f.mul(f).mul(float(3).sub(f.mul(2)));
+  const corner = (x: number, y: number): FloatNode => fract(sin(dot(cell.add(vec2(x, y)), vec2(12.9898, 78.233))).mul(43758.5453)) as unknown as FloatNode;
+  return mix(mix(corner(0, 0), corner(1, 0), u.x), mix(corner(0, 1), corner(1, 1), u.x), u.y);
+}) as unknown as (at: Vec2Node) => FloatNode;
 
 export interface BreakOptions extends Blow {
   /** Verso del cambio: i pezzi volano dalla parte opposta. */
@@ -111,13 +125,16 @@ export class FrameBreak {
   }
 
   private build(): void {
-    const local = positionGeometry;
     const piece = attribute('aPiece', 'vec4') as unknown as Vec4Node;
     const launch = attribute('aLaunch', 'vec4') as unknown as Vec4Node;
     const axis = attribute('aAxis', 'vec4') as unknown as Vec4Node;
     const isShadow = step(float(instanceIndex), 0.5) as unknown as FloatNode;
 
     const t = max(this.time.sub(piece.z), 0);
+    const lifted = smoothstep(0, 0.1, t);
+    // Lo strappo morde le due facce: lo spessore rientra altrettanto, o resterebbe un filo dritto staccato dal bordo.
+    const tucked = step(1.5, axis.w).mul(lifted).mul(LINE * BITE);
+    const local = vec3(positionGeometry.xy.mul(float(1).sub(tucked.div(max(length(positionGeometry.xy), 0.03)))), positionGeometry.z);
     // Scatto, sospensione, caduta: il tempo delle esplosioni disegnate.
     const travel = float(1)
       .sub(exp(t.mul(-13)))
@@ -151,7 +168,9 @@ export class FrameBreak {
     const edge = varying(piece.w) as unknown as FloatNode;
     const home = varying(piece.xy.add(local.xy)) as unknown as Vec2Node;
     const shadow = varying(isShadow) as unknown as FloatNode;
-    const airborne = varying(smoothstep(0, 0.1, t)) as unknown as FloatNode;
+    const airborne = varying(lifted) as unknown as FloatNode;
+    // Ogni pezzo si strappa a modo suo: due bordi vicini non devono essere uno lo specchio dell'altro.
+    const own = varying(piece.xy.mul(37)) as unknown as Vec2Node;
     // Più il pezzo è alto, più la sua ombra si sgrana.
     const contact = varying(float(1).sub(smoothstep(0.12, 0.95, height))) as unknown as FloatNode;
     // Il lato del taglio usa come normale la propria posizione dal centro: basta a dargli un tono.
@@ -165,14 +184,22 @@ export class FrameBreak {
 
       // Bordo: china sul filo, poi l'anima bianca del cartone. Compare dove è passata la crepa e si allarga in volo.
       const half = screenSize.y.mul(0.5);
+      const line = half.mul(LINE);
+      const torn = own.add(home).toVar();
+      // Il filo del pezzo è mangiucchiato: lo strappo morde dentro il taglio dritto.
+      const bite = pulp(torn.mul(34) as unknown as Vec2Node).mul(0.62).add(pulp(torn.mul(90) as unknown as Vec2Node).mul(0.38));
       const inside = edge.mul(half).toVar();
-      const aa = fwidth(inside).mul(0.75).add(0.0001);
+      const aa = fwidth(inside).mul(0.75).add(0.0001).toVar();
+      inside.subAssign(bite.mul(line).mul(BITE).mul(airborne));
       const isCracked = smoothstep(0, 0.12, this.reach.sub(length(home.sub(this.blow))));
       // Vicino al colpo la crepa è più larga.
-      const line = half.mul(0.0042);
       const wound = float(1).sub(smoothstep(0, 0.8, length(home.sub(this.blow))));
-      const inkWidth = line.mul(mix(wound.mul(1.3).add(0.75), 1, airborne)).mul(isCracked);
-      const whiteWidth = inkWidth.add(line.mul(mix(0.9, 2.4, airborne)).mul(isCracked));
+      const inkWidth = line.mul(mix(wound.mul(1.3).add(0.75), 0.8, airborne)).mul(isCracked);
+      // La stampa si sfoglia più indietro del cartone, qui tanto e lì quasi niente.
+      const peel = pulp(torn.mul(7) as unknown as Vec2Node).toVar();
+      const fray = pulp(torn.mul(52) as unknown as Vec2Node);
+      const core = peel.mul(peel).mul(7.2).add(fray.mul(2)).add(0.35);
+      const whiteWidth = inkWidth.add(line.mul(mix(0.9, core, airborne)).mul(isCracked)).toVar();
       const isInk = float(1).sub(smoothstep(inkWidth.sub(aa), inkWidth.add(aa), inside)).mul(isCracked);
       const isWhite = float(1).sub(smoothstep(whiteWidth.sub(aa), whiteWidth.add(aa), inside)).mul(isCracked);
 
@@ -190,7 +217,11 @@ export class FrameBreak {
 
       const rim = mix(this.ink, this.paper, smoothstep(-0.06, 0, lit).mul(0.7).add(0.3));
       const printed = mix(front, back, step(0.5, face));
-      const board = mix(mix(printed, this.paper, isWhite), this.ink, isInk);
+      // La polpa: carta grezza coi suoi fili, più scura sotto il labbro della stampa.
+      const strand = smoothstep(0.62, 0.8, pulp(vec2(torn.x.add(torn.y).mul(150), torn.y.sub(torn.x).mul(46)) as unknown as Vec2Node));
+      const lip = smoothstep(0, 1.6, whiteWidth.sub(inside).div(line));
+      const raw = this.paper.mul(mix(float(1), mix(0.74, 1, lip).sub(strand.mul(0.13)), airborne));
+      const board = mix(mix(printed, raw, isWhite), this.ink, isInk);
       const color = mix(board, rim, step(1.5, face));
 
       // L'ombra è a retino, come nei fumetti: due ombre sovrapposte non si sommano.

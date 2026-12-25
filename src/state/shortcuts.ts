@@ -7,13 +7,14 @@ const KEY_REPEAT = 170;
 
 /**
  * Scorciatoie da tastiera, uguali sul palco e in regia. `dispatch` deve essere stabile, `mode` è il lato del palco comandato.
+ * Senza `hotkeys` lettere e numeri tacciono; frecce, Invio, Spazio, Tab ed Esc restano.
  * Restituisce l'ultimo dispositivo usato, per sapere se il fuoco va restituito.
  */
-export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: boolean; mode: PortfolioMode }): RefObject<'key' | 'pointer'> {
+export function useShortcuts(dispatch: Dispatch, { isStage, mode, hotkeys }: { isStage: boolean; mode: PortfolioMode; hotkeys: boolean }): RefObject<'key' | 'pointer'> {
   const lastInput = useRef<'key' | 'pointer'>('pointer');
-  const side = useRef(mode);
+  const latest = useRef({ mode, hotkeys });
   useLayoutEffect(() => {
-    side.current = mode;
+    latest.current = { mode, hotkeys };
   });
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
       const isOnControl = target.closest('button, a, summary') !== null;
       const key = event.key.toLowerCase();
       if (key !== 'tab') tabbing = null;
+      if (!latest.current.hotkeys && /^[a-z\d]$/.test(key)) return;
 
       switch (key) {
         case 'tab':
@@ -99,7 +101,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
           break;
         default: {
           // I numeri aprono i progetti nell'ordine del menu.
-          const target = /^[1-9]$/.test(key) ? railProjects(side.current)[Number(key) - 1] : undefined;
+          const target = /^[1-9]$/.test(key) ? railProjects(latest.current.mode)[Number(key) - 1] : undefined;
           if (!target) return;
           dispatch({ type: 'open', id: target.id });
         }

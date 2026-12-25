@@ -108,6 +108,7 @@ export function App() {
   const flat = useApp((s) => s.flat);
   const palette = useApp((s) => s.palette);
   const levels = useApp((s) => s.levels);
+  const hotkeys = useApp((s) => s.hotkeys);
   const stage = useApp((s) => s.stage);
   const isPainted = useApp((s) => s.isPainted && s.stage === 'ready' && !s.flat);
   const notice = useApp((s) => s.notice);
@@ -401,6 +402,10 @@ export function App() {
         break;
       case 'level':
         store.set({ levels: { ...state.levels, [command.bus]: command.value } });
+        break;
+      case 'hotkeys':
+        store.set({ hotkeys: !state.hotkeys });
+        sfx('ui_click');
         break;
       case 'flat':
         if (state.stage === 'failed') break;
@@ -741,7 +746,7 @@ export function App() {
     if (drawerOpen && ask === null) void builtInAi.availability().then(setAsk);
   }, [drawerOpen, ask]);
 
-  const lastInput = useShortcuts(stableDispatch, { isStage: true, mode });
+  const lastInput = useShortcuts(stableDispatch, { isStage: true, mode, hotkeys });
 
   useEffect(() => {
     let pulled = 0;
@@ -830,7 +835,7 @@ export function App() {
             {hasMusic && <MusicSwitch isOn={music} isSounding={isSounding} onToggle={() => dispatch({ type: 'playback' })} />}
             <button
               type="button"
-              className="btn btn-icon"
+              className="btn btn-icon mute-switch"
               aria-label="Muto"
               aria-pressed={muted}
               title="Muto (M)"

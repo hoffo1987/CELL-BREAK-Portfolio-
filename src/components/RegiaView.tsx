@@ -16,7 +16,7 @@ export function RegiaView() {
   const [isDismissed, setDismissed] = useState(false);
   const link = useRef<ReturnType<typeof connectDeck> | null>(null);
   const dispatch = useRef<Dispatch>((command) => link.current?.dispatch(command)).current;
-  useShortcuts(dispatch, { isStage: false, mode: snapshot?.mode ?? 'main' });
+  useShortcuts(dispatch, { isStage: false, mode: snapshot?.mode ?? 'main', hotkeys: snapshot?.hotkeys ?? true });
 
   useEffect(() => {
     document.title = 'Regia | CELL-BREAK';

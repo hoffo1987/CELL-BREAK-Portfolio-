@@ -8,6 +8,7 @@ export type DeckSnapshot = Pick<
   | 'muted'
   | 'music'
   | 'levels'
+  | 'hotkeys'
   | 'flat'
   | 'quality'
   | 'exploded'

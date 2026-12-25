@@ -6,6 +6,7 @@ export interface Preferences {
   levels: MixerLevels;
   muted: boolean;
   music: boolean;
+  hotkeys: boolean;
   flat: boolean;
   quality: RenderQuality;
   palette: ThemeOverride | null;

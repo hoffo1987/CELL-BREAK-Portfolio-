@@ -100,12 +100,14 @@ const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.6 };
 const EXPLODED_HALF_W = 2.9;
 const EXPLODED_HALF_H = 2.45;
 /** Pixel che le schede occupano a sinistra e a destra, o sopra e sotto in verticale. Seguono le misure di `.callout`. */
-function calloutMargin(width: number, height: number): number {
-  if (width < height) return height > 720 ? 259 : 210;
-  return Math.max(185, width * 0.2 + 22);
+function calloutMargin(width: number, height: number, rem: number): number {
+  if (width < height) return (height > 720 ? 17.3 : 14) * rem;
+  return Math.max(12.3 * rem, width * 0.2 + 1.4 * rem);
 }
-/** In verticale, i pixel occupati in alto dalla testata e in basso da menu, presentazione e bottoni. Seguono `.rail` e `.brief`. */
-const PHONE_HUD = { top: 70, bottom: 240 };
+/** In verticale, i rem occupati in alto dalla testata e in basso da menu, presentazione e bottoni. Seguono `.rail` e `.brief`, e `.stage-poster` segue loro. */
+const PHONE_HUD = { top: 4.7, bottom: 16 };
+/** Fino a quest'altezza in pixel un telefono è sdraiato: menu e pulsanti stanno su una riga sola, alta tanti rem. */
+const LOW_HUD = { height: 520, bottom: 4.2 };
 /** Metà larghezza inquadrata, a un'unità di distanza, su un telefono normale. */
 const PHONE_REACH = 0.165;
 /** Larghezza vera dell'oggetto nella posa della base. Un pezzo più vicino alla camera ne occupa di più: `half` ne tiene conto. */
@@ -243,6 +245,8 @@ export class CellBreakEngine {
   private width = 1;
   private height = 1;
   private quality: RenderQuality = 'auto';
+  /** Dimensione base del testo in pixel: la testata e il menu sono misurati su questa. */
+  private rem = 16;
   private pixelRatio = 1;
   private slowFrames = 0;
   private sizeDirty = false;
@@ -859,6 +863,7 @@ export class CellBreakEngine {
     this.pixelRatio = this.quality === 'sharp' ? Math.min(2, Math.max(1.5, dpr)) : Math.min(cap, dpr);
     this.stats.pixelRatio = this.pixelRatio;
     this.camera.aspect = this.width / this.height;
+    this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     if (this.renderer.initialized) {
       this.renderer.setPixelRatio(this.drawRatio);
       this.renderer.setSize(this.width, this.height, false);
@@ -938,14 +943,16 @@ export class CellBreakEngine {
       };
     }
     const portrait = aspect < 0.95;
-    const between = Math.max(0.3, 1 - (PHONE_HUD.top + PHONE_HUD.bottom) / this.height);
+    const { rem } = this;
+    const between = Math.max(0.3, 1 - ((PHONE_HUD.top + PHONE_HUD.bottom) * rem) / this.height);
     const base = portrait && girth ? Math.max(rest, girth.half / (tan * aspect), FRAME_HALF_H / (tan * between)) : rest;
     // Chiuso, l'oggetto sta un po' più in alto del centro, quanto basta per non finire sotto il menu; aperto scende e lascia sopra il posto alle schede.
-    const lift = Math.max(0.1, FRAME_HALF_H / (base * tan) + (2 * PHONE_HUD.bottom) / this.height - 1);
-    const y = portrait ? -base * tan * lift * (1 - open) : 0;
+    const clearing = (foot: number): number => FRAME_HALF_H / (base * tan) + (2 * foot * rem) / this.height - 1;
+    const lift = portrait ? Math.max(0.1, clearing(PHONE_HUD.bottom)) : this.height <= LOW_HUD.height ? Math.max(0, clearing(LOW_HUD.bottom)) : 0;
+    const y = -base * tan * lift * (1 - open);
     // Aperto, l'oggetto deve stare in mezzo alle schede: dove lo spazio è poco la camera arretra ancora.
     const upright = aspect < 1;
-    const free = 1 - (2 * calloutMargin(this.width, this.height)) / (upright ? this.height : this.width);
+    const free = 1 - (2 * calloutMargin(this.width, this.height, rem)) / (upright ? this.height : this.width);
     const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
     const fit = Math.max(1, need / (tan * base * Math.max(0.25, free)));
     return { x: portrait && girth ? girth.center * (1 - open) : 0, y, distance: base * (1 + (fit - 1) * open) };

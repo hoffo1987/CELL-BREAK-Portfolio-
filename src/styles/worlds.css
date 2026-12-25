@@ -191,8 +191,8 @@
   opacity: 0.8;
   font-weight: 500;
 }
-/* In verticale lo spazio in basso è della presentazione e dei bottoni: lo stato si legge dentro il progetto. */
-@media (max-aspect-ratio: 1/1) {
+/* Sul telefono lo spazio in basso è del menu e dei bottoni: lo stato si legge dentro il progetto. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
   .state {
     display: none;
   }
