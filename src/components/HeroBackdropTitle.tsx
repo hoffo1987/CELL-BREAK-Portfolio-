@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { composeTitle, type FittedLine, type Measure, STRETCH_MAX, STRETCH_MIN, wildness } from '../engine/title/fit';
+import { composeTitle, type FittedLine, wildness } from '../engine/title/fit';
 import type { PortfolioMode, ProjectEntry } from '../types/project';
+import { createTitleRuler } from './titleRuler';
 
 /** Il titolo riempie sempre la fascia: è la larghezza delle lettere a cambiare, non lo spazio attorno. */
 export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mode: PortfolioMode }) {
   const box = useRef<HTMLHeadingElement>(null);
   const ruler = useRef<HTMLSpanElement>(null);
-  const cache = useRef(new Map<string, readonly [number, number]>());
+  const [{ measure, forget }] = useState(() => createTitleRuler(() => ruler.current!));
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
   const [fontReady, setFontReady] = useState(false);
 
@@ -21,34 +22,22 @@ export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mo
       .load('900 100px Anybody')
       .catch(() => [])
       .then(() => {
-        cache.current.clear();
+        forget();
         if (alive) setFontReady(true);
       });
     return () => {
       alive = false;
       observer.disconnect();
     };
-  }, []);
+  }, [forget]);
 
   const isWild = mode === 'bsides';
   const [lines, setLines] = useState<FittedLine[]>([]);
   useLayoutEffect(() => {
     if (!fontReady || bounds.width === 0) return;
-    const measure: Measure = (text) => {
-      const known = cache.current.get(text);
-      if (known) return known;
-      const span = ruler.current!;
-      span.textContent = text;
-      span.style.fontStretch = `${STRETCH_MIN}%`;
-      const narrow = span.getBoundingClientRect().width / 100;
-      span.style.fontStretch = `${STRETCH_MAX}%`;
-      const result = [narrow, span.getBoundingClientRect().width / 100] as const;
-      cache.current.set(text, result);
-      return result;
-    };
     const width = bounds.width * (isWild ? 0.97 : 0.995);
     setLines(composeTitle(project.title, project.titleLines, width, bounds.height, measure));
-  }, [project, bounds, fontReady, isWild]);
+  }, [project, bounds, fontReady, isWild, measure]);
 
   const letters = useMemo(() => lines.map((line) => (isWild ? [...line.text] : [])), [lines, isWild]);
 

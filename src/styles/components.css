@@ -264,15 +264,73 @@
   align-items: center;
   gap: 0.9rem;
 }
+/* L'insegna è anche la porta dell'indice: due targhette affiancate, una col nome e una con le vignette. */
 .brand {
+  --plate: var(--chalk);
+  --print: var(--ink);
+  --cut: 0.72rem;
+  display: flex;
+  align-items: stretch;
+  height: 3rem;
   white-space: nowrap;
-  display: inline-block;
-  background: var(--chalk);
-  color: var(--ink);
   font: 900 1.55rem/1 var(--display);
+}
+.brand > span {
+  display: flex;
+  align-items: center;
+  padding: 0.12rem 1.6rem 0;
+  background: var(--plate);
+  color: var(--print);
   font-stretch: 125%;
-  padding: 0.75rem 1.6rem 0.65rem;
-  clip-path: polygon(0.7rem 0, 100% 0, calc(100% - 0.7rem) 100%, 0 100%);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.brand > .brand-index {
+  gap: 0.6rem;
+  margin-left: calc(0.32rem - var(--cut));
+  padding-inline: 1.35rem 1.45rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: transform var(--t-out) var(--ease-snap-out);
+}
+.brand-index em {
+  font: 900 0.98rem/1 var(--display);
+  font-stretch: 100%;
+}
+.brand-index svg {
+  width: 1.5rem;
+  height: 1.25rem;
+  overflow: visible;
+  fill: currentColor;
+}
+.brand-index path {
+  transition: transform var(--t-in) var(--ease-snap-out);
+}
+/* Le quattro vignette dell'icona si staccano, come quelle della tavola. */
+@media (hover: hover) {
+  .brand:hover .brand-index {
+    transform: translateX(0.3rem);
+  }
+  .brand:hover path:nth-child(1) {
+    transform: translate(-1.6px, -1.4px);
+  }
+  .brand:hover path:nth-child(2) {
+    transform: translate(1.6px, -1.4px);
+  }
+  .brand:hover path:nth-child(3) {
+    transform: translate(-1.6px, 1.4px);
+  }
+  .brand:hover path:nth-child(4) {
+    transform: translate(1.6px, 1.4px);
+  }
+}
+.brand:active .brand-index {
+  transform: scale(0.94);
+  transition-duration: var(--t-press);
+}
+/* Sulla carta della tavola l'insegna si inverte. */
+.app[data-index='open'] .brand {
+  --plate: var(--ink);
+  --print: var(--chalk);
 }
 
 /* L'elenco dei progetti sta sotto il titolo, nella parte disegnata del palco: tutto lo spazio che resta si divide per le voci. */
@@ -1147,9 +1205,19 @@ label.deck-row:focus-within {
     gap: 0.6rem;
   }
   .brand {
+    --cut: 0.6rem;
+    height: 2.55rem;
     font-size: 1.15rem;
+  }
+  .brand > span {
     font-stretch: 62%;
-    padding: 0.65rem 0.95rem 0.55rem;
+    padding-inline: 0.95rem;
+  }
+  .brand > .brand-index {
+    padding-inline: 0.95rem;
+  }
+  .brand-index em {
+    display: none;
   }
   .mode-switch {
     font-size: 0.86rem;

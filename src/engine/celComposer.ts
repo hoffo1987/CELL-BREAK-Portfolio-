@@ -48,7 +48,8 @@ const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 export interface CelComposer {
   render(): void;
-  compile(renderer: THREE.WebGPURenderer): Promise<void>;
+  /** Compila gli shader di un pezzo di scena, anche nascosto, a fettine tra un fotogramma e l'altro: quando appare non c'è uno scatto. */
+  compile(object: THREE.Object3D): Promise<void>;
   /** Dove il puntatore ha passato il pennello: lì il disegno prende colore. */
   setTrail(map: THREE.Texture): void;
   dispose(): void;
@@ -181,7 +182,7 @@ export function createCelComposer(
     const calm = smoothstep(0, 0.34, min(screenUV.x, float(1).sub(screenUV.x))).mul(0.62).add(0.38);
     const chalkLine = edge.mul(mix(0.85, 0.24, distance));
     const sheet = u.paper.mul(paperGrain.b.sub(0.5).mul(0.3).add(1)).add(u.pencil.mul(paperGrain.a.mul(0.012)));
-    const setDrawn = mix(sheet, u.pencil, max(chalkLine.mul(0.8), hatch.mul(0.2)).mul(calm).mul(base.a).mul(u.hasSet));
+    const setDrawn = mix(sheet, u.pencil, max(chalkLine.mul(0.8), hatch.mul(u.hatching)).mul(calm).mul(base.a).mul(u.hasSet));
 
     const setFinal = mix(setDrawn, setPainted, painted);
 
@@ -203,9 +204,31 @@ export function createCelComposer(
   });
 
   const pipeline = new THREE.RenderPipeline(renderer, composite());
+  let hasDrawn = false;
   return {
-    render: () => pipeline.render(),
-    compile: (target) => scenePass.compileAsync(target),
+    render: () => {
+      pipeline.render();
+      hasDrawn = true;
+    },
+    compile: async (object) => {
+      // Prima del primo fotogramma la passata non ha ancora le sue immagini: lì compila il disegno stesso.
+      if (!hasDrawn) return;
+      const [target, targets] = [renderer.getRenderTarget(), renderer.getMRT()];
+      const { visible } = object;
+      object.visible = true;
+      renderer.setRenderTarget(scenePass.renderTarget);
+      renderer.setMRT(scenePass.getMRT());
+      let job: Promise<void>;
+      try {
+        // Three raccoglie subito il lavoro da fare e lo svolge dopo: qui si può già rimettere tutto com'era.
+        job = renderer.compileAsync(object, camera, scene);
+      } finally {
+        object.visible = visible;
+        renderer.setRenderTarget(target);
+        renderer.setMRT(targets);
+      }
+      await job;
+    },
     setTrail: (map) => {
       trail.value = map;
     },

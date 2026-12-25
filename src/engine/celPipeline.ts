@@ -85,6 +85,8 @@ function createUniforms() {
     paper: uniform(new THREE.Vector3(0, 0, 0)),
     /** Colore del tratto sul foglio. */
     pencil: uniform(new THREE.Vector3(1, 1, 1)),
+    /** Forza del tratteggio delle luci. A zero resta solo il contorno: serve a chi ricava le immagini a china (scripts/build-stills.mjs). */
+    hatching: uniform(0.2),
     outlineThickness: uniform(1.5),
     silhouette: uniform(3),
     keylineWidth: uniform(6),

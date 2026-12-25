@@ -72,6 +72,13 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     latest.current = hooks;
   });
 
+  /** Il punto sul palco, anche quando la tavola indice lo ha rimpicciolito in una vignetta. */
+  const point = (event: { clientX: number; clientY: number }): [number, number] => {
+    const host = stage.current!;
+    const box = host.getBoundingClientRect();
+    return [((event.clientX - box.left) / box.width) * host.clientWidth, ((event.clientY - box.top) / box.height) * host.clientHeight];
+  };
+
   useEffect(() => {
     const host = stage.current!;
     const params = new URLSearchParams(location.search);
@@ -108,9 +115,9 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
           },
           freeArea: () => latest.current.freeArea(),
           titleBox: () => {
-            const title = document.querySelector('.hero-title')?.getBoundingClientRect();
-            const origin = host.getBoundingClientRect();
-            return title && title.width > 0 ? { left: title.left - origin.left, top: title.top - origin.top, width: title.width, height: title.height } : null;
+            // Misure di impaginazione, non di schermo: valgono anche quando il palco è rimpicciolito dentro la tavola indice.
+            const title = document.querySelector<HTMLElement>('.hero-title');
+            return title && title.offsetWidth > 0 ? { left: title.offsetLeft, top: title.offsetTop, width: title.offsetWidth, height: title.offsetHeight } : null;
           },
           onPainted: (isPainted) => latest.current.onPainted(isPainted),
           onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
@@ -152,8 +159,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     // Lo sguardo segue il puntatore su tutta la pagina, comandi compresi. Col dito no: sul telefono si inclina il telefono.
     const onGaze = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      const box = host.getBoundingClientRect();
-      instance?.gaze(event.clientX - box.left, event.clientY - box.top);
+      instance?.gaze(...point(event));
     };
     const onAway = (): void => instance?.gazeAway();
     window.addEventListener('pointermove', onGaze, { passive: true });
@@ -183,11 +189,6 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     // Il motore rinasce solo se cambia tecnologia: i progetti successivi arrivano da setProject().
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [forceWebGL]);
-
-  const point = (event: { clientX: number; clientY: number }): [number, number] => {
-    const box = stage.current!.getBoundingClientRect();
-    return [event.clientX - box.left, event.clientY - box.top];
-  };
 
   const onPointerDown = (event: ReactPointerEvent): void => {
     if (event.button !== 0 || session.current) return;

@@ -16,6 +16,10 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
       stepDeckFocus(deck, step);
       return;
     }
+    if (store.get().indexOpen) {
+      dispatch({ type: 'browse', dx: 0, dy: step });
+      return;
+    }
     if (store.get().drawerOpen) {
       document.querySelector('#scheda [data-scroll]')?.scrollBy({ top: step * 180, behavior: 'smooth' });
       return;
@@ -71,6 +75,11 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
         if (active instanceof HTMLElement && active !== deck && deck.contains(active)) active.click();
         return;
       }
+      if (store.get().indexOpen) {
+        // Sulla tavola indice il tasto A entra nella vignetta scelta.
+        dispatch({ type: 'drawer', open: true });
+        return;
+      }
       const { controls, flat } = store.get();
       const control = controls[selected % controls.length];
       if (!control || flat) return;
@@ -80,6 +89,6 @@ export function createPadHandlers(dispatch: Dispatch, engine: () => CellBreakEng
     onSteer: (x, y) => engine()?.setSteer(x, y),
     onTrigger: (amount) => dispatch({ type: 'explode', open: amount > 0.5, amount }),
     onConnection: (pad) =>
-      store.set({ pad, notice: pad ? `${pad} collegato. Stick destro ruota, grilletto destro esplode, □ o X apre la scheda.` : 'Gamepad scollegato.' }),
+      store.set({ pad, notice: pad ? `${pad} collegato. Stick destro ruota, grilletto destro smonta, grilletto sinistro apre l'indice, □ o X entra nel progetto.` : 'Gamepad scollegato.' }),
   };
 }

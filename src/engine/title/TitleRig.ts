@@ -34,6 +34,7 @@ const LETTER_SPRINGS = {
   rise: { stiffness: 330, damping: 17 },
   turn: { stiffness: 260, damping: 14 },
   slam: { stiffness: 420, damping: 24 },
+  up: { stiffness: 520, damping: 34 },
 } as const;
 
 /** Riquadro del titolo in pixel CSS, dall'angolo in alto a sinistra del palco. */
@@ -60,6 +61,8 @@ interface Letter {
   turn: Spring;
   /** 0 = lontana, davanti alla camera; 1 = al suo posto. */
   slam: Spring;
+  /** 1 = in piedi, 0 = ripiegata sulla sua linea di base. */
+  up: Spring;
   /** Secondi prima che parta l'entrata. */
   wait: number;
   /** Centro nel piano del titolo, aggiornato a ogni fotogramma. */
@@ -93,6 +96,7 @@ export class TitleRig {
   private all: Letter[] = [];
   private text: { title: string; titleLines?: readonly string[]; mode: PortfolioMode } | null = null;
   private box: { width: number; height: number } = { width: 1, height: 1 };
+  private isFolded = false;
   /** Un'onda che attraversa le lettere: parte da un colpo sull'oggetto. */
   private readonly waves: { x: number; y: number; age: number; strength: number }[] = [];
 
@@ -189,6 +193,7 @@ export class TitleRig {
           rise: kept?.rise ?? new Spring(LETTER_SPRINGS.rise),
           turn: kept?.turn ?? new Spring(LETTER_SPRINGS.turn),
           slam: kept?.slam ?? new Spring(LETTER_SPRINGS.slam, 1),
+          up: kept?.up ?? new Spring(LETTER_SPRINGS.up, this.isFolded ? 0 : 1),
           wait: kept?.wait ?? 0,
           x: 0,
           y: 0,
@@ -242,9 +247,22 @@ export class TitleRig {
     if (this.text) this.compose();
   }
 
+  /** Il titolo si ripiega come una fila di cartoncini e lascia il posto alla tavola indice. Resta giù finché non lo si rialza, anche se cambia parola. */
+  fold(isFolded: boolean, direction = 1): void {
+    if (this.isFolded === isFolded) return;
+    this.isFolded = isFolded;
+    this.all.forEach((letter, i) => {
+      letter.up.target = isFolded ? 0 : 1;
+      if (this.reducedMotion || !isFolded) letter.up.snap(letter.up.target);
+      else letter.wait = i * 0.012;
+    });
+    if (isFolded || this.reducedMotion) this.write();
+    else this.slam(direction, 0.02);
+  }
+
   /** Le lettere arrivano addosso allo schermo e si piantano al loro posto, una dopo l'altra. */
   slam(direction: number, delay = 0): void {
-    if (this.reducedMotion) return;
+    if (this.reducedMotion || this.isFolded) return;
     const count = this.all.length;
     this.all.forEach((letter, i) => {
       const order = direction > 0 ? i : count - 1 - i;
@@ -334,6 +352,7 @@ export class TitleRig {
       line.letters.forEach((letter, i) => {
         letter.wait = Math.max(0, letter.wait - dt);
         if (letter.wait > 0) return;
+        letter.up.step(dt);
         const wasFar = letter.slam.value < 0.96;
         letter.slam.step(dt);
         // Atterrando la lettera si schiaccia e scuote le vicine.
@@ -375,9 +394,10 @@ export class TitleRig {
         this.toneOf[index]!.w = gives[i]!;
         letter.y = line.baseline + (CAP / 2 + letter.lift) * line.size;
         // Lontana dalla posa la lettera è davanti, grande e spostata verso il centro: arriva come un timbro.
-        const isHidden = letter.isBlank || letter.wait > 0;
+        const up = clamp(letter.up.value, 0, 1.2);
+        const isHidden = letter.isBlank || up < 0.02 || (letter.wait > 0 && !this.isFolded);
         this.place[index]!.set(letter.x * (1 - far * 0.35), letter.y * (1 - far * 0.35), isHidden ? 0 : line.size, clamp(letter.stretch.value, STRETCH_MIN, STRETCH_MAX));
-        this.motion[index]!.set(letter.tilt + letter.turn.value, Math.max(0.3, 1 + letter.rise.value), far * 9, half);
+        this.motion[index]!.set(letter.tilt + letter.turn.value, Math.max(0.3, 1 + letter.rise.value) * up, far * 9, half);
         x += widths[i]!;
         index++;
       });

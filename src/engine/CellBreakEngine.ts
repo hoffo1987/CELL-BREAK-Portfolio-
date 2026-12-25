@@ -236,6 +236,10 @@ export class CellBreakEngine {
   private slowFrames = 0;
   private sizeDirty = false;
   private ratioDirty = false;
+  /** Quanto è grande il palco sullo schermo: nella tavola indice è una vignetta, e i pixel in più li butterebbe il browser. */
+  private stageScale = 1;
+  /** Chi aspetta che la scena di adesso sia arrivata sullo schermo. */
+  private readonly watchers: { frames: number; done(): void }[] = [];
   /** Densità e tempo per fotogramma prima che la risoluzione adattiva iniziasse a scendere. */
   private beforeDrop: { ratio: number; frameMs: number } | null = null;
   private isRatioSettled = false;
@@ -530,32 +534,70 @@ export class CellBreakEngine {
     this.factories.set(project.artifact, factory);
   }
 
-  // ------------------------------------------------------------------ mondi
-
-  /** Prepara in anticipo il mondo di un progetto: da qui in poi entrarci è immediato. Se non si scarica, si riproverà quando serve. */
-  async prepareWorld(project: ProjectEntry): Promise<void> {
-    if (!this.ready || !this.worlds) return;
+  /** Scarica e costruisce oggetto e set di un progetto, senza portarlo in scena. Null se non si può, e lo si riproverà quando serve. */
+  async prepareHub(project: ProjectEntry): Promise<RigSlot | null> {
+    if (!this.ready) return null;
     try {
       await this.load(project);
     } catch (error) {
       console.warn(`[cell-break] oggetto "${project.id}" non scaricato`, error);
-      return;
+      return null;
     }
-    if (this.disposed) return;
+    if (this.disposed) return null;
     const slot = this.rigFor(project);
     if (slot !== this.active) slot.holder.visible = false;
     if (this.composer) await this.hub?.prepare(project, slot.rig);
-    if (this.disposed) return;
-    await this.worlds.prepare(project, slot, () => loadWorld(project.artifact));
+    return this.disposed ? null : slot;
   }
 
-  /** Apre o chiude il mondo del progetto in scena. */
-  setWorld(isOpen: boolean): void {
+  /** Il palco diventa una vignetta della tavola indice, o torna a tutto schermo. */
+  setIndexed(isIndexed: boolean): void {
+    this.hub?.setIndexed(isIndexed);
+  }
+
+  /** La vignetta sotto la mano ha preso vita: l'oggetto sobbalza e il set con lui. */
+  greet(): void {
+    this.feel.punch(0.5);
+    this.burst(this.tmp.set(0, 0, 0.6), 0.45);
+  }
+
+  /** `scale` 0-1: quanto si vede grande il palco. Le linee restano spesse uguali sullo schermo. */
+  setStageScale(scale: number): void {
+    if (this.stageScale === scale) return;
+    this.stageScale = scale;
+    this.ratioDirty = true;
+  }
+
+  /** Si risolve quando la scena com'è adesso è sullo schermo. */
+  drawn(): Promise<void> {
+    if (this.paused || this.disposed || this.raf === 0) return Promise.resolve();
+    return new Promise((done) => this.watchers.push({ frames: 2, done }));
+  }
+
+  private notifyDrawn(): void {
+    for (let i = this.watchers.length - 1; i >= 0; i--) {
+      const watcher = this.watchers[i]!;
+      if (--watcher.frames > 0) continue;
+      this.watchers.splice(i, 1);
+      watcher.done();
+    }
+  }
+
+  // ------------------------------------------------------------------ mondi
+
+  /** Prepara in anticipo il mondo di un progetto: da qui in poi entrarci è immediato. */
+  async prepareWorld(project: ProjectEntry): Promise<void> {
+    const slot = await this.prepareHub(project);
+    if (slot) await this.worlds?.prepare(project, slot, () => loadWorld(project.artifact));
+  }
+
+  /** Apre o chiude il mondo del progetto in scena. `instant`: la base riappare di netto, senza viaggio. */
+  setWorld(isOpen: boolean, instant = false): void {
     if (this.wantsWorld === isOpen) return;
     this.wantsWorld = isOpen;
     if (this.paused || !this.ready || !this.active) return;
     if (!isOpen) {
-      this.leaveWorld(this.isBridging || this.reducedMotion);
+      this.leaveWorld(instant || this.isBridging || this.reducedMotion);
       this.swapNow?.();
       // Se l'oggetto nuovo si sta ancora scaricando, intanto la base torna a muoversi.
       this.isBridging = false;
@@ -736,6 +778,7 @@ export class CellBreakEngine {
       this.hooks.onCallouts([], 0, this.calloutBounds);
       this.stats.fps = 0;
       this.stats.gpuMs = null;
+      for (const { done } of this.watchers.splice(0)) done();
     } else if (this.ready) {
       // Mentre il palco era fermo il pannello può essersi aperto o chiuso.
       if (!this.wantsWorld) this.leaveWorld(true);
@@ -783,7 +826,7 @@ export class CellBreakEngine {
     this.stats.pixelRatio = this.pixelRatio;
     this.camera.aspect = this.width / this.height;
     if (this.renderer.initialized) {
-      this.renderer.setPixelRatio(this.pixelRatio);
+      this.renderer.setPixelRatio(this.drawRatio);
       this.renderer.setSize(this.width, this.height, false);
     }
     this.applyLineWeights();
@@ -798,16 +841,20 @@ export class CellBreakEngine {
     this.ratioDirty = true;
   }
 
+  private get drawRatio(): number {
+    return Math.max(0.16, this.pixelRatio * this.stageScale);
+  }
+
   private applyRatio(): void {
     this.ratioDirty = false;
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setPixelRatio(this.drawRatio);
     this.applyLineWeights();
   }
 
   /** I tratti sono in pixel reali: crescono con la densità e con l'altezza dello schermo. */
   private applyLineWeights(): void {
     const u = this.materials.uniforms;
-    const scale = this.pixelRatio * clamp(this.height / 1000, 0.72, 1.5);
+    const scale = this.drawRatio * clamp(this.height / 1000, 0.72, 1.5);
     u.outlineThickness.value = Math.max(1.5, 1.7 * scale);
     u.silhouette.value = 3.4 * scale;
     u.keylineWidth.value = 7.4 * scale;
@@ -1067,6 +1114,7 @@ export class CellBreakEngine {
     else if (this.ratioDirty) this.applyRatio();
     this.step(rawDt);
     this.draw();
+    if (this.watchers.length > 0) this.notifyDrawn();
     this.trackQueue();
     this.measure(rawDt, performance.now() - started);
   };

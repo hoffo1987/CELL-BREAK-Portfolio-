@@ -1,6 +1,6 @@
 import { detectCapabilities } from './detectCapabilities';
 
-export type PadAction = 'previous' | 'next' | 'details' | 'back' | 'mode' | 'overlay' | 'mute' | 'up' | 'down';
+export type PadAction = 'previous' | 'next' | 'details' | 'back' | 'mode' | 'overlay' | 'index' | 'mute' | 'up' | 'down';
 
 export interface PadHandlers {
   onAction(action: PadAction): void;
@@ -29,6 +29,7 @@ const ACTIONS: Record<number, PadAction> = {
   3: 'mode',
   4: 'previous',
   5: 'next',
+  6: 'index',
   8: 'overlay',
   9: 'mute',
   12: 'up',

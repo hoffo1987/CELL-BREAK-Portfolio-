@@ -24,6 +24,13 @@ const slide = `
   <path d='M20 3 29 13h-5.600v14H29l-9 10-9-10h5.600V13H11Z' ${EDGE}/>
   <path d='M11.500 20h17' fill='none' stroke='${INK}' stroke-width='2.400' stroke-linecap='round'/>`;
 
+/** Il pennello della tavola indice: la punta bagnata è in alto a sinistra. */
+const brush = `
+  <path d='M4 4c5.400-.6 9.600 1.300 11.800 4.200 1.900 2.500 1.500 5.200-.6 6.900-2.300 1.900-5.300 1.700-7.300-.6C5.400 11.700 5.600 7.600 4 4Z' fill='${INK}' stroke='${INK}' stroke-width='2.4' stroke-linejoin='round'/>
+  <path d='m12.600 16.600 4.600-4 5 5.200-4.600 4.200Z' ${EDGE}/>
+  <path d='M19 21.400 21.600 19 35.200 32.400a2 2 0 0 1-2.800 2.800Z' ${EDGE}/>
+  <path d='M7.200 6.800c2.200.6 4 1.600 5.200 3' fill='none' stroke='${PAPER}' stroke-width='1.6' stroke-linecap='round'/>`;
+
 const url = (drawing) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'>${drawing.replace(/\s*\n\s*/g, '')}</svg>`).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%2C/g, ',')}")`;
 
 const rules = [
@@ -32,8 +39,9 @@ const rules = [
   ['closed', closed, 19, 20, 'grabbing'],
   ['press', press, 14, 4, 'pointer'],
   ['slide', slide, 20, 20, 'ns-resize'],
+  ['brush', brush, 4, 4, 'crosshair'],
 ];
 writeFileSync(
   new URL('../src/styles/cursors.css', import.meta.url),
-  `/* Generato da scripts/build-cursors.mjs: si cambia il disegno lì. Sul vuoto c'è il taglierino, sull'oggetto il guanto. */\n:root {\n${rules.map(([name, drawing, x, y, fallback]) => `  --cursor-${name}: ${url(drawing)} ${x} ${y}, ${fallback};`).join('\n')}\n}\n`,
+  `/* Generato da scripts/build-cursors.mjs: si cambia il disegno lì. Sul vuoto c'è il taglierino, sull'oggetto il guanto, sulla tavola indice il pennello. */\n:root {\n${rules.map(([name, drawing, x, y, fallback]) => `  --cursor-${name}: ${url(drawing)} ${x} ${y}, ${fallback};`).join('\n')}\n}\n`,
 );

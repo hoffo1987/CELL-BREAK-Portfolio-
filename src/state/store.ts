@@ -14,6 +14,8 @@ export interface AppState {
   /** Cosa si vede sullo sfondo: la base, l'immagine ferma del mondo o il mondo in 3D. */
   scene: 'hub' | 'still' | 'live';
   overlayOpen: boolean;
+  /** La tavola con tutti i progetti copre il palco. */
+  indexOpen: boolean;
   exploded: boolean;
   muted: boolean;
   levels: MixerLevels;
@@ -55,6 +57,9 @@ export type Command =
   | { type: 'explode'; open?: boolean; amount?: number }
   | { type: 'drawer'; open?: boolean }
   | { type: 'overlay'; open?: boolean }
+  | { type: 'index'; open?: boolean }
+  /** Un passo nella griglia della tavola indice. */
+  | { type: 'browse'; dx: -1 | 0 | 1; dy: -1 | 0 | 1 }
   | { type: 'control'; id: string; phase: 'down' | 'up' }
   | { type: 'mute' }
   | { type: 'level'; bus: keyof MixerLevels; value: number }
@@ -79,6 +84,7 @@ let state: AppState = {
   drawerOpen: false,
   scene: 'hub',
   overlayOpen: false,
+  indexOpen: false,
   exploded: false,
   muted: false,
   levels: { master: 0.9, sfx: 0.9, bgm: 0.7 },

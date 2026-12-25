@@ -40,7 +40,8 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
       switch (key) {
         case 'tab':
           // Tab comanda la plancia solo a fuoco libero, o se l'ha aperta lui: la navigazione da tastiera resta intatta.
-          if (!isStage || event.shiftKey || (target !== document.body && !(target.id === 'plancia' && tabbing === 'plancia'))) return;
+          // Sulla tavola indice Tab passa da una vignetta all'altra, come in ogni elenco.
+          if (!isStage || event.shiftKey || store.get().indexOpen || (target !== document.body && !(target.id === 'plancia' && tabbing === 'plancia'))) return;
           if (tabbing === 'uscita') {
             tabbing = null;
             document.querySelector<HTMLElement>('.hud-top button')?.focus();
@@ -56,6 +57,22 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
           if (event.repeat && event.timeStamp - lastStep < KEY_REPEAT) return;
           lastStep = event.timeStamp;
           dispatch({ type: 'step', direction: key === 'arrowleft' || key === 'a' ? -1 : 1 });
+          break;
+        case 'arrowup':
+        case 'w':
+        case 'arrowdown':
+        case 's': {
+          const { indexOpen, drawerOpen, overlayOpen } = store.get();
+          // Su e giù servono alla tavola indice; ovunque altro scorrono il testo.
+          if (!isStage || drawerOpen || overlayOpen || (event.repeat && event.timeStamp - lastStep < KEY_REPEAT)) return;
+          lastStep = event.timeStamp;
+          const isUp = key === 'arrowup' || key === 'w';
+          if (indexOpen) dispatch({ type: 'browse', dx: 0, dy: isUp ? -1 : 1 });
+          else if (!isUp && !event.repeat) dispatch({ type: 'index', open: true });
+          break;
+        }
+        case 't':
+          if (!event.repeat) dispatch({ type: 'index' });
           break;
         case ' ':
           if (isOnControl) return;

@@ -11,6 +11,7 @@ export type DeckSnapshot = Pick<
   | 'quality'
   | 'exploded'
   | 'drawerOpen'
+  | 'indexOpen'
   | 'stage'
   | 'telemetry'
   | 'palette'

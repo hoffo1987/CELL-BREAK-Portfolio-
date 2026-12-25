@@ -17,8 +17,8 @@ import type { GlyphFile } from './title/letters';
  * e la pennellata del puntatore. Il motore gli dice solo quale progetto mostrare e quanto tempo è passato.
  */
 
-/** Set tenuti pronti: quello in scena, i due vicini e uno di scorta. */
-const KEEP = 4;
+/** Set tenuti pronti: quello in scena, i vicini e gli ultimi visti. Dalla tavola indice si salta da uno all'altro in fretta. */
+const KEEP = { phone: 4, desk: 8 };
 const SHADOW_SIZE = 512;
 /** Metà lato della fetta di mondo vista dalla luce: ci sta l'oggetto anche smontato. */
 const SHADOW_REACH = 3.4;
@@ -84,7 +84,9 @@ export class HubStage {
   private since = 0;
   private aspect = 1;
   private hasShadow = false;
+  private isIndexed = false;
   private disposed = false;
+  private readonly keep = Math.min(screen.width, screen.height) < 700 ? KEEP.phone : KEEP.desk;
 
   constructor(
     private readonly options: HubStageOptions,
@@ -152,8 +154,13 @@ export class HubStage {
     kit.root.name = `set:${project.id}`;
     kit.root.visible = false;
     const slot: Slot = { project, kit, set };
-    this.slots.set(project.id, slot);
     this.root.add(kit.root);
+    await this.composer?.compile(kit.root).catch((error: unknown) => console.warn(`[cell-break] shader di "${project.id}" non compilati in anticipo`, error));
+    if (this.disposed) {
+      this.drop(slot);
+      return null;
+    }
+    this.slots.set(project.id, slot);
     // È arrivato dopo il suo progetto: si monta davanti a chi guarda.
     if (this.wanted?.id === project.id && !this.active) this.mount(slot, reducedMotion);
     return slot;
@@ -161,7 +168,7 @@ export class HubStage {
 
   private evict(): void {
     for (const [id, slot] of this.slots) {
-      if (this.slots.size <= KEEP) return;
+      if (this.slots.size <= this.keep) return;
       if (slot === this.active || id === this.wanted?.id) continue;
       this.slots.delete(id);
       this.drop(slot);
@@ -204,6 +211,15 @@ export class HubStage {
       this.open.snap(1);
       this.open.velocity = 0;
     }
+  }
+
+  /** Con la tavola indice aperta il palco è una vignetta: tutto dipinto, senza il taglio e senza titolo, che lì è scritto sulla carta. */
+  setIndexed(isIndexed: boolean): void {
+    if (this.isIndexed === isIndexed) return;
+    this.isIndexed = isIndexed;
+    this.title.fold(isIndexed);
+    // Si torna: il set resta scoperto un attimo, poi il taglio si richiude.
+    if (!isIndexed) this.since = Math.max(0, REVEAL - 0.3);
   }
 
   /** Dopo un cambio di colori: titolo, aria e luce del set si rileggono dalla palette. */
@@ -333,7 +349,7 @@ export class HubStage {
     this.gaze.y = this.gazeY.step(realDt);
     this.left.step(realDt);
     this.right.step(realDt);
-    this.open.target = this.since < REVEAL && this.active ? 1 : 0;
+    this.open.target = this.isIndexed || (this.since < REVEAL && this.active) ? 1 : 0;
     this.open.step(realDt);
     const open = clamp(this.open.value, 0, 1);
     // Smontando l'oggetto la fascia si allarga: servono spazio e luce per i pezzi.

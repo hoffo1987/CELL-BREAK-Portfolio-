@@ -22,6 +22,7 @@ import { StageCanvas, type StageHooks } from './components/StageCanvas';
 import { TelemetryDeck } from './components/TelemetryDeck';
 import { UltrahandOverlay } from './components/UltrahandOverlay';
 import type { SfxId } from './data/audioManifest';
+import { preloadTavola, Tavola, type TavolaHandle, type TavolaHooks } from './tavola/Tavola';
 import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
 import type { CellBreakEngine, CutBlow } from './engine/CellBreakEngine';
 import { themeFromHex } from './engine/palette';
@@ -59,7 +60,9 @@ const HOST_ID = windowId();
 /** L'immagine ferma di un mondo, orizzontale o verticale: si vede senza 3D e finché quello vero non è pronto. */
 const stillOf = ({ artifact }: ProjectEntry, isTall: boolean): string => `${import.meta.env.BASE_URL}worlds/${artifact}${isTall ? '-tall' : ''}.webp`;
 
-type Panel = 'drawerOpen' | 'overlayOpen';
+type Panel = 'drawerOpen' | 'overlayOpen' | 'indexOpen';
+/** Pixel di rotella, in un colpo solo, per arretrare sulla tavola indice o rientrare in una vignetta. */
+const WHEEL_REACH = 240;
 
 /** Cosa si vede quando nessun mondo in 3D è aperto. */
 const sceneNow = (): 'still' | 'hub' => (store.get().drawerOpen ? 'still' : 'hub');
@@ -87,6 +90,7 @@ export function App() {
   const mode = useApp((s) => s.mode);
   const drawerOpen = useApp((s) => s.drawerOpen);
   const overlayOpen = useApp((s) => s.overlayOpen);
+  const indexOpen = useApp((s) => s.indexOpen);
   const exploded = useApp((s) => s.exploded);
   const muted = useApp((s) => s.muted);
   const flat = useApp((s) => s.flat);
@@ -106,9 +110,10 @@ export function App() {
 
   const engine = useRef<CellBreakEngine | null>(null);
   const impact = useRef<ImpactHandle>(null);
+  const tavola = useRef<TavolaHandle>(null);
   const callouts = useRef<CalloutHandle>(null);
   /** Il controllo da cui la tastiera ha aperto ciascun pannello: chiudendolo, il fuoco torna lì. */
-  const openers = useRef<Record<Panel, HTMLElement | null>>({ drawerOpen: null, overlayOpen: null });
+  const openers = useRef<Record<Panel, HTMLElement | null>>({ drawerOpen: null, overlayOpen: null, indexOpen: null });
   const pad = useRef<GamepadController | null>(null);
   const deckHost = useRef<ReturnType<typeof createDeckHost> | null>(null);
   const [audio] = useState(() => new RealAudioEngine(PROJECTS));
@@ -138,18 +143,25 @@ export function App() {
     power,
   });
 
+  /** Pagina e palco passano insieme a un altro progetto. Si risolve quando il suo oggetto è in scena, o quando la sua immagine ne ha preso il posto. */
+  const present = async (next: ProjectEntry, { mode, direction, blow }: Omit<CutTarget, 'projectId'> & { blow?: CutBlow }): Promise<void> => {
+    if (next.mode === 'main') lastMain.current = next.id;
+    flushSync(() => store.set({ projectId: next.id, mode, exploded: false }));
+    engine.current?.setExplode(0);
+    try {
+      await engine.current?.setProject(next, direction, blow === undefined, blow);
+      if (store.get().isMissing && store.get().projectId === next.id) leaveFlat();
+    } catch (error) {
+      onMissingObject(error);
+    }
+  };
+
   const applyCut = (): void => {
     const target = pending.current;
     if (!target) return;
     pending.current = null;
-    const next = projectById(target.projectId);
-    if (next.mode === 'main') lastMain.current = next.id;
     keepFocus();
-    flushSync(() => store.set({ projectId: next.id, mode: target.mode, exploded: false }));
-    engine.current?.setExplode(0);
-    engine.current?.setProject(next, target.direction, false, target.blow).then(() => {
-      if (store.get().isMissing && store.get().projectId === next.id) leaveFlat();
-    }, onMissingObject);
+    void present(projectById(target.projectId), target);
   };
 
   const cutTo = (target: CutTarget): void => {
@@ -216,19 +228,94 @@ export function App() {
     });
   };
 
-  const setPanel = (panel: Panel, isOpen: boolean): void => {
-    if (store.get()[panel] === isOpen) return;
+  /** Chi apre un pannello da tastiera ritrova il fuoco dov'era. */
+  const rememberOpener = (panel: Panel): void => {
     const active = document.activeElement;
-    if (isOpen) openers.current[panel] = lastInput.current === 'key' && active instanceof HTMLElement && active !== document.body ? active : null;
+    openers.current[panel] = lastInput.current === 'key' && active instanceof HTMLElement && active !== document.body ? active : null;
+  };
+  const returnFocus = (panel: Panel): void => {
+    if (lastInput.current !== 'key') return;
+    const opener = openers.current[panel];
+    // Aperto con una scorciatoia: il fuoco torna sulla pagina, così Spazio, Invio e Tab restano scorciatoie.
+    if (opener?.isConnected) opener.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+
+  const setPanel = (panel: 'drawerOpen' | 'overlayOpen', isOpen: boolean): void => {
+    if (store.get()[panel] === isOpen) return;
+    if (isOpen) rememberOpener(panel);
     // Il fuoco si sposta solo a DOM aggiornato: prima, il pulsante di partenza è ancora nascosto.
     flushSync(() => store.set(panel === 'drawerOpen' ? { drawerOpen: isOpen, scene: isOpen ? 'still' : 'hub' } : { overlayOpen: isOpen }));
     sfx(isOpen ? 'ui_confirm' : 'ui_back');
     if (panel === 'drawerOpen') engine.current?.setWorld(isOpen);
-    if (isOpen || lastInput.current !== 'key') return;
-    const opener = openers.current[panel];
-    // Aperto con una scorciatoia: il fuoco torna sulla pagina, così Spazio, Invio e Tab restano scorciatoie.
-    if (opener?.isConnected) opener.focus();
-    else if (active instanceof HTMLElement) active.blur();
+    if (!isOpen) returnFocus(panel);
+  };
+
+  /** Si arretra fino a vedere la tavola con tutti i progetti. Ciò che era aperto si chiude di netto: da qui il palco è una vignetta. */
+  const openIndex = (): void => {
+    if (store.get().indexOpen) return;
+    applyCut();
+    rememberOpener('indexOpen');
+    if (store.get().overlayOpen) setPanel('overlayOpen', false);
+    flushSync(() => store.set({ indexOpen: true, drawerOpen: false, exploded: false }));
+    engine.current?.setWorld(false, true);
+    engine.current?.setExplode(0);
+    engine.current?.setIndexed(true);
+    sfx('paper_slide');
+    tavola.current?.open(store.get().projectId);
+  };
+
+  const tavolaHooks: TavolaHooks = {
+    onBrowse: () => sfx('ui_hover', { gain: 0.7 }),
+    prepare: async (next) => void (await engine.current?.prepareHub(next)),
+    async perform(next, direction) {
+      await present(next, { mode: next.mode, direction });
+      await engine.current?.drawn();
+    },
+    onAlive: () => engine.current?.greet(),
+    onScale: (k) => engine.current?.setStageScale(k),
+    onDive: () => sfx('ui_confirm'),
+    onLanding(next) {
+      flushSync(() => store.set({ projectId: next.id, mode: next.mode, indexOpen: false }));
+      returnFocus('indexOpen');
+    },
+    onArrival: () => engine.current?.setIndexed(false),
+  };
+
+  /** Con la tavola aperta gli stessi comandi scelgono una vignetta. Falso se il comando non la riguarda. */
+  const browse = (command: Command): boolean => {
+    const { current: index } = tavola;
+    if (!index) return false;
+    switch (command.type) {
+      case 'step':
+        index.move(command.direction, 0);
+        return true;
+      case 'browse':
+        index.move(command.dx, command.dy);
+        return true;
+      case 'mode':
+        index.flip();
+        return true;
+      case 'open':
+        index.enter(command.id);
+        return true;
+      case 'drawer':
+        index.choose();
+        return true;
+      case 'index':
+        if (command.open !== true) index.enter();
+        return true;
+      case 'escape':
+        if (store.get().overlayOpen) return false;
+        index.enter();
+        return true;
+      case 'explode':
+      case 'control':
+        // L'oggetto qui è dentro una vignetta: non si smonta e non si comanda.
+        return true;
+      default:
+        return false;
+    }
   };
 
   const setExploded = (isOpen: boolean, amount = isOpen ? 1 : 0): void => {
@@ -262,9 +349,15 @@ export function App() {
 
   const dispatch: Dispatch = (command: Command): void => {
     const state = store.get();
+    if (state.indexOpen && browse(command)) return;
     switch (command.type) {
       case 'step':
         step(command.direction);
+        break;
+      case 'index':
+        if (command.open !== false) openIndex();
+        break;
+      case 'browse':
         break;
       case 'open':
         open(command.id);
@@ -408,6 +501,7 @@ export function App() {
       if (state.pressure) instance.setParticleBudget(PARTICLE_BUDGET[state.pressure]);
       const isShown = instance.setProject(projectById(state.projectId), 1, true);
       instance.setWorld(state.drawerOpen);
+      instance.setIndexed(state.indexOpen);
       instance.setExplode(state.exploded ? 1 : 0);
       if (state.flat) instance.setPaused(true);
       else instance.start();
@@ -439,7 +533,8 @@ export function App() {
   };
 
   useEffect(() => {
-    if (stage === 'loading') return;
+    // Sulla tavola indice si passa in fretta da una vignetta all'altra: lì si prepara solo quella su cui ci si ferma.
+    if (stage === 'loading' || indexOpen) return;
     // Fermandosi su un progetto, il suo mondo e i due accanto si preparano: aprirli è immediato.
     let isStale = false;
     const timer = setTimeout(
@@ -459,7 +554,14 @@ export function App() {
       isStale = true;
       clearTimeout(timer);
     };
-  }, [project, stage, flat]);
+  }, [project, stage, flat, indexOpen]);
+
+  useEffect(() => {
+    if (stage === 'loading' || IS_SOLO) return;
+    // Le stampe della tavola si scaricano a palco acceso, con calma: quando la si apre ci sono già.
+    const timer = setTimeout(() => runInBackground(preloadTavola), 3000);
+    return () => clearTimeout(timer);
+  }, [stage]);
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
@@ -592,6 +694,24 @@ export function App() {
 
   const lastInput = useShortcuts(stableDispatch, { isStage: true, mode });
 
+  useEffect(() => {
+    let pulled = 0;
+    let last = 0;
+    const onWheel = (event: WheelEvent): void => {
+      const { indexOpen: isIndex, drawerOpen: isInside, overlayOpen: isCovered } = store.get();
+      if (event.ctrlKey || isInside || isCovered) return;
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? innerHeight : 1);
+      pulled = event.timeStamp - last > 300 || pulled * pixels < 0 ? pixels : pulled + pixels;
+      last = event.timeStamp;
+      // Come su una mappa: rotella verso di sé per allontanarsi e vedere tutto, in avanti per entrare nella vignetta scelta.
+      if (isIndex ? pulled > -WHEEL_REACH : pulled < WHEEL_REACH) return;
+      pulled = 0;
+      stableDispatch(isIndex ? { type: 'drawer', open: true } : { type: 'index', open: true });
+    };
+    window.addEventListener('wheel', onWheel, { passive: true });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [stableDispatch]);
+
   // ---------------------------------------------------------------- composizione
 
   const hover = (): void => sfx('ui_hover');
@@ -603,6 +723,7 @@ export function App() {
       data-mode={mode}
       data-drawer={drawerOpen ? 'open' : 'closed'}
       data-overlay={overlayOpen ? 'open' : 'closed'}
+      data-index={indexOpen ? 'open' : 'closed'}
       data-exploded={exploded}
       data-flat={flat}
       data-regia={regia}
@@ -629,10 +750,30 @@ export function App() {
 
       <StageCanvas project={project} flat={flat} ready={stage === 'ready'} hooks={stageHooks} />
       {(!flat || exploded) && <CalloutLayer ref={callouts} project={project} asGrid={flat} />}
+      <Tavola ref={tavola} open={indexOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
 
       <div className="layer-hud">
         <header className="hud-top">
-          <div className="brand">CELL-BREAK</div>
+          <button
+            type="button"
+            className="brand"
+            aria-label={indexOpen ? 'CELL-BREAK: chiudi l’indice dei progetti' : 'CELL-BREAK: apri l’indice dei progetti'}
+            aria-expanded={indexOpen}
+            aria-controls="tavola"
+            title="Indice (T)"
+            onClick={() => dispatch({ type: 'index' })}
+          >
+            <span>CELL-BREAK</span>
+            <span className="brand-index">
+              <svg viewBox="0 0 24 20" aria-hidden="true">
+                <path d="M3.200 1h9.600l-1.900 7.600H1.300Z" />
+                <path d="M15.400 1h7.300l-1.900 7.600h-7.300Z" />
+                <path d="M3.200 11.200h4.600l1.900 7.800H5.100Z" />
+                <path d="M10.400 11.200h10.400l1.900 7.800H12.300Z" />
+              </svg>
+              <em>{indexOpen ? 'Torna' : 'Indice'}</em>
+            </span>
+          </button>
           <div>
             <ModeSwitch mode={mode} onToggle={() => dispatch({ type: 'mode' })} />
             <button
