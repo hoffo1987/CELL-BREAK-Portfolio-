@@ -31,3 +31,7 @@ Registrazioni vere, tutte in pubblico dominio (Creative Commons 0). Vengono dai 
 | `wind_gust` | SketchMan3, wind whoosh loop | https://opengameart.org/content/wind-whoosh-loop |
 | `wood_block` | mpuffenbarger, Thump | https://freesound.org/s/683031/ |
 | `press_stamp` | I.fekry, traditional stamp | https://freesound.org/s/470710/ |
+
+## Musica
+
+I due brani di `bgm/` non hanno altre fonti: sono montati da `scripts/build-music.py` con le sole registrazioni qui sopra, tagliate, filtrate e cambiate di velocità. Valgono quindi le stesse licenze.

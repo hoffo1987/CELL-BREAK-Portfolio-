@@ -26,7 +26,6 @@ export type ArtifactEvent =
   /** Apertura del filtro sulla musica: 1 = cristallino, 0 = chiuso. */
   | { type: 'music-filter'; openness: number }
   | { type: 'music-rate'; rate: number }
-  | { type: 'track'; playing: boolean }
   /** Potenza del rim-light HDR, 0-1.4 (0.75 a riposo). */
   | { type: 'rim'; power: number }
   /** Un comando ora fa altro (etichetta) o è acceso/spento: i bottoni del sito si allineano. */
@@ -87,8 +86,6 @@ export interface ArtifactRig {
   onControlDrag?(controlId: string, delta: number): void;
   /** Click su un pezzo che non è un controllo. `local` è in coordinate dell'artefatto. */
   onPartClick(partId: string, local: THREE.Vector3): void;
-  /** La traccia è partita o si è fermata per una causa esterna: allinea tasti e luci senza rimandare `track`. */
-  onTrackChange?(playing: boolean): void;
   /** Chiamata quando l'artefatto esce di scena: riporta a zero audio e luci. */
   onLeave?(): void;
   dispose(): void;

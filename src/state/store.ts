@@ -18,6 +18,8 @@ export interface AppState {
   indexOpen: boolean;
   exploded: boolean;
   muted: boolean;
+  /** Spenta finché qualcuno non la chiede. */
+  music: boolean;
   levels: MixerLevels;
   /** Flat Mode: render loop fermo, sito navigabile in 2D. */
   flat: boolean;
@@ -67,7 +69,7 @@ export type Command =
   | { type: 'quality'; value: RenderQuality }
   /** null = torna ai colori del progetto. */
   | { type: 'palette'; hex: string | null }
-  /** Play o pausa della musica. */
+  /** Accende o spegne la musica. */
   | { type: 'playback' }
   | { type: 'popout'; view: PopoutView }
   | { type: 'regia' }
@@ -87,6 +89,7 @@ let state: AppState = {
   indexOpen: false,
   exploded: false,
   muted: false,
+  music: false,
   levels: { master: 0.9, sfx: 0.9, bgm: 0.7 },
   flat: false,
   isMissing: false,

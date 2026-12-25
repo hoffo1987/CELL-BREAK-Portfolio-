@@ -94,6 +94,9 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode }: { isStage: b
         case 'm':
           if (!event.repeat) dispatch({ type: 'mute' });
           break;
+        case 'p':
+          if (!event.repeat) dispatch({ type: 'playback' });
+          break;
         default: {
           // I numeri aprono i progetti nell'ordine del menu.
           const target = /^[1-9]$/.test(key) ? railProjects(side.current)[Number(key) - 1] : undefined;

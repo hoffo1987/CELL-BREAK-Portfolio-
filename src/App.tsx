@@ -16,6 +16,7 @@ import { type ImpactHandle, ImpactOverlay } from './components/ImpactOverlay';
 import { invokerProps } from './components/invoker';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ModeSwitch } from './components/ModeSwitch';
+import { MusicSwitch } from './components/MusicSwitch';
 import { PopOut, usePopOut } from './components/PopOut';
 import { ProjectRail } from './components/ProjectRail';
 import { StageCanvas, type StageHooks } from './components/StageCanvas';
@@ -101,6 +102,9 @@ export function App() {
   const indexOpen = useApp((s) => s.indexOpen);
   const exploded = useApp((s) => s.exploded);
   const muted = useApp((s) => s.muted);
+  const music = useApp((s) => s.music);
+  const hasMusic = useApp((s) => s.audio.hasMusic);
+  const isSounding = useApp((s) => s.track?.sounding === true && !s.muted);
   const flat = useApp((s) => s.flat);
   const palette = useApp((s) => s.palette);
   const levels = useApp((s) => s.levels);
@@ -418,8 +422,10 @@ export function App() {
         sfx(command.hex ? 'ui_confirm' : 'ui_back');
         break;
       case 'playback':
-        audio.togglePlayback();
-        engine.current?.notifyTrack(audio.isArtifactPlaying);
+        if (!state.audio.hasMusic) break;
+        // Chi accende la musica vuole sentirla: il muto si toglie da sé.
+        store.set({ music: !state.music, muted: state.muted && state.music });
+        sfx('ui_click');
         break;
       case 'popout':
         void popout.toggle(command.view);
@@ -459,9 +465,6 @@ export function App() {
         break;
       case 'music-rate':
         audio.setMusicRate(event.rate);
-        break;
-      case 'track':
-        audio.setTrack(event.playing);
         break;
       default:
         // Colpi, rotazioni e rim-light li ha già gestiti il motore 3D.
@@ -512,10 +515,7 @@ export function App() {
     onHoverChange(info) {
       if (info?.control) sfx('ui_hover');
     },
-    onControls(next, isNew) {
-      store.set({ controls: next });
-      if (isNew) engine.current?.notifyTrack(audio.isArtifactPlaying);
-    },
+    onControls: (next) => store.set({ controls: next }),
     onPainted: (painted) => store.set({ isPainted: painted }),
     onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
     freeArea,
@@ -667,6 +667,9 @@ export function App() {
   useEffect(() => {
     audio.setLevels(levels, muted);
   }, [audio, levels, muted]);
+  useEffect(() => {
+    audio.setMusic(music);
+  }, [audio, music]);
   useEffect(() => {
     audio.setDuck(drawerOpen || exploded);
   }, [audio, drawerOpen, exploded]);
@@ -824,6 +827,7 @@ export function App() {
           </button>
           <div>
             <ModeSwitch mode={mode} onToggle={() => dispatch({ type: 'mode' })} />
+            {hasMusic && <MusicSwitch isOn={music} isSounding={isSounding} onToggle={() => dispatch({ type: 'playback' })} />}
             <button
               type="button"
               className="btn btn-icon"

@@ -5,6 +5,7 @@ import { detectCapabilities } from './detectCapabilities';
 export interface Preferences {
   levels: MixerLevels;
   muted: boolean;
+  music: boolean;
   flat: boolean;
   quality: RenderQuality;
   palette: ThemeOverride | null;

@@ -16,7 +16,7 @@ export interface StageHooks {
   /** Il puntatore è entrato su un pezzo o un comando dell'oggetto. */
   onHoverChange(info: HoverInfo | null): void;
   /** L'oggetto in scena è cambiato: questi sono i suoi comandi. */
-  onControls(controls: readonly ArtifactControl[], isNew: boolean): void;
+  onControls(controls: readonly ArtifactControl[]): void;
   /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. `angle` è la sua direzione in radianti, con y verso il basso. */
   onSlash(direction: 1 | -1, angle: number): void;
   /** Il palco dipinge da sé sfondo e titolo: quelli in HTML si fanno da parte. */
@@ -123,7 +123,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
           onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
           onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
           onCallouts: (points, progress, bounds) => latest.current.onCallouts(points, progress, bounds),
-          onControls: (controls, isNew) => latest.current.onControls(controls, isNew),
+          onControls: (controls) => latest.current.onControls(controls),
           onHitstop: (ms) => latest.current.onHitstop(ms),
           onLost: fail,
           onHover: (info) => {

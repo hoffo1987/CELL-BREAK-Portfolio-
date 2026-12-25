@@ -8,8 +8,8 @@ import { stepDeckFocus } from './deckFocus';
 
 const BUSES: { id: keyof MixerLevels; label: string }[] = [
   { id: 'master', label: 'Volume generale' },
-  { id: 'bgm', label: 'Musica' },
-  { id: 'sfx', label: 'Effetti' },
+  { id: 'sfx', label: 'Volume degli effetti' },
+  { id: 'bgm', label: 'Volume della musica' },
 ];
 const QUALITY: { id: RenderQuality; label: string }[] = [
   { id: 'auto', label: 'Automatica' },
@@ -104,7 +104,7 @@ interface TelemetryDeckProps {
 }
 
 export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', children, footer }: TelemetryDeckProps) {
-  const { telemetry, flat, muted, levels, quality } = snapshot;
+  const { telemetry, flat, muted, music, levels, quality } = snapshot;
   const history = useFpsHistory(flat ? undefined : telemetry?.fps, telemetry);
   const peak = Math.max(60, ...history);
   const backend = telemetry?.backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
@@ -123,6 +123,9 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', chil
       </header>
       <div className="deck-list">
         <h3 className="deck-group">Audio</h3>
+        {snapshot.audio.hasMusic && (
+          <DeckAction label="Musica" note="Accesa, muove anche le scene" value={music ? 'Accesa' : 'Spenta'} pressed={music} onPress={() => dispatch({ type: 'playback' })} />
+        )}
         {BUSES.filter((bus) => bus.id !== 'bgm' || snapshot.audio.hasMusic).map((bus) => (
           <label key={bus.id} className="deck-row">
             <span>{bus.label}</span>

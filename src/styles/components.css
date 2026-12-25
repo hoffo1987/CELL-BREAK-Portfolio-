@@ -421,6 +421,12 @@
   .rail-item:hover::before {
     transform: none;
   }
+  /* La voce si sposta, l'area sensibile no: altrimenti sul bordo sinistro scapperebbe da sotto il puntatore e tornerebbe, all'infinito. */
+  .rail-item:hover::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -0.7rem;
+  }
 }
 .rail-item:focus-visible::before {
   transform: none;
@@ -564,6 +570,34 @@
 }
 .mode-switch:active::before {
   scale: 0.94 0.86;
+}
+/* La leva si sposta sotto il dito come i pulsanti (vedi motion.css): la sua area sensibile resta dov'era. */
+.mode-switch::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+.music-switch {
+  --turn: paused;
+}
+.music-switch[data-sounding='true'] {
+  --turn: running;
+}
+.music-switch path:first-child {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+.music-switch .reel {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reel 1.5s steps(9) infinite var(--turn);
+}
+@keyframes reel {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 /* ================================================================== callout exploded view */
@@ -1246,6 +1280,10 @@ label.deck-row:focus-within {
     padding-inline: 0.95rem;
   }
   .brand-index em {
+    display: none;
+  }
+  /* Qui la musica si accende dalle impostazioni: in testata non c'è posto per un tasto in più. */
+  .hud-top .music-switch {
     display: none;
   }
   .mode-switch {

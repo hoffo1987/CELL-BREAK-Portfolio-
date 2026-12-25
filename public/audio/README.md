@@ -11,16 +11,25 @@ Il motore audio usa solo file veri. Metti qui i sample con i nomi indicati sotto
 
 Conta il nome, non l'estensione: `ui_confirm.mp3` vale quanto `ui_confirm.ogg`. Sono accettati `.ogg`, `.opus`, `.mp3`, `.wav`, `.m4a` e `.flac`. Se due file hanno lo stesso nome, vince quello più in alto in questo elenco.
 
-## Cosa c'è già
+## Effetti
 
 Gli effetti ci sono tutti: sono registrazioni vere in pubblico dominio, elencate con autore e fonte in [CREDITI.md](CREDITI.md). Per cambiarne una basta sostituire il file tenendo lo stesso nome.
 
 Ogni progetto ha il suo suono, scelto da `audio.interactSfxId` in `src/data/projects.json`: `mic_switch`, `dial_click`, `crystal_break`, `mask_swap`, `wire_spark`, `bone_crack`, `lantern_door`, `plate_slide`, `medal_ring`, `bronze_bell`, `wind_gust`, `wood_block`, `glass_clink`, `press_stamp`. MOTIVO ne ha altri due per la corona e per la luna: `crown_tick` e `moon_fall`. L'elenco completo degli slot è in `src/data/audioManifest.ts`.
 
-## Cosa manca
+## Musica
 
-- [ ] `bgm/main_theme.ogg`: loop strumentale per il lato principale, tagliato a battuta
-- [ ] `bgm/bsides_theme.ogg`: loop per il lato B, tagliato a battuta
+Due loop, uno per lato: `bgm/main_theme.ogg` (100 bpm, 32 battute) e `bgm/bsides_theme.ogg` (134 bpm, 32 battute). Li monta `scripts/build-music.py` usando solo le registrazioni di `sfx/`: la campanella rallentata fa da piano e da basso, il tonfo di legno da cassa, i tasti della cassetta da piatti.
+
+```bash
+pip install numpy scipy
+python3 scripts/build-music.py          # tutti e due, circa un minuto l'uno
+python3 scripts/build-music.py bsides   # uno solo
+```
+
+Per usare un brano tuo basta sostituire il file tenendo lo stesso nome. Se togli i due file il sito resta senza musica e il tasto con la cassetta sparisce.
+
+La musica è spenta finché qualcuno non la chiede, con la cassetta in testata, il tasto `P` o la riga in Impostazioni: un sito non si mette a suonare da solo, e chi non l'accende non scarica i brani. La scelta resta per le visite dopo. Per averla accesa dall'inizio metti `music: true` in `src/state/store.ts`.
 
 ## Consigli
 

@@ -135,13 +135,21 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  overflow-clip-margin: 0;
+  /* Il pulsante si sposta sotto il dito: quest'area in più resta dove lui era, così un tocco sul bordo non va perso e il passaggio non sfarfalla. */
+  overflow-clip-margin: 0.4rem;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
 }
 .btn::before {
   content: '';
   position: absolute;
-  inset: -1px;
+  inset: 0;
   z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
   background: radial-gradient(circle at center, color-mix(in srgb, var(--label) 82%, transparent) 0 32%, transparent 36%) 0 0 / 9px 9px;
   mask: linear-gradient(to top, #000 0, transparent 70%) no-repeat 0 100% / 100% 0%;
   opacity: 0.34;

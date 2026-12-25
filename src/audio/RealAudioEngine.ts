@@ -16,6 +16,8 @@ export interface AudioReport {
 export interface TrackInfo {
   title: string;
   playing: boolean;
+  /** Falso finché il primo brano si sta ancora scaricando, o aspetta un gesto. */
+  sounding: boolean;
 }
 
 export interface PlayOptions {
@@ -111,10 +113,8 @@ export class RealAudioEngine {
   private wantedAmbience: string | null = null;
   private project: ProjectEntry | null = null;
   private mode: PortfolioMode = 'main';
-  /** null = l'artefatto non ha ancora toccato PLAY. */
-  private track: boolean | null = null;
-  /** Pausa chiesta dal mini-player: vale per tutti i progetti finché non la si toglie. */
-  private paused = false;
+  /** La musica si chiede: un sito non si mette a suonare da solo. Una volta accesa vale per tutti i progetti. */
+  private isMusicOn = false;
   private rate = 1;
   private openness = 1;
   private ducked = false;
@@ -155,7 +155,10 @@ export class RealAudioEngine {
 
   /** Scarica in sottofondo i file compressi: al primo gesto resta solo da decodificare. */
   async preload(): Promise<void> {
-    const files = [BGM[this.mode].file, ...Object.values(SFX).flatMap((slot) => slot.files), ...Object.values(BGM).map((theme) => theme.file)];
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const effects = Object.values(SFX).flatMap((slot) => slot.files);
+    // I due brani pesano più di tutti gli effetti insieme: si scaricano solo per chi li ha accesi.
+    const files = this.isMusicOn ? [BGM[this.mode].file, ...effects, ...Object.values(BGM).map((theme) => theme.file)] : effects;
     const queue = [...new Set(files.map(resolveFile))].filter((path) => path !== null);
     // Poche alla volta: abbastanza da finire presto, senza rubare la rete al resto.
     const worker = async (): Promise<void> => {
@@ -350,7 +353,6 @@ export class RealAudioEngine {
 
   setScene(project: ProjectEntry, mode: PortfolioMode): void {
     if (this.project !== project) {
-      this.track = null;
       this.rate = 1;
       this.openness = 1;
       this.applyRate();
@@ -361,26 +363,11 @@ export class RealAudioEngine {
     this.syncMusic();
   }
 
-  /** Tasto PLAY o STOP premuto sull'artefatto. */
-  setTrack(playing: boolean): void {
-    this.track = playing;
-    if (playing) this.paused = false;
+  /** Il tasto con la cassetta, le impostazioni e il mini-player accendono e spengono tutti la stessa musica. */
+  setMusic(isOn: boolean): void {
+    if (this.isMusicOn === isOn) return;
+    this.isMusicOn = isOn;
     this.syncMusic();
-  }
-
-  /** Play e pausa del mini-player. */
-  togglePlayback(): void {
-    if (this.wanted !== null) this.paused = true;
-    else {
-      this.paused = false;
-      if (this.track === false) this.track = true;
-    }
-    this.syncMusic();
-  }
-
-  /** Come deve apparire il tasto PLAY dell'artefatto in scena. */
-  get isArtifactPlaying(): boolean {
-    return !this.paused && (this.track ?? true);
   }
 
   setMusicRate(rate: number): void {
@@ -416,7 +403,8 @@ export class RealAudioEngine {
     const ownFile = resolveFile(this.project.audio.bgmUrl);
     const isOwn = ownFile !== null && (this.wanted === ownFile || this.wanted === null);
     const theme = this.mode === 'main' ? 'Tema MAIN' : 'Tema B-SIDES';
-    return { title: isOwn ? this.project.title : theme, playing: this.wanted !== null };
+    const playing = this.wanted !== null;
+    return { title: isOwn ? this.project.title : theme, playing, sounding: playing && this.deck !== null };
   }
 
   private get cutoff(): number {
@@ -424,14 +412,14 @@ export class RealAudioEngine {
     return this.ducked ? Math.min(DUCK_HZ, manual) : manual;
   }
 
-  /** Decide quale brano deve suonare adesso, in base a progetto, modalità e tasto PLAY. */
+  /** Decide quale brano deve suonare adesso, in base a progetto, modalità e tasto della musica. */
   private syncMusic(): void {
     const { project } = this;
     if (!project) return;
     const theme = resolveFile(BGM[this.mode].file);
     const own = resolveFile(project.audio.bgmUrl);
     let next: string | null = null;
-    if (this.isArtifactPlaying) next = own ?? theme;
+    if (this.isMusicOn) next = own ?? theme;
 
     const ambience = resolveFile(project.audio.ambienceUrl);
     if (ambience !== this.wantedAmbience) {
@@ -459,6 +447,8 @@ export class RealAudioEngine {
     if (previous?.path === path) return;
     if (previous) this.stopDeck(previous);
     this[slot] = path && buffer ? this.startDeck(path, buffer, slot) : null;
+    // Solo adesso si sente davvero: fino a qui il tasto diceva «arriva».
+    if (slot === 'deck') this.onTrackChange?.(this.trackInfo);
   }
 
   private startDeck(path: string, buffer: AudioBuffer, slot: 'deck' | 'ambience'): Deck {

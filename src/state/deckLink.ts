@@ -6,6 +6,7 @@ export type DeckSnapshot = Pick<
   | 'projectId'
   | 'mode'
   | 'muted'
+  | 'music'
   | 'levels'
   | 'flat'
   | 'quality'

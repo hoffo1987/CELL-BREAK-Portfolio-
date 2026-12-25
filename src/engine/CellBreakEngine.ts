@@ -73,7 +73,7 @@ export interface EngineHooks {
   onCallouts(points: readonly CalloutPoint[], progress: number, bounds: Readonly<CalloutBounds>): void;
   onHitstop?(ms: number): void;
   /** I comandi dell'oggetto in scena. `isNew` è falso quando è cambiata solo un'etichetta. */
-  onControls?(controls: readonly ArtifactControl[], isNew: boolean): void;
+  onControls?(controls: readonly ArtifactControl[]): void;
   /** Vero se il palco dipinge da sé sfondo e titolo; falso se deve pensarci la pagina, col contorno di riserva. */
   onPainted?(isPainted: boolean): void;
   /** Il driver ha tolto la GPU alla pagina: questo motore non disegnerà più. */
@@ -445,7 +445,7 @@ export class CellBreakEngine {
       // Il mondo di prima parlerebbe di un altro progetto, e i suoi comandi pure.
       this.isBridging = true;
       this.hooks.onWorld(false);
-      this.hooks.onControls?.([], false);
+      this.hooks.onControls?.([]);
     }
     if (!this.factories.has(project.artifact)) {
       try {
@@ -489,7 +489,7 @@ export class CellBreakEngine {
       else this.updateFraming(isInstant);
       this.hoverKey = '';
       this.hooks.onHover(null);
-      this.hooks.onControls?.(slot.rig.controls, true);
+      this.hooks.onControls?.(slot.rig.controls);
       if (!instant && !this.reducedMotion && !isTravelling) {
         this.feel.enter(direction);
         this.feel.fovKick(1);
@@ -653,7 +653,7 @@ export class CellBreakEngine {
     if (!project || !this.worlds || this.paused) return;
     if (project !== this.shownProject) {
       // Il suo oggetto sta ancora arrivando: quando arriva si entra da lì. Intanto i comandi di quello vecchio non servono.
-      this.hooks.onControls?.([], false);
+      this.hooks.onControls?.([]);
       return;
     }
     // Se è pronto si vede il passaggio dal cel shading; se arriva dopo, intanto c'è la sua immagine ferma e il 3D la sostituisce di netto.
@@ -758,11 +758,6 @@ export class CellBreakEngine {
   setThemeOverride(theme: ThemeOverride | null): void {
     this.themeOverride = theme;
     this.applyTheme();
-  }
-
-  /** La musica è partita o si è fermata da fuori: il tasto PLAY dell'artefatto si allinea. */
-  notifyTrack(playing: boolean): void {
-    this.active?.rig.onTrackChange?.(playing);
   }
 
   get controls(): readonly ArtifactControl[] {
@@ -1134,7 +1129,7 @@ export class CellBreakEngine {
     // L'etichetta sotto il puntatore è quella vecchia: si rilegge al prossimo fotogramma.
     this.hoverKey = '';
     this.hoverPending = this.isHovering;
-    this.hooks.onControls?.(rig.controls, false);
+    this.hooks.onControls?.(rig.controls);
   }
 
   /** Congela 40 ms, poi rilascia squash, FOV kick e scintille insieme. */
