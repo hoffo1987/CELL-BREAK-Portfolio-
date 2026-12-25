@@ -1,0 +1,130 @@
+/*
+ * Movimento dell'interfaccia. Una regola sola: tutto ciò che cambia si taglia o si stampa, niente dissolvenze.
+ * I tempi si contano dal colpo che rompe il fotogramma, così testi e palco battono insieme.
+ */
+
+/* ------------------------------------------------------------------ cambio di progetto */
+
+/* Il testo entra lungo la diagonale del sito e le lettere, strette, si aprono come quelle del titolo. */
+@keyframes slice-in {
+  from {
+    clip-path: polygon(-2rem -30%, -2rem -30%, calc(-2rem - 3em) 130%, calc(-2rem - 3em) 130%);
+    transform: translateX(1.6rem);
+    font-stretch: 62%;
+  }
+  60% {
+    font-stretch: 116%;
+  }
+  to {
+    clip-path: polygon(-2rem -30%, calc(100% + 5rem) -30%, calc(100% + 2rem) 130%, calc(-2rem - 3em) 130%);
+    transform: none;
+  }
+}
+@keyframes slice-in-flat {
+  from {
+    clip-path: polygon(-2rem -30%, -2rem -30%, calc(-2rem - 3em) 130%, calc(-2rem - 3em) 130%);
+  }
+  to {
+    clip-path: polygon(-2rem -30%, calc(100% + 5rem) -30%, calc(100% + 2rem) 130%, calc(-2rem - 3em) 130%);
+  }
+}
+.brief h2 {
+  animation: slice-in 520ms 170ms var(--ease-snap-out) backwards;
+}
+.brief p {
+  animation: slice-in-flat 620ms 260ms var(--ease-snap-out) backwards;
+}
+
+/* La targhetta della versione si srotola da sinistra, il testo la segue. */
+@keyframes tape-out {
+  from {
+    clip-path: polygon(0 0, 0 0, -1rem 100%, -1rem 100%);
+  }
+  to {
+    clip-path: polygon(0 0, calc(100% + 1rem) 0, 100% 100%, -1rem 100%);
+  }
+}
+.state > span,
+.state > b {
+  display: inline-block;
+  animation: tape-out 420ms calc(120ms + var(--beat, 0) * 90ms) var(--ease-snap-out) backwards;
+}
+.state > span {
+  --beat: 1;
+}
+
+/* La voce scelta cade sul foglio come un timbro. */
+@keyframes stamp {
+  from {
+    transform: rotate(-11deg) scale(1.42);
+    box-shadow: 26px 26px 0 rgb(9 9 11 / 0.25);
+  }
+  45% {
+    transform: rotate(-1.5deg) scale(0.955);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  to {
+    transform: rotate(-3deg);
+  }
+}
+.rail-item[aria-current='true'] {
+  animation: stamp 340ms var(--ease-snap-out) backwards;
+}
+
+/* Cambiando lato le voci arrivano in fila, dalla più alta alla più bassa. */
+@keyframes rail-in {
+  from {
+    transform: translateX(-120%) skewX(-14deg);
+  }
+}
+.rail li {
+  animation: rail-in 460ms calc(var(--i) * 32ms + 60ms) var(--ease-snap-out) backwards;
+}
+
+/* ------------------------------------------------------------------ pulsanti */
+
+/* Al passaggio il retino riempie il pulsante dal basso, come inchiostro che sale nella carta. */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--label) 82%, transparent) 0 32%, transparent 36%) 0 0 / 9px 9px;
+  mask: linear-gradient(to top, #000 0, transparent 70%) no-repeat 0 100% / 100% 0%;
+  opacity: 0.34;
+  transition: mask-size 260ms var(--ease-snap-out);
+}
+@media (hover: hover) {
+  .btn:hover::before {
+    mask-size: 100% 130%;
+  }
+}
+.btn:focus-visible::before {
+  mask-size: 100% 130%;
+}
+
+/* ------------------------------------------------------------------ cursori del palco */
+
+@media (pointer: fine) {
+  .stage[data-cursor='crosshair'] {
+    cursor: var(--cursor-cutter);
+  }
+  .stage[data-cursor='grab'] {
+    cursor: var(--cursor-open);
+  }
+  .stage[data-cursor='pointer'] {
+    cursor: var(--cursor-press);
+  }
+  .stage[data-cursor='ns-resize'] {
+    cursor: var(--cursor-slide);
+  }
+  .stage[data-dragging='true'] {
+    cursor: var(--cursor-closed);
+  }
+}

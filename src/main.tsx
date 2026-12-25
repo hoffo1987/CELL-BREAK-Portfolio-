@@ -1,6 +1,8 @@
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/cursors.css';
+import './styles/motion.css';
 import './styles/cutting-edge.css';
 import './styles/world-fonts.css';
 import './styles/worlds.css';

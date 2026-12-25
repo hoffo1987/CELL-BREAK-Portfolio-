@@ -6,7 +6,8 @@ import type { ArtifactType, ProjectEntry, RenderQuality, ThemeOverride } from '.
 import { loadArtifact } from './artifacts';
 import { ArtifactKit } from './artifacts/kit';
 import type { ArtifactControl, ArtifactEvent, ArtifactFactory, ArtifactFrame, ArtifactPart, ArtifactRig, AudioBands } from './artifacts/types';
-import { type CelComposer, createCelComposer } from './celComposer';
+import { CRACK_SECONDS, FrameBreak } from './break/FrameBreak';
+import { type CelComposer, createCelComposer, CUT_TAN } from './celComposer';
 import { CelMaterials } from './celPipeline';
 import { HubStage } from './HubStage';
 import { LiveTextures, type LiveTheme } from './liveTextures';
@@ -158,6 +159,16 @@ interface RigSlot {
   girth: { center: number; half: number };
 }
 
+/** Dove e come cade il taglio che cambia progetto: frazioni di schermo dall'alto a sinistra, e la direzione del gesto se c'è. */
+export interface CutBlow {
+  x: number;
+  y: number;
+  /** Radianti, con y verso il basso. */
+  angle?: number;
+  /** 1 = da un progetto all'altro, di più per i cambi più grandi. */
+  power?: number;
+}
+
 interface Hit {
   partId: string;
   control: ArtifactControl | null;
@@ -183,6 +194,7 @@ export class CellBreakEngine {
   private readonly materials = new CelMaterials();
   private readonly live: LiveTextures;
   private composer: CelComposer | null = null;
+  private frameBreak: FrameBreak | null = null;
   private particles: ParticleSystem | null = null;
   private gpuTimer: THREE.GPUTimer | null = null;
   private gpuBusy = false;
@@ -323,6 +335,10 @@ export class CellBreakEngine {
     if (this.disposed) return;
     this.hub = new HubStage({ renderer, materials, scene, camera, bodies: this.pivot, glyphs: glyphs as unknown as GlyphFile, emit: (event) => this.hooks.onArtifactEvent(event), isWebGPU, reducedMotion }, this.composer);
     this.hub.resize(this.width, this.height);
+    if (this.composer && !reducedMotion) {
+      this.frameBreak = new FrameBreak(renderer, materials, this.stats.hdr);
+      void this.frameBreak.compile().catch(() => undefined);
+    }
     this.particles = createParticles(this.renderer, isWebGPU);
     this.hubFx.add(this.particles.object);
     this.worlds = new WorldStage({
@@ -401,9 +417,10 @@ export class CellBreakEngine {
   /**
    * Porta in scena un progetto. `direction` è il verso del cambio (-1 indietro, 1 avanti).
    * Se il suo oggetto non è ancora arrivato, quello di prima resta in scena finché non arriva.
+   * Con `blow` il fotogramma di prima si rompe in quel punto e vola via a pezzi.
    * Fallisce solo se il download fallisce mentre il progetto è ancora quello richiesto: il tentativo dopo riparte da capo.
    */
-  async setProject(project: ProjectEntry, direction = 1, instant = false): Promise<void> {
+  async setProject(project: ProjectEntry, direction = 1, instant = false, blow?: CutBlow): Promise<void> {
     if (this.activeProject?.id === project.id) return;
     this.activeProject = project;
     this.swapNow = null;
@@ -433,8 +450,13 @@ export class CellBreakEngine {
       const isInstant = instant || this.reducedMotion || this.isBridging || this.paused;
       this.isBridging = false;
       const slot = this.rigFor(project);
+      // Appena costruito è già visibile, ma l'ultima immagine da congelare è ancora di chi se ne va.
+      if (slot !== previous) slot.holder.visible = false;
       // Da un mondo all'altro senza ripassare dalla base: l'ultimo fotogramma si congela prima di toccare la scena.
       const isTravelling = this.wantsWorld && this.worlds?.world != null && this.worlds.open(project, this.drawScene, isInstant);
+      const isBreaking = blow !== undefined && !isInstant && !isTravelling && !this.worlds?.world && this.composer !== null && this.frameBreak !== null;
+      // Il fotogramma di prima si congela adesso, che la scena è ancora la sua.
+      if (isBreaking) this.frameBreak!.freeze(this.drawScene);
       if (!isTravelling && this.worlds?.world) this.leaveWorld(true);
       previous?.rig.onLeave?.();
       if (previous) previous.holder.visible = false;
@@ -455,6 +477,7 @@ export class CellBreakEngine {
         this.feel.enter(direction);
         this.feel.fovKick(1);
       }
+      if (isBreaking) this.breakFrame(blow!, direction);
     };
     this.releasePointer();
     if (this.wantsWorld && this.worlds?.world && !instant && !this.paused) {
@@ -462,6 +485,9 @@ export class CellBreakEngine {
       void this.prepareWorld(project).then(swap, swap);
     } else if (instant || !this.ready || this.paused || this.isCovered) {
       // Il fermo immagine finisce solo se il palco disegna.
+      swap();
+    } else if (blow && this.frameBreak && this.composer && !this.worlds?.world) {
+      // Il fermo immagine è quello delle crepe: la scena nuova si muove quando i pezzi si staccano.
       swap();
     } else {
       this.swapNow = swap;
@@ -472,6 +498,22 @@ export class CellBreakEngine {
         this.burst(this.tmp.set(0, 0, 0.6), 1);
       });
     }
+  }
+
+  private breakFrame(blow: CutBlow, direction: number): void {
+    const aspect = this.width / this.height;
+    const [x, y] = [(blow.x * 2 - 1) * aspect, 1 - blow.y * 2];
+    // Senza un gesto il taglio segue la diagonale del sito, inclinata come il logo.
+    const angle = blow.angle === undefined ? Math.PI / 2 - Math.atan(CUT_TAN) * direction : -blow.angle;
+    const power = blow.power ?? 1;
+    this.frameBreak!.start(aspect, { x, y, angle, power, direction });
+    this.hooks.onHitstop?.(CRACK_SECONDS * 1000);
+    this.feel.hitstop(() => {
+      // Le scintille partono da dove è caduto il colpo, sul piano dell'oggetto.
+      this.raycaster.setFromCamera(new THREE.Vector2(blow.x * 2 - 1, 1 - blow.y * 2), this.camera);
+      const { origin, direction: ray } = this.raycaster.ray;
+      this.burst(this.tmp.copy(origin).addScaledVector(ray, (0.6 - origin.z) / ray.z), power);
+    }, CRACK_SECONDS * 1000);
   }
 
   /** Il set segue l'oggetto. Se non è ancora pronto, l'oggetto entra lo stesso e il set gli si monta intorno. */
@@ -1062,6 +1104,7 @@ export class CellBreakEngine {
     feel.steer(this.steerInput.x, this.steerInput.y, realDt);
     const { dt } = feel.update(realDt);
     this.worlds?.step(realDt);
+    this.frameBreak?.step(realDt);
 
     const slot = this.active;
     if (slot) {
@@ -1198,8 +1241,12 @@ export class CellBreakEngine {
   };
 
   private readonly drawScene = (): void => {
-    if (this.worlds?.world) this.worlds.render();
-    else this.drawBase();
+    if (this.worlds?.world) {
+      this.worlds.render();
+      return;
+    }
+    this.drawBase();
+    this.frameBreak?.render();
   };
 
   private draw(): void {
@@ -1269,6 +1316,7 @@ export class CellBreakEngine {
     this.rigs.clear();
     this.worlds?.dispose();
     this.hub?.dispose();
+    this.frameBreak?.dispose();
     this.composer?.dispose();
     this.particles?.dispose();
     this.live.dispose();

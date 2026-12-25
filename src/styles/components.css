@@ -1049,10 +1049,13 @@ label.deck-row:focus-within {
   inset: 0;
   visibility: hidden;
 }
+/* Le linee puntano dove cade il taglio. Il disegno è più grande dello schermo, così resta pieno anche se il colpo è in un angolo. */
 .impact svg {
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
+  transform: translate(calc((var(--x, 0.5) - 0.5) * 100%), calc((var(--y, 0.5) - 0.5) * 100%)) scale(1.6);
 }
 /* La scena vera, ridotta a due soli toni: nessun fotogramma disegnato potrebbe seguirla così. */
 .impact[data-frame='1'] {

@@ -23,7 +23,7 @@ import { TelemetryDeck } from './components/TelemetryDeck';
 import { UltrahandOverlay } from './components/UltrahandOverlay';
 import type { SfxId } from './data/audioManifest';
 import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
-import type { CellBreakEngine } from './engine/CellBreakEngine';
+import type { CellBreakEngine, CutBlow } from './engine/CellBreakEngine';
 import { themeFromHex } from './engine/palette';
 import { createDeckHost, snapshotOf, windowId } from './state/deckLink';
 import { createPadHandlers } from './state/padHandlers';
@@ -42,6 +42,8 @@ interface CutTarget {
   projectId: string;
   mode: PortfolioMode;
   direction: 1 | -1;
+  /** Direzione del gesto, se il taglio l'ha fatto una mano. */
+  angle?: number;
 }
 
 /** Un impact frame parte solo se l'ultimo taglio è più vecchio di così: tenendo premuta una freccia lampeggia solo il primo (WCAG 2.3.1). */
@@ -115,7 +117,7 @@ export function App() {
   const popout = usePopOut();
 
   // Taglio in arrivo: finché l'impact frame è a schermo conta solo l'ultima richiesta.
-  const pending = useRef<CutTarget | null>(null);
+  const pending = useRef<(CutTarget & { blow: CutBlow }) | null>(null);
   const lastCut = useRef(-Infinity);
   const lastMain = useRef((project.mode === 'main' ? project : PROJECTS.find((p) => p.mode === 'main'))?.id ?? projectId);
   const pointer = useRef({ x: 0, y: 0 });
@@ -129,6 +131,13 @@ export function App() {
 
   // ---------------------------------------------------------------- cambio progetto
 
+  /** Dove cade il taglio: sotto il puntatore se è lui a comandare, altrimenti accanto all'oggetto, dal lato verso cui si va. */
+  const blowOf = ({ direction, angle }: CutTarget, power: number): CutBlow => ({
+    ...(lastInput.current === 'pointer' ? { x: (pointer.current.x + 1) / 2, y: (1 - pointer.current.y) / 2 } : { x: 0.5 + direction * 0.13, y: 0.44 }),
+    angle,
+    power,
+  });
+
   const applyCut = (): void => {
     const target = pending.current;
     if (!target) return;
@@ -138,7 +147,7 @@ export function App() {
     keepFocus();
     flushSync(() => store.set({ projectId: next.id, mode: target.mode, exploded: false }));
     engine.current?.setExplode(0);
-    engine.current?.setProject(next, target.direction).then(() => {
+    engine.current?.setProject(next, target.direction, false, target.blow).then(() => {
       if (store.get().isMissing && store.get().projectId === next.id) leaveFlat();
     }, onMissingObject);
   };
@@ -146,7 +155,8 @@ export function App() {
   const cutTo = (target: CutTarget): void => {
     const isModeChange = target.mode !== current().mode;
     const isRunning = pending.current !== null;
-    pending.current = target;
+    const blow = blowOf(target, isModeChange ? 1.35 : 1);
+    pending.current = { ...target, blow };
     sfx(isModeChange ? 'mode_chaos' : 'impact_cut');
     pad.current?.rumble(1, 0.8, 90);
     const now = performance.now();
@@ -158,19 +168,21 @@ export function App() {
       applyCut();
       return;
     }
-    void impact.current
-      .flash()
-      .then(() => cutTransition(applyCut, target.direction > 0 ? ['impact-cut'] : ['impact-cut', 'cut-back']));
+    void impact.current.flash(blow).then(() => {
+      // Col palco dipinto il fotogramma si rompe da sé; senza, il taglio lo fa la pagina.
+      if (store.get().isPainted && !store.get().flat) applyCut();
+      else cutTransition(applyCut, target.direction > 0 ? ['impact-cut'] : ['impact-cut', 'cut-back']);
+    });
   };
 
   const current = (): { projectId: string; mode: PortfolioMode } => pending.current ?? store.get();
 
-  const step = (direction: 1 | -1): void => {
+  const step = (direction: 1 | -1, angle?: number): void => {
     const from = current();
     const list = railProjects(from.mode);
     const index = list.findIndex((p) => p.id === from.projectId);
     const next = list[(index + direction + list.length) % list.length]!;
-    cutTo({ projectId: next.id, mode: from.mode, direction });
+    cutTo({ projectId: next.id, mode: from.mode, direction, angle });
   };
 
   const open = (id: string): void => {
@@ -386,7 +398,7 @@ export function App() {
     onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
     freeArea,
     onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
-    onSlash: (direction) => dispatch({ type: 'step', direction }),
+    onSlash: step,
     onReady(instance) {
       const state = store.get();
       engine.current = instance;
@@ -646,8 +658,8 @@ export function App() {
           </div>
         </header>
         <div className="brief">
-          <h2>{project.kind}</h2>
-          <p>{project.tagline}</p>
+          <h2 key={`tipo:${project.id}`}>{project.kind}</h2>
+          <p key={`frase:${project.id}`}>{project.tagline}</p>
           <div className="brief-actions">
             <button type="button" className="btn is-accent" {...invokerProps('scheda', '--toggle', () => dispatch({ type: 'drawer' }))}>
               Entra <kbd>Invio</kbd>
@@ -663,7 +675,7 @@ export function App() {
           onSelect={(id) => dispatch(id === projectId ? { type: 'drawer', open: true } : { type: 'open', id })}
           onHover={hover}
         />
-        <p className="state">
+        <p key={project.id} className="state">
           <b>{project.status}</b> <span>{project.period}</span>
         </p>
 

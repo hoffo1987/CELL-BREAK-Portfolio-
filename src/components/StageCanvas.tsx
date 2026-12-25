@@ -17,8 +17,8 @@ export interface StageHooks {
   onHoverChange(info: HoverInfo | null): void;
   /** L'oggetto in scena è cambiato: questi sono i suoi comandi. */
   onControls(controls: readonly ArtifactControl[], isNew: boolean): void;
-  /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. */
-  onSlash(direction: 1 | -1): void;
+  /** Taglio abbastanza lungo e veloce sullo sfondo vuoto. `angle` è la sua direzione in radianti, con y verso il basso. */
+  onSlash(direction: 1 | -1, angle: number): void;
   /** Il palco dipinge da sé sfondo e titolo: quelli in HTML si fanno da parte. */
   onPainted(isPainted: boolean): void;
   onReady(engine: CellBreakEngine): void;
@@ -248,7 +248,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
       const average = Math.abs(dx) / Math.max(1, event.timeStamp - s.startTime);
       if (!s.cut && isSwipe && Math.max(Math.abs(s.vx), average) > SLASH_SPEED) {
         s.cut = true;
-        hooks.onSlash(dx < 0 ? 1 : -1);
+        hooks.onSlash(dx < 0 ? 1 : -1, Math.atan2(y - s.startY, dx));
       }
     } else engine.current?.pointerMove(x, y, x - s.x, y - s.y);
 

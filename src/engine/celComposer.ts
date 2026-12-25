@@ -72,7 +72,10 @@ export function createCelComposer(
       partId: vec4(0, 0, 0, 1),
     })
       .setBlendMode('normal', asMaterial)
-      .setBlendMode('partId', asMaterial),
+      .setBlendMode('partId', asMaterial)
+      // Dove non c'è niente non c'è nemmeno l'oggetto: con l'alfa a 1 il vuoto avrebbe il suo filetto bianco.
+      .setClearColor('normal', 0x000000, 0)
+      .setClearColor('partId', 0x000000, 0),
   );
   const colorTex = scenePass.getTextureNode('output');
   const normalTex = scenePass.getTextureNode('normal');

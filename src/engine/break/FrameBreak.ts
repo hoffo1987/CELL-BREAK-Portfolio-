@@ -1,0 +1,357 @@
+import * as THREE from 'three/webgpu';
+import {
+  attribute,
+  cos,
+  cross,
+  dot,
+  exp,
+  float,
+  Fn,
+  fract,
+  fwidth,
+  instanceIndex,
+  length,
+  max,
+  mix,
+  normalize,
+  positionGeometry,
+  screenCoordinate,
+  screenSize,
+  sin,
+  smoothstep,
+  step,
+  texture,
+  uniform,
+  varying,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../celPipeline';
+import type { CelMaterials } from '../celPipeline';
+import { slotIndex } from '../palette';
+import { areaOf, type Blow, centerOf, shatter } from './shatter';
+
+/**
+ * Il taglio che dà il nome al sito. L'ultimo fotogramma si congela, si crepa dal punto colpito e vola via a pezzi
+ * di cartone stampato, col bordo bianco e il retro a retino, mentre dietro la scena nuova è già viva.
+ * Un solo disegno: le schegge si muovono nel vertex shader, la loro ombra è la seconda istanza della stessa geometria.
+ */
+
+/** Secondi in cui le crepe corrono sul fotogramma fermo. */
+export const CRACK_SECONDS = 0.1;
+/** Durata di tutto, crepe comprese. */
+const SECONDS = 1.05;
+/** Vertici messi da parte: con la rottura più fitta ne servono circa seimila. */
+const MAX_VERTICES = 9000;
+/** Spessore del cartone, in mezze altezze di schermo. */
+const THICKNESS = 0.022;
+/** Distanza della camera dal fotogramma: vicina, così i pezzi che vengono avanti diventano enormi. */
+const DISTANCE = 2.3;
+const FACE = { front: 0, back: 1, side: 2 } as const;
+const LIGHT = new THREE.Vector3(-0.5, 0.62, 0.6).normalize();
+
+export interface BreakOptions extends Blow {
+  /** Verso del cambio: i pezzi volano dalla parte opposta. */
+  direction: number;
+}
+
+export class FrameBreak {
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(Math.atan(1 / DISTANCE)) * 2, 1, 0.05, 20);
+  private readonly geometry = new THREE.InstancedBufferGeometry();
+  private readonly material = new THREE.NodeMaterial();
+  private readonly frozen: THREE.RenderTarget;
+  private readonly place: THREE.BufferAttribute;
+  private readonly piece: THREE.BufferAttribute;
+  private readonly launch: THREE.BufferAttribute;
+  private readonly axis: THREE.BufferAttribute;
+  private readonly time = uniform(0);
+  private readonly blow = uniform(new THREE.Vector2());
+  /** Fin dove sono arrivate le crepe. */
+  private readonly reach = uniform(0);
+  private readonly ink = uniform(new THREE.Color());
+  private readonly paper = uniform(new THREE.Color());
+  private readonly accent = uniform(new THREE.Color());
+  private elapsed = SECONDS;
+  private isFirstStep = false;
+  private seed = 20261;
+
+  constructor(
+    private readonly renderer: THREE.WebGPURenderer,
+    private readonly materials: CelMaterials,
+    isHdr: boolean,
+  ) {
+    this.frozen = new THREE.RenderTarget(1, 1, { type: isHdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false });
+    const data = (size: number): THREE.BufferAttribute => new THREE.BufferAttribute(new Float32Array(MAX_VERTICES * size), size).setUsage(THREE.DynamicDrawUsage);
+    this.place = data(3);
+    this.piece = data(4);
+    this.launch = data(4);
+    this.axis = data(4);
+    this.geometry.setAttribute('position', this.place);
+    this.geometry.setAttribute('aPiece', this.piece);
+    this.geometry.setAttribute('aLaunch', this.launch);
+    this.geometry.setAttribute('aAxis', this.axis);
+    this.geometry.instanceCount = 2;
+    this.geometry.setDrawRange(0, 0);
+    this.camera.position.z = DISTANCE;
+    Object.assign(this.material, { transparent: true, depthTest: false, depthWrite: false, fog: false, lights: false });
+    this.build();
+    const mesh = new THREE.Mesh(this.geometry, this.material);
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+    // Su WebGPU una scena disegnata sul canvas ha il suo buffer multicampione, che non contiene la passata finale appena stesa:
+    // dichiarandosi a tutto schermo ci scrive sopra direttamente. L'antialias dei bordi lo fa lo shader.
+    Object.assign(this.scene, { isQuadMesh: true });
+  }
+
+  get isRunning(): boolean {
+    return this.elapsed < SECONDS;
+  }
+
+  private build(): void {
+    const local = positionGeometry;
+    const piece = attribute('aPiece', 'vec4') as unknown as Vec4Node;
+    const launch = attribute('aLaunch', 'vec4') as unknown as Vec4Node;
+    const axis = attribute('aAxis', 'vec4') as unknown as Vec4Node;
+    const isShadow = step(float(instanceIndex), 0.5) as unknown as FloatNode;
+
+    const t = max(this.time.sub(piece.z), 0);
+    // Scatto, sospensione, caduta: il tempo delle esplosioni disegnate.
+    const travel = float(1)
+      .sub(exp(t.mul(-13)))
+      .mul(0.3)
+      .add(t.mul(0.2))
+      .add(t.mul(t).mul(t).mul(3.4));
+    // Quando arriva la crepa il pezzo si smuove appena, come vetro che ha preso un colpo.
+    const jolt = smoothstep(0, 0.3, this.reach.sub(length(piece.xy.sub(this.blow)))).mul(0.011);
+    const angle = launch.w.mul(
+      float(1)
+        .sub(exp(t.mul(-9)))
+        .mul(0.34)
+        .add(t.mul(0.42))
+        .add(t.mul(t).mul(1.1))
+        .add(jolt),
+    );
+    const turn = (v: Vec3Node): Vec3Node =>
+      v
+        .mul(cos(angle))
+        .add(cross(axis.xyz, v).mul(sin(angle)))
+        .add(axis.xyz.mul(dot(axis.xyz, v)).mul(float(1).sub(cos(angle)))) as unknown as Vec3Node;
+
+    const center = vec3(piece.xy.add(launch.xy.mul(travel)).sub(vec2(0, t.mul(t).mul(0.9))), launch.z.mul(travel).sub(THICKNESS / 2));
+    const flying = turn(local as unknown as Vec3Node).add(center);
+    // L'ombra cade sulla scena nuova, in basso a destra, e si allontana quando il pezzo si alza.
+    const height = max(flying.z.add(0.05), 0);
+    const cast = vec3(flying.xy.add(vec2(0.2, -0.27).mul(height)), 0);
+    this.material.positionNode = mix(flying, cast, isShadow);
+
+    const face = varying(axis.w) as unknown as FloatNode;
+    const edge = varying(piece.w) as unknown as FloatNode;
+    const home = varying(piece.xy.add(local.xy)) as unknown as Vec2Node;
+    const shadow = varying(isShadow) as unknown as FloatNode;
+    const airborne = varying(smoothstep(0, 0.1, t)) as unknown as FloatNode;
+    // Più il pezzo è alto, più la sua ombra si sgrana.
+    const contact = varying(float(1).sub(smoothstep(0.12, 0.95, height))) as unknown as FloatNode;
+    // Il lato del taglio usa come normale la propria posizione dal centro: basta a dargli un tono.
+    const facing = mix(vec3(0, 0, mix(float(1), float(-1), step(0.5, axis.w))), normalize(vec3(local.xy, 0.0001)), step(1.5, axis.w)) as unknown as Vec3Node;
+    const lit = varying(dot(turn(facing), vec3(LIGHT))) as unknown as FloatNode;
+
+    this.material.fragmentNode = Fn(() => {
+      const aspect = screenSize.x.div(screenSize.y);
+      const image = texture(this.frozen.texture, vec2(home.x.div(aspect).mul(0.5).add(0.5), float(0.5).sub(home.y.mul(0.5)))).rgb.toVar();
+
+      // Bordo: china sul filo, poi l'anima bianca del cartone. Compare dove è passata la crepa e si allarga in volo.
+      const half = screenSize.y.mul(0.5);
+      const inside = edge.mul(half).toVar();
+      const aa = fwidth(inside).mul(0.75).add(0.0001);
+      const isCracked = smoothstep(0, 0.12, this.reach.sub(length(home.sub(this.blow))));
+      // Vicino al colpo la crepa è più larga.
+      const line = half.mul(0.0042);
+      const wound = float(1).sub(smoothstep(0, 0.8, length(home.sub(this.blow))));
+      const inkWidth = line.mul(mix(wound.mul(1.3).add(0.75), 1, airborne)).mul(isCracked);
+      const whiteWidth = inkWidth.add(line.mul(mix(0.9, 2.4, airborne)).mul(isCracked));
+      const isInk = float(1).sub(smoothstep(inkWidth.sub(aa), inkWidth.add(aa), inside)).mul(isCracked);
+      const isWhite = float(1).sub(smoothstep(whiteWidth.sub(aa), whiteWidth.add(aa), inside)).mul(isCracked);
+
+      // Tre toni secondo la luce, e un colpo di lucido quando la stampa la guarda in faccia.
+      const shade = mix(0.42, 1, smoothstep(-0.05, 0.1, lit).mul(0.45).add(smoothstep(0.3, 0.42, lit).mul(0.55)));
+      const gloss = smoothstep(0.9, 0.94, lit).mul(0.4);
+      const front = mix(image.mul(mix(1, shade, airborne)), vec3(1), gloss.mul(airborne));
+
+      // Retro: colore del progetto che esce, con un retino che cresce verso il basso.
+      const grid = vec2(home.x.add(home.y), home.y.sub(home.x)).mul(26);
+      const dot2 = length(fract(grid).sub(0.5));
+      const radius = float(0.24).add(sin(home.x.mul(3).add(home.y.mul(5))).mul(0.16));
+      const dots = smoothstep(radius.sub(0.05), radius.add(0.05), dot2);
+      const back = mix(this.ink, this.accent, dots).mul(mix(0.6, 1, smoothstep(0, 0.12, lit)));
+
+      const rim = mix(this.ink, this.paper, smoothstep(-0.06, 0, lit).mul(0.7).add(0.3));
+      const printed = mix(front, back, step(0.5, face));
+      const board = mix(mix(printed, this.paper, isWhite), this.ink, isInk);
+      const color = mix(board, rim, step(1.5, face));
+
+      // L'ombra è a retino, come nei fumetti: due ombre sovrapposte non si sommano.
+      const spacing = screenSize.y.div(150);
+      const at = vec2(screenCoordinate.x.add(screenCoordinate.y), screenCoordinate.y.sub(screenCoordinate.x)).div(spacing.mul(Math.SQRT2));
+      const dotAt = length(fract(at).sub(0.5));
+      const shadowDot = contact.mul(0.5);
+      const shadowAlpha = float(1)
+        .sub(smoothstep(shadowDot.sub(0.06), shadowDot.add(0.02), dotAt))
+        .mul(airborne)
+        .mul(0.85);
+      // Il filo del pezzo sfuma nell'ultimo pixel; dove la crepa non è passata il foglio è ancora intero.
+      const cut = mix(float(1), smoothstep(0, aa.mul(1.4), inside), isCracked.mul(step(face, 1.5)));
+      return mix(vec4(color, cut), vec4(this.ink, shadowAlpha), shadow);
+    })() as unknown as Vec4Node;
+  }
+
+  /** Congela ciò che `draw` disegna: va chiamato prima di toccare la scena. */
+  freeze(draw: () => void): void {
+    const { renderer } = this;
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.frozen.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.frozen);
+    try {
+      draw();
+    } finally {
+      renderer.setRenderTarget(target);
+    }
+    // I colori della rottura sono quelli del progetto che esce.
+    const u = this.materials.uniforms;
+    const paint = (into: THREE.Color, from: THREE.Vector3): void => {
+      into.setRGB(from.x, from.y, from.z).getRGB(into, renderer.outputColorSpace);
+    };
+    paint(this.ink.value, u.ink.value);
+    paint(this.paper.value, u.keyline.value);
+    paint(this.accent.value, u.bands.lit[slotIndex('accent')]!);
+  }
+
+  /** Rompe l'immagine congelata. */
+  start(aspect: number, options: BreakOptions): void {
+    const { x, y, direction, power } = options;
+    this.seed = (this.seed * 16807) % 2147483647;
+    const random = (): number => {
+      this.seed = (this.seed * 16807) % 2147483647;
+      return this.seed / 2147483647;
+    };
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+    this.blow.value.set(x, y);
+
+    const pieces = shatter(aspect, options, random).map((polygon) => {
+      const [cx, cy] = centerOf(polygon);
+      const [dx, dy] = [cx - x, cy - y];
+      const far = Math.max(0.05, Math.hypot(dx, dy));
+      const [ux, uy] = [dx / far, dy / far];
+      // Vicino al colpo i pezzi vengono addosso a chi guarda, lontano scivolano fuori.
+      const out = (0.34 + random() * 0.4) * (0.6 + Math.min(far, 1.6) * 0.42) * power;
+      const lift = Math.min(1.9, 0.5 / (0.3 + far) + random() * 0.55) * power;
+      const small = Math.min(1.7, 0.16 / Math.sqrt(Math.max(areaOf(polygon), 0.003)));
+      const spin = (random() < 0.5 ? -1 : 1) * (0.7 + random() * 1.5) * (0.75 + small);
+      // Il pezzo si ribalta intorno a un asse di traverso al suo volo, mai perfettamente.
+      const axis = new THREE.Vector3(-uy + (random() - 0.5) * 0.7, ux + (random() - 0.5) * 0.7, (random() - 0.5) * 0.9).normalize();
+      return {
+        polygon,
+        cx,
+        cy,
+        delay: far * 0.05,
+        launch: [ux * out - direction * (0.22 + random() * 0.26), uy * out + 0.12 + random() * 0.2, lift, spin] as const,
+        axis,
+      };
+    });
+    // Dal più lento al più veloce verso la camera: l'ordine di disegno resta giusto per tutto il volo, senza profondità.
+    pieces.sort((a, b) => a.launch[2] - b.launch[2]);
+
+    let n = 0;
+    const put = (px: number, py: number, pz: number, edge: number, face: number, { cx, cy, delay, launch, axis }: (typeof pieces)[number]): void => {
+      this.place.setXYZ(n, px - cx, py - cy, pz);
+      this.piece.setXYZW(n, cx, cy, delay, edge);
+      this.launch.setXYZW(n, launch[0], launch[1], launch[2], launch[3]);
+      this.axis.setXYZW(n, axis.x, axis.y, axis.z, face);
+      n++;
+    };
+    const [top, bottom] = [THICKNESS / 2, -THICKNESS / 2];
+    for (const piece of pieces) {
+      const { polygon, cx, cy } = piece;
+      if (n + polygon.length * 12 > MAX_VERTICES) break;
+      polygon.forEach(([ax, ay], i) => {
+        const [bx, by] = polygon[(i + 1) % polygon.length]!;
+        const length = Math.max(1e-6, Math.hypot(bx - ax, by - ay));
+        // Quanto il centro dista da questo lato: interpolata, dà la distanza esatta dal bordo.
+        const depth = Math.abs((bx - ax) * (ay - cy) - (ax - cx) * (by - ay)) / length;
+        put(ax, ay, bottom, 1, FACE.side, piece);
+        put(bx, by, bottom, 1, FACE.side, piece);
+        put(bx, by, top, 1, FACE.side, piece);
+        put(ax, ay, bottom, 1, FACE.side, piece);
+        put(bx, by, top, 1, FACE.side, piece);
+        put(ax, ay, top, 1, FACE.side, piece);
+        put(cx, cy, bottom, depth, FACE.back, piece);
+        put(bx, by, bottom, 0, FACE.back, piece);
+        put(ax, ay, bottom, 0, FACE.back, piece);
+        put(cx, cy, top, depth, FACE.front, piece);
+        put(ax, ay, top, 0, FACE.front, piece);
+        put(bx, by, top, 0, FACE.front, piece);
+      });
+    }
+    for (const data of [this.place, this.piece, this.launch, this.axis]) {
+      data.clearUpdateRanges();
+      data.addUpdateRange(0, n * data.itemSize);
+      data.needsUpdate = true;
+    }
+    this.geometry.setDrawRange(0, n);
+    this.elapsed = 0;
+    this.isFirstStep = true;
+    this.apply();
+  }
+
+  /** Tempo vero: il fermo immagine della fisica non lo riguarda. Il primo fotogramma paga gli shader della scena nuova, e non conta. */
+  step(realDt: number): void {
+    if (!this.isRunning) return;
+    this.elapsed += this.isFirstStep ? 0 : Math.min(realDt, 1 / 24);
+    this.isFirstStep = false;
+    this.apply();
+  }
+
+  private apply(): void {
+    this.time.value = Math.max(0, this.elapsed - CRACK_SECONDS);
+    // Le crepe attraversano lo schermo molto prima che i pezzi si stacchino.
+    this.reach.value = (this.elapsed / (CRACK_SECONDS * 0.75)) * 4;
+  }
+
+  /** Sopra la scena appena disegnata. I colori sono già quelli dello schermo: Three non deve convertirli un'altra volta. */
+  render(): void {
+    if (!this.isRunning) return;
+    this.asOverlay(() => this.renderer.render(this.scene, this.camera));
+  }
+
+  /** Prepara lo shader prima della prima rottura, che così non inciampa. */
+  async compile(): Promise<void> {
+    let done: Promise<unknown> = Promise.resolve();
+    this.asOverlay(() => {
+      done = this.renderer.compileAsync(this.scene, this.camera);
+    });
+    await done;
+  }
+
+  private asOverlay(work: () => void): void {
+    const { renderer } = this;
+    const { autoClear, outputColorSpace } = renderer;
+    renderer.autoClear = false;
+    renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
+    try {
+      work();
+    } finally {
+      renderer.autoClear = autoClear;
+      renderer.outputColorSpace = outputColorSpace;
+    }
+  }
+
+  dispose(): void {
+    this.elapsed = SECONDS;
+    this.geometry.dispose();
+    this.material.dispose();
+    this.frozen.dispose();
+  }
+}

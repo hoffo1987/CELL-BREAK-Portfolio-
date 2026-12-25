@@ -1,8 +1,8 @@
 import { type Ref, useImperativeHandle, useMemo, useRef } from 'react';
 
 export interface ImpactHandle {
-  /** Due fotogrammi in bianco e nero, 45 ms in tutto. Si risolve quando lo schermo è di nuovo a colori. */
-  flash(): Promise<void>;
+  /** Due fotogrammi in bianco e nero, 45 ms in tutto, con le linee che corrono verso il colpo. Si risolve quando lo schermo è di nuovo a colori. */
+  flash(at: { x: number; y: number }): Promise<void>;
 }
 
 const FRAME_MS = 22;
@@ -29,12 +29,14 @@ function speedlines(seed: number, count: number, inner: number): string {
 /** Impact frame: la scena vera ridotta a bianco e nero puro, più speedline vettoriali. */
 export function ImpactOverlay({ ref }: { ref: Ref<ImpactHandle> }) {
   const root = useRef<HTMLDivElement>(null);
-  const lines = useMemo(() => [speedlines(7, 74, 470), speedlines(991, 58, 380)], []);
+  const lines = useMemo(() => [speedlines(7, 74, 300), speedlines(991, 58, 240)], []);
 
   useImperativeHandle(ref, () => ({
-    async flash() {
+    async flash({ x, y }) {
       const element = root.current;
       if (!element || document.visibilityState === 'hidden') return;
+      element.style.setProperty('--x', String(x));
+      element.style.setProperty('--y', String(y));
       // A scheda nascosta requestAnimationFrame si ferma: il timer garantisce che il taglio parta comunque.
       const wait = async (): Promise<void> => {
         const start = performance.now();
