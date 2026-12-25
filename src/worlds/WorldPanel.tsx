@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { useInvokerTarget } from '../components/invoker';
 import type { ArtifactControl } from '../engine/artifacts/types';
-import type { ReadingMark } from '../engine/worlds/Director';
 import type { Dispatch } from '../state/store';
 import type { ProjectEntry } from '../types/project';
 import { ShotViewer } from './Lightbox';
 import { PlainPanel } from './PlainPanel';
 import { usePanel } from './panels';
-import { followReading } from './reading';
+import { followCues, followReading, followReveals, type OnRead } from './reading';
 
 /** Tempo lasciato all'uscita del pannello prima di toglierlo dal DOM. */
 const EXIT_MS = 700;
@@ -21,7 +21,9 @@ interface WorldPanelProps {
   /** Il riquadro lasciato all'oggetto è cambiato: la camera deve riposizionarsi. */
   onLayout(): void;
   /** Dove si sta leggendo: le sezioni marcate con `data-shot`. */
-  onRead(marks: readonly ReadingMark[]): void;
+  onRead: OnRead;
+  /** Quale cosa della scena si sta indicando: gli elementi marcati con `data-cue`. */
+  onCue(name: string | null): void;
   ask: ReactNode;
 }
 
@@ -29,7 +31,7 @@ interface WorldPanelProps {
  * Cornice comune dei mondi: occupa tutto lo schermo ma lascia passare il puntatore,
  * così l'oggetto si afferra ovunque il pannello non abbia scritto qualcosa.
  */
-export function WorldPanel({ open, project, controls, isExploded, dispatch, onLayout, onRead, ask }: WorldPanelProps) {
+export function WorldPanel({ open, project, controls, isExploded, dispatch, onLayout, onRead, onCue, ask }: WorldPanelProps) {
   const root = useRef<HTMLElement>(null);
   useInvokerTarget(root, (command) => dispatch({ type: 'drawer', open: command === '--show' ? true : command === '--hide' ? false : undefined }));
 
@@ -57,9 +59,9 @@ export function WorldPanel({ open, project, controls, isExploded, dispatch, onLa
     setEntered(project.id);
   }, [open, Panel, project]);
 
-  const latest = useRef({ onLayout, onRead });
+  const latest = useRef({ onLayout, onRead, onCue });
   useLayoutEffect(() => {
-    latest.current = { onLayout, onRead };
+    latest.current = { onLayout, onRead, onCue };
   });
   useLayoutEffect(() => {
     const element = root.current;
@@ -68,12 +70,15 @@ export function WorldPanel({ open, project, controls, isExploded, dispatch, onLa
     observer.observe(element);
     const opening = element.querySelector('[data-window]');
     if (opening) observer.observe(opening);
+    const stops = [() => observer.disconnect(), followCues(element, (name) => latest.current.onCue(name))];
     const scroller = element.querySelector<HTMLElement>('[data-scroll]');
-    const stop = scroller && followReading(scroller, (marks) => latest.current.onRead(marks));
-    return () => {
-      observer.disconnect();
-      stop?.();
-    };
+    if (scroller) {
+      stops.push(
+        followReading(scroller, (marks, progress) => latest.current.onRead(marks, progress)),
+        followReveals(scroller, detectCapabilities().reducedMotion),
+      );
+    }
+    return () => stops.forEach((stop) => stop());
   }, [open, Panel, project]);
 
   useEffect(() => {

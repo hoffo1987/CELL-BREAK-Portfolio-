@@ -226,6 +226,8 @@ export class CellBreakEngine {
   /** Il mondo ha preso il gesto in corso. */
   private hand: WorldHand | null = null;
   private readonly director: Director;
+  /** Ciò che la scheda sta indicando nella scena. */
+  private cue: string | null = null;
   /** Quanto dista la camera da ciò che inquadra. */
   private reach = REST_DISTANCE;
 
@@ -632,8 +634,13 @@ export class CellBreakEngine {
   }
 
   /** Dove si sta leggendo la scheda: la camera va verso le inquadrature di quelle parti. */
-  read(marks: readonly ReadingMark[]): void {
-    this.director.read(marks);
+  read(marks: readonly ReadingMark[], progress: number): void {
+    this.director.read(marks, progress);
+  }
+
+  /** La scheda indica qualcosa della scena, o smette. */
+  point(cue: string | null): void {
+    this.cue = cue;
   }
 
   /** Il pannello ha cambiato misura: l'oggetto si ricentra nello spazio che resta. */
@@ -1245,7 +1252,7 @@ export class CellBreakEngine {
         this.pose(this.view);
         this.pivot.updateMatrixWorld();
         const aside = { x: feel.shiftX.value / feel.distance.value, y: feel.shiftY.value / feel.distance.value };
-        this.worlds!.update({ ...frame, enter: this.worlds!.enter, pointer: this.pointer, gaze: this.director.gaze, shot: this.director.weight, aside });
+        this.worlds!.update({ ...frame, enter: this.worlds!.enter, pointer: this.pointer, gaze: this.director.gaze, shot: this.director.weight, progress: this.director.progress, cue: this.cue, aside });
       } else this.hub?.update(frame, realDt);
     }
 

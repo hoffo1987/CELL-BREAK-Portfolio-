@@ -29,6 +29,9 @@ export class Director {
   readonly pose: Pose = { x: 0, y: 0, z: 0, distance: 1, elevation: 0, orbit: 0, yaw: 0, pitch: 0, roll: 0, fov: REST_FOV };
   /** Puntatore smorzato, -1..1. */
   readonly gaze = { x: 0, y: 0 };
+  /** Quanto si è scorsa la scheda, smorzato. */
+  progress = 0;
+  private readonly scroll = new Spring(DOLLY);
   private readonly gazeX = new Spring(GAZE);
   private readonly gazeY = new Spring(GAZE);
   private readonly weights = new Map<string, Spring>();
@@ -38,8 +41,9 @@ export class Director {
 
   constructor(private readonly reducedMotion: boolean) {}
 
-  read(marks: readonly ReadingMark[]): void {
+  read(marks: readonly ReadingMark[], progress: number): void {
     this.marks = marks;
+    this.scroll.target = progress;
   }
 
   /** Si entra adesso: la camera è già dove si comincia a leggere, senza viaggio. */
@@ -61,8 +65,10 @@ export class Director {
     if (isNew) {
       this.world = world;
       this.weights.clear();
+      this.scroll.snap(this.scroll.target);
     }
     this.aim(world, dt, isNew);
+    this.progress = this.scroll.step(dt);
 
     const { pose } = this;
     for (const field of FIELDS) pose[field] = 0;

@@ -44,23 +44,25 @@ export function planSections(tops: readonly { shot: string; top: number }[], hei
   });
 }
 
+/** `progress`: 0 in cima alla scheda, 1 in fondo. */
+export type OnRead = (marks: readonly ReadingMark[], progress: number) => void;
+
 /**
  * Segue la lettura: dice quanto si è dentro ogni sezione marcata con `data-shot`, a ogni scorrimento e a ogni cambio di misura.
  * Restituisce la funzione che smette.
  */
-export function followReading(scroller: HTMLElement, onRead: (marks: readonly ReadingMark[]) => void): () => void {
+export function followReading(scroller: HTMLElement, onRead: OnRead): () => void {
   let sections: Section[] = [];
   let frame = 0;
 
   const read = (): void => {
     frame = 0;
-    const { scrollTop } = scroller;
-    onRead(
-      sections.map(({ shot, from, to }) => {
-        const t = clamp((scrollTop - from) / Math.max(1, to - from), 0, 1);
-        return { shot, amount: t * t * (3 - 2 * t) };
-      }),
-    );
+    const { scrollTop, scrollHeight, clientHeight } = scroller;
+    const marks = sections.map(({ shot, from, to }) => {
+      const t = clamp((scrollTop - from) / Math.max(1, to - from), 0, 1);
+      return { shot, amount: t * t * (3 - 2 * t) };
+    });
+    onRead(marks, clamp(scrollTop / Math.max(1, scrollHeight - clientHeight), 0, 1));
   };
   const schedule = (): void => {
     if (frame === 0) frame = requestAnimationFrame(read);
@@ -84,6 +86,61 @@ export function followReading(scroller: HTMLElement, onRead: (marks: readonly Re
     changes.disconnect();
     scroller.removeEventListener('scroll', schedule);
     cancelAnimationFrame(frame);
-    onRead([]);
+    onRead([], 0);
+  };
+}
+
+/**
+ * Mette `data-seen` su ogni `[data-reveal]` la prima volta che entra nella parte che si legge: come arriva lo decide il CSS del mondo
+ * (`[data-reveal]:not([data-seen])` è la posa di partenza). Con il movimento ridotto c'è già tutto.
+ */
+export function followReveals(scroller: HTMLElement, isCalm: boolean): () => void {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        (target as HTMLElement).dataset.seen = '';
+        observer.unobserve(target);
+      }
+    },
+    { root: scroller, rootMargin: '0px 0px -10% 0px' },
+  );
+  const collect = (): void => {
+    for (const element of scroller.querySelectorAll<HTMLElement>('[data-reveal]:not([data-seen])')) {
+      if (isCalm) element.dataset.seen = '';
+      else observer.observe(element);
+    }
+  };
+  const changes = new MutationObserver(collect);
+  changes.observe(scroller, { childList: true, subtree: true });
+  collect();
+  return () => {
+    observer.disconnect();
+    changes.disconnect();
+  };
+}
+
+/**
+ * Le parole indicano le cose: passando (o col fuoco) su un elemento `data-cue="nome"` la scena riceve quel nome in `frame.cue`.
+ * Col dito il nome resta acceso finché non se ne tocca un altro.
+ */
+export function followCues(root: HTMLElement, onCue: (name: string | null) => void): () => void {
+  let current: string | null = null;
+  const say = (target: EventTarget | null): void => {
+    const name = (target instanceof Element ? target.closest<HTMLElement>('[data-cue]')?.dataset.cue : null) ?? null;
+    if (name === current) return;
+    current = name;
+    onCue(name);
+  };
+  const stop = new AbortController();
+  const { signal } = stop;
+  root.addEventListener('pointerover', (event) => event.pointerType !== 'touch' && say(event.target), { signal });
+  root.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && say(null), { signal });
+  root.addEventListener('click', (event) => (event as PointerEvent).pointerType === 'touch' && say(event.target), { signal });
+  root.addEventListener('focusin', (event) => say(event.target), { signal });
+  root.addEventListener('focusout', (event) => event.relatedTarget === null && say(null), { signal });
+  return () => {
+    stop.abort();
+    say(null);
   };
 }

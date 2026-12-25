@@ -21,6 +21,10 @@ export interface WorldFrame extends ArtifactFrame {
   gaze: Readonly<{ x: number; y: number }>;
   /** Quanto si è dentro un'inquadratura di `shots`, 0-1 e smorzato: la scena può reagire a ciò che si sta leggendo. */
   shot(name: string): number;
+  /** Quanto si è scorsa la scheda: 0 in cima, 1 in fondo, smorzato. */
+  progress: number;
+  /** Il `data-cue` dell'elemento della scheda sotto il puntatore o col fuoco: le parole indicano le cose. */
+  cue: string | null;
   /**
    * La camera sta di lato perché l'oggetto lasci posto alla scheda: tangente di quell'angolo. Dipende solo dall'impaginazione,
    * non dal puntatore né dalle inquadrature. Un fondale lontano `d` resta dietro all'oggetto se si sposta di `-aside.x * d`.
