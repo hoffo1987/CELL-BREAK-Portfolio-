@@ -373,10 +373,17 @@ export class SetKit {
     return this.owns(material);
   }
 
-  /** Velo trasparente: fasci di luce, nebbia, fumo, vetri. Non lascia contorni e non copre quelli dietro. */
+  /**
+   * Velo trasparente: fasci di luce, nebbia, fumo, vetri. Non lascia contorni e non copre quelli dietro. L'alfa resta quella di ciò
+   * che sta sotto: è la forza della china, e il compositore ci divide il colore. Oltre 1 un fascio di luce toglierebbe invece di aggiungere.
+   */
   veil(color: Vec3Node, opacity: FloatNode, options: { additive?: boolean; position?: Vec3Node } = {}): THREE.MeshBasicNodeMaterial {
     const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    material.blending = options.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+    material.blending = THREE.CustomBlending;
+    material.blendSrc = THREE.SrcAlphaFactor;
+    material.blendDst = options.additive ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
+    material.blendSrcAlpha = THREE.ZeroFactor;
+    material.blendDstAlpha = THREE.OneFactor;
     material.colorNode = color;
     material.opacityNode = opacity;
     material.mrtNode = mrt({ normal: vec4(0), partId: vec4(0) });
@@ -465,6 +472,7 @@ export class SetKit {
   dispose(): void {
     this.root.traverse((object) => {
       if (object instanceof THREE.Mesh) object.geometry.dispose();
+      if (object instanceof THREE.InstancedMesh) object.dispose();
     });
     this.root.removeFromParent();
     for (const material of this.owned) this.materials.forget(material);

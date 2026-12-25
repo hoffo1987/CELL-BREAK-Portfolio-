@@ -1,6 +1,9 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, float, floor, fract, hash, instanceIndex, length, max, mix, normalLocal, positionLocal, positionWorld, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
+import {
+  attribute, cameraPosition, float, floor, fract, hash, instanceIndex, length, max, mix, normalLocal, positionLocal, positionWorld, sin, smoothstep, step,
+  texture, uniform, uv, varying, vec2, vec3,
+} from 'three/tsl';
 import { statoLuna, TAGLIO } from '../../worlds/fog/luna';
 import type { FloatNode, Vec2Node, Vec3Node } from '../celPipeline';
 import { type SlotName, slotIndex } from '../palette';
@@ -22,7 +25,7 @@ const GROUND = -2.2;
 /** Lato di un blocco nel piano vicino. */
 const B = 0.5;
 /** Un "pixel" della pelle degli amici: la figura è alta 32. */
-const P = 0.0295;
+const P = 0.0275;
 
 // ------------------------------------------------------------------ cubi al chiaro di luna
 
@@ -32,6 +35,8 @@ const P = 0.0295;
  * Nell'ordine delle facce di BoxGeometry: +x, -x, +y, -y, +z, -z.
  */
 const MOONLIT: readonly Vec3[] = [[-0.66, 0.75, 0], [-0.66, 0.75, 0], [0, 1, 0], [0, -1, 0], [0.25, -0.3, 0.92], [0, 0, -1]];
+/** Il verso di una facciata, da solo. */
+const FRONT = [0.25, -0.3, 0.92] as const;
 /** Per ciò che deve restare buio: niente luce piena, che sulle tinte scure lascia setole bianche. */
 const DIM: readonly Vec3[] = [[0.35, 0.93, 0], [-0.1, 0.4, 0], [0.4, 0.9, 0], [0, -1, 0], [0.5, -0.55, 0.67], [0, 0, -1]];
 /** Davanti c'è una lanterna: valgono le normali vere. */
@@ -73,7 +78,7 @@ const MOON = { x: 0.045, y: 0.02 } as const;
 const TORN = { width: 64, height: 24, left: 32, below: 4 } as const;
 const RINGS = 7;
 /** Verso dove si apre ogni crepa, in gradi. Per prime le direzioni che si vedono sopra il titolo. */
-const BEARINGS = [57, 122, 88, 26, 154, 40, 138] as const;
+const BEARINGS = [83, 58, 112, 26, 154, 98, 40] as const;
 
 /**
  * Le ferite del cielo, disegnate una volta: ogni punto è un blocco. Rosso = a quale anello cade, verde = la cicatrice
@@ -106,7 +111,7 @@ function wounds(): THREE.DataTexture {
     }
   };
   BEARINGS.forEach((degrees, ring) => walk((degrees * Math.PI) / 180, 0.78, 2, ring, 0, 2));
-  for (let r = 0.6; r < 2; r += SKY_BLOCK * 0.25) open(MOON.x + Math.cos(TAGLIO) * r, MOON.y + Math.sin(TAGLIO) * r, (r - 0.6) / 1.4, 1);
+  for (let r = 0.6; r < 2; r += SKY_BLOCK * 0.25) open(MOON.x + Math.cos(TAGLIO) * r, MOON.y + Math.sin(TAGLIO) * r, 0.03 + (r - 0.6) / 1.5, 1);
   const map = new THREE.DataTexture(data, width, height);
   map.needsUpdate = true;
   return map;
@@ -116,7 +121,8 @@ function wounds(): THREE.DataTexture {
 
 /** Lettere a blocchi, 5 righe di 4 bit: solo quelle che servono. */
 const LETTERS: Readonly<Record<string, readonly [rows: string, width: number]>> = {
-  A: ['69F99', 4], D: ['E999E', 4], E: ['F8E8F', 4], F: ['F8E88', 4], G: ['78B97', 4], I: ['88888', 1], N: ['9DB99', 4], O: ['69996', 4], R: ['E9EA9', 4], T: ['E4444', 3], U: ['99996', 4],
+  A: ['69F99', 4], D: ['E999E', 4], E: ['F8E8F', 4], F: ['F8E88', 4], G: ['78B97', 4], I: ['88888', 1],
+  N: ['9DB99', 4], O: ['69996', 4], R: ['E9EA9', 4], T: ['E4444', 3], U: ['99996', 4],
 };
 const BOARD = { width: 36, height: 25 } as const;
 
@@ -151,29 +157,41 @@ function sayings(): THREE.DataTexture {
 
 // ------------------------------------------------------------------ occhi
 
-/** Coppie d'occhi nel buio: posto nel mondo e misura. Le prime stanno vicino alla lanterna, dove si guarda di più. */
+/**
+ * Coppie d'occhi nel buio: posto nel mondo e misura. Le prime dieci si vedono anche con il titolo e la luna davanti:
+ * intorno alla lanterna, nel cespuglio, nel campanile, in soffitta, dietro lo steccato, sul tetto (dentro la O di FOG) e nelle quinte.
+ */
 const SPOTS: readonly (readonly [x: number, y: number, z: number, size: number])[] = [
-  [-3.5, -0.62, -6.6, 0.17],
-  [-3.02, -1.1, -6.6, 0.13],
-  [4.27, -0.14, -5.7, 0.13],
-  [-3.66, -1.24, -6.6, 0.11],
-  [2.92, -0.72, -7, 0.14],
-  [6.75, -1.12, -6.4, 0.16],
-  [-3.3, 0.35, -6.6, 0.14],
-  [-7.7, -0.3, -4.7, 0.18],
-  [5.5, 1.2, -9.4, 0.17],
-  [2.95, -1.42, -7, 0.1],
-  [-5.2, 1.9, -9.2, 0.16],
-  [7.6, 0.5, -4.7, 0.18],
-  [-8.4, 1.9, -4.7, 0.16],
-  [8.5, 2, -4.7, 0.15],
-  [6.4, 2.9, -9.4, 0.15],
-  [-6.6, 3.1, -9.4, 0.15],
-  [-9.2, 0.5, -9.4, 0.17],
-  [9.6, 0.1, -9.4, 0.17],
+  [-3.36, -0.62, -6.6, 0.22],
+  [-0.6, -2.09, 0.8, 0.1],
+  [-3.03, 5.3, -11.75, 0.19],
+  [-3.06, -1.42, -6.6, 0.16],
+  [4.0, -0.49, -5.7, 0.15],
+  [-3.58, -1.16, -6.6, 0.15],
+  [6.75, -1.12, -6.4, 0.2],
+  [4.92, 0.8, -9.4, 0.19],
+  [6.99, -0.65, -5, 0.16],
+  [-6.99, -0.51, -5, 0.16],
+  [3.1, 0.4, -7.2, 0.16],
+  [-3.5, 0.5, -6.6, 0.17],
+  [5.5, 1.2, -9.4, 0.22],
+  [-6.9, 1.5, -9.2, 0.2],
+  [6.4, 2.9, -9.4, 0.2],
+  [-6.6, 3.1, -9.4, 0.2],
+  [-9.2, 0.5, -9.4, 0.22],
+  [9.6, 0.1, -9.4, 0.22],
 ];
+/** Chi sta nel cespuglio e chi nella soffitta: si spostano con il loro nascondiglio. */
+const IN_BUSH = 1;
+const IN_ATTIC = 4;
+/** Nel campanile gli occhi stanno ai due lati della campana, che fa da naso: distanza dal centro, in misure d'occhio. */
+const IN_BELFRY = 2;
+const APART = 0.8;
+const AROUND_BELL = 2.37;
+/** Le prime coppie dell'elenco stanno dove si guarda: dormono poco. */
+const FRONT_ROW = 4;
 /** Quante coppie sono aperte di solito, e quante quando si spegne la lanterna. */
-const WATCHING = 7;
+const WATCHING = 9;
 const ALARM = 10;
 
 /** Due occhi quadrati: `aPart` 0 = bianco, 1 = pupilla, 2 = riflesso; `aSide` = da che parte sta l'occhio. */
@@ -193,22 +211,24 @@ function pairOfEyes(): THREE.BufferGeometry {
   return merged;
 }
 
-/** Copie tutte uguali, tenute ferme: le muove lo shader. */
-function crowd(geometry: THREE.BufferGeometry, material: THREE.Material, count: number): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(geometry, material, count);
-  const still = new THREE.Matrix4();
-  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, still);
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
 export function create({ kit, rig, materials, emit, reducedMotion }: SetContext): HubSet {
   const rnd = random(31);
   const moon = statoLuna(rig.root);
+  /** Copie tutte uguali, tenute ferme: le muove lo shader. */
+  const crowd = (piece: SetPiece, geometry: THREE.BufferGeometry, material: THREE.Material, count: number): void => {
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    const still = new THREE.Matrix4();
+    for (let i = 0; i < count; i++) mesh.setMatrixAt(i, still);
+    mesh.frustumCulled = false;
+    piece.group.add(mesh);
+  };
   /** Velocità di ciò che scorre da solo. */
   const flow = reducedMotion ? 0 : 1;
   /** 0 = nebbia lavanda, 1 = il cielo è appena stato rotto e la luce è rossa. */
   const heat = uniform(0);
+  /** 1 = la lanterna è spenta e per un attimo non si vede niente, a parte chi guarda. */
+  const gloom = uniform(0);
+  const dimmed = (color: Vec3Node, amount: number): Vec3Node => mix(color, kit.tone('accent', -0.97), gloom.mul(amount)) as unknown as Vec3Node;
   const redden = (color: Vec3Node, slot: SlotName, tone: number, amount: number): Vec3Node => mix(color, kit.tone(slot, tone), heat.mul(amount)) as unknown as Vec3Node;
 
   // ---------------------------------------------------------------- cielo a blocchi: la luna fa alone nella nebbia
@@ -218,8 +238,10 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   const scar = uniform(0);
   const woundMap = wounds();
   const skyCell = (at: Vec2Node): Vec2Node => floor(at.div(SKY_BLOCK)).add(0.5) as unknown as Vec2Node;
-  const reachOf = (cell: Vec2Node): FloatNode =>
-    length(cell.mul(SKY_BLOCK).sub(vec2(MOON.x, MOON.y)).mul(vec2(0.92, 1))).add(kit.grain(cell.mul(SKY_BLOCK * 0.9) as unknown as Vec2Node).r.sub(0.5).mul(0.2)) as unknown as FloatNode;
+  const reachOf = (cell: Vec2Node): FloatNode => {
+    const ragged = kit.grain(cell.mul(SKY_BLOCK * 0.9) as unknown as Vec2Node).r.sub(0.5).mul(0.2);
+    return length(cell.mul(SKY_BLOCK).sub(vec2(MOON.x, MOON.y)).mul(vec2(0.92, 1))).add(ragged) as unknown as FloatNode;
+  };
   const woundAt = (cell: Vec2Node): Vec2Node => {
     const wound = texture(woundMap, cell.add(vec2(TORN.left, TORN.below)).div(vec2(TORN.width, TORN.height)));
     return vec2(step(wound.r, torn), step(wound.g, scar)) as unknown as Vec2Node;
@@ -238,14 +260,14 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       const cell = skyCell(at).toVar() as unknown as Vec2Node;
       const reach = reachOf(cell).toVar();
       const wound = woundAt(cell).toVar();
-      let lit = redden(color, 'tint2', 0, 0.6);
+      let lit = redden(color, 'tint2', 0, 0.72);
       for (const [radius, tone, amount] of HALOS) {
-        lit = mix(lit, redden(kit.tone('accent', tone), 'secondary', tone - 0.1, 0.72), step(reach, radius).mul(amount)) as unknown as Vec3Node;
+        lit = mix(lit, redden(kit.tone('accent', tone), 'secondary', tone - 0.05, 0.86), step(reach, radius).mul(amount)) as unknown as Vec3Node;
       }
       const mosaic = hash(cell.x.add(cell.y.mul(131)).add(90000)).mul(0.08).add(0.96);
       // Oltre il cielo c'è il rosso; quando si raffredda resta un buco scuro.
-      const beyond = mix(kit.tone('tint2', -0.25), kit.tone('signal', 0.12), heat);
-      const broken = mix(lit.mul(mosaic), beyond, wound.x);
+      const beyond = mix(kit.tone('tint2', -0.25), kit.tone('signal', 0.22), heat);
+      const broken = mix(dimmed(lit.mul(mosaic) as unknown as Vec3Node, 0.8), beyond, wound.x);
       return mix(broken, kit.tone('steel', 0.45), wound.y) as unknown as Vec3Node;
     },
   });
@@ -277,18 +299,20 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       const onRight = step(c.x.sub(right).abs().add(ragged), 0.66).mul(step(s, 6));
       const path = max(onLeft, onRight);
       const grass = base.mul(speck.sub(0.5).mul(0.36).add(big.sub(0.5).mul(0.34)).mul(near).add(1));
-      const gravel = kit.tone('tint1', -0.42).mul(speck.sub(0.5).mul(near).mul(0.4).add(0.94));
+      const gravel = mix(kit.tone('tint1', -0.55), kit.tone('accent', -0.3), 0.36).mul(speck.sub(0.5).mul(near).mul(0.5).add(big.sub(0.5).mul(near).mul(0.24)).add(0.9));
       // Impronte di cenere: un passo per volta, le più vecchie si perdono.
       const pace = floor(p.y.div(PACE)).toVar();
       const middle = pace.add(0.5).mul(PACE).toVar();
       const foot = fract(pace.mul(0.5)).mul(4).sub(1);
       const lane = float(0.5).add(smoothstep(-0.6, 5, middle).mul(3.1)).add(foot.mul(0.15));
-      const print = step(p.x.sub(lane).abs(), 0.075).mul(step(p.y.sub(middle).abs(), 0.14)).mul(step(walker, middle)).mul(float(1).sub(smoothstep(2, 5, middle.sub(walker))));
+      const fresh = step(walker, middle).mul(float(1).sub(smoothstep(2, 5, middle.sub(walker))));
+      const print = step(p.x.sub(lane).abs(), 0.075).mul(step(p.y.sub(middle).abs(), 0.14)).mul(fresh);
       const trodden = mix(mix(grass, gravel, path), kit.tone('body', -0.3), print.mul(0.8));
       // In mezzo alla strada arriva la luna; davanti, sotto chi guarda, è buio.
       const glow = smoothstep(9.5, 1.5, length(c.sub(vec2(0, 7.5)).mul(vec2(1.25, 0.6))));
-      const dusk = smoothstep(-3.6, 1.8, s).mul(0.5).add(0.5);
-      return redden(trodden.mul(glow.mul(0.6).add(1)).mul(dusk) as unknown as Vec3Node, 'secondary', -0.35, 0.3);
+      const dusk = smoothstep(-2.6, 3.4, s).mul(0.6).add(0.4);
+      const lost = mix(trodden.mul(glow.mul(0.6).add(1)).mul(dusk), kit.tone('accent', -0.1), smoothstep(6, 16, s).mul(0.75));
+      return dimmed(redden(lost as unknown as Vec3Node, 'secondary', -0.35, 0.46), 0.78);
     },
   });
 
@@ -316,11 +340,19 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   };
 
   const far = kit.piece('bosco-fondo', { at: [0, GROUND, -20], entrance: 'back', loose: 0.1 });
-  for (const [x, z, b, tiers] of [[-15.6, -2, 0.46, 6], [-13, 0, 0.44, 7], [-10.8, -2, 0.42, 5], [-8.6, 0, 0.4, 6], [-6.6, -2, 0.36, 5], [-4.9, -3, 0.32, 5], [5.6, -3, 0.32, 5], [7.4, -1, 0.38, 5], [9.2, -2, 0.42, 5], [11.4, 0, 0.44, 7], [14, -2, 0.44, 6], [16.4, 0, 0.44, 6]] as const) {
+  const FAR_PINES = [
+    [-15.6, -2, 0.46, 6], [-13, 0, 0.44, 7], [-10.8, -2, 0.42, 5], [-8.6, 0, 0.4, 6], [-6.6, -2, 0.36, 5], [-4.9, -3, 0.32, 5],
+    [5.6, -3, 0.32, 5], [7.4, -1, 0.38, 5], [9.2, -2, 0.42, 5], [11.4, 0, 0.44, 7], [14, -2, 0.44, 6], [16.4, 0, 0.44, 6],
+  ] as const;
+  for (const [x, z, b, tiers] of FAR_PINES) {
     pine(far, [x, 0, z], b, tiers, 'accent', -0.62);
   }
   const mid = kit.piece('bosco-mezzo', { at: [0, GROUND, -10.5], entrance: 'rise', delay: 0.12, loose: 0.3 });
-  for (const [x, z, b, tiers] of [[-11.4, 0, 0.36, 7], [-9.3, -1.4, 0.34, 6], [-7.3, -0.4, 0.34, 7], [-5.4, -1.8, 0.31, 6], [-4, 0.4, 0.3, 7], [4.9, -0.6, 0.3, 6], [6.3, 0.3, 0.34, 7], [8.2, -1.4, 0.32, 6], [10.2, 0, 0.36, 7], [12.4, -0.8, 0.34, 6]] as const) {
+  const MID_PINES = [
+    [-11.4, 0, 0.36, 7], [-9.3, -1.4, 0.34, 6], [-7.3, -0.4, 0.34, 7], [-5.4, -1.8, 0.31, 6], [-4, 0.4, 0.3, 7],
+    [4.9, -0.6, 0.3, 6], [6.3, 0.3, 0.34, 7], [8.2, -1.4, 0.32, 6], [10.2, 0, 0.36, 7], [12.4, -0.8, 0.34, 6],
+  ] as const;
+  for (const [x, z, b, tiers] of MID_PINES) {
     pine(mid, [x, 0, z], b, tiers, 'accent', -0.84);
   }
   // Il buio in cui stanno gli occhi: due abeti scuri accanto alle case.
@@ -328,7 +360,9 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   pine(thicket, [-3.6, -0.35, 0], 0.29, 6, 'body', -0.45, DIM);
   pine(thicket, [3.2, -0.35, -0.6], 0.25, 5, 'body', -0.45, DIM);
   for (const side of [-1, 1]) {
-    const wing = kit.piece(side < 0 ? 'quinta-sinistra' : 'quinta-destra', { at: [side * 9.2, GROUND, -5.8], entrance: side < 0 ? 'left' : 'right', delay: 0.1, loose: 0.3 });
+    const wing = kit.piece(side < 0 ? 'quinta-sinistra' : 'quinta-destra', {
+      at: [side * 9.2, GROUND, -5.8], entrance: side < 0 ? 'left' : 'right', delay: 0.1, loose: 0.3,
+    });
     pine(wing, [0, 0, 0], 0.4, 7, 'body', -0.35, DIM);
     pine(wing, [side * 2.4, 0, 1.2], 0.42, 7, 'body', -0.6, DIM);
   }
@@ -344,47 +378,64 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
     put('rubber', [x, y - 0.16, z + 0.08, size + 0.5, 0.16, 0.34], { tone: 0.12 });
     put('rubber', [x, y + size, z + 0.06, size + 0.3, 0.16, 0.24], { tone: 0.1 });
   };
-  /** Muro di assi: ogni corso ha la sua linea, i blocchi dentro cambiano solo di tono. */
-  const planks = (put: Put, slot: SlotName, tone: number, x: number, y: number, z: number, w: number, h: number, d: number): void => {
-    for (let k = 0; k < h * 2 - 0.01; k++) {
-      const seed = kit.nextSeed();
-      for (let from = -w / 2; from < w / 2 - 0.01; ) {
-        const size = Math.min(w / 2 - from, 1 + Math.floor(rnd(0, 2)));
-        put(slot, [x + from + size / 2, y + k * 0.5, z - d / 2, size, 0.5, d], { outline: seed, tone: tone + rnd(-0.07, 0.07) });
-        from += size;
-      }
+  /**
+   * Una facciata di blocchi: un solido solo, e sopra toppe piatte di tono diverso. Tanti cubi a filo farebbero trapelare i
+   * fianchi dalle fessure, e a gesso un muro diventerebbe un groviglio di mattoni.
+   */
+  interface CourseOptions {
+    b?: number;
+    seed?: number;
+    /** Tinte da mescolare nelle toppe. */
+    slots?: readonly SlotName[];
+  }
+  const course = (piece: SetPiece, slot: SlotName, tone: number, [x, y, z, w, h, d]: Cell, options: CourseOptions = {}): void => {
+    const { b = B, seed = kit.nextSeed(), slots = [slot] } = options;
+    mason(piece, b)(slot, [x, y, z - d / 2, w, h, d], { outline: seed, tone });
+    for (let from = -w / 2; from < w / 2 - 0.01; ) {
+      const size = Math.min(w / 2 - from, rnd() < 0.4 ? 2 : 1);
+      const patch = new THREE.PlaneGeometry(size * b, h * b);
+      const normal = patch.getAttribute('normal');
+      for (let i = 0; i < 4; i++) normal.setXYZ(i, ...FRONT);
+      const at: Vec3 = [(x + from + size / 2) * b, (y + h / 2) * b, z * b + 0.006];
+      if (rnd() < 0.75) piece.add(patch, slots[Math.floor(rnd(0, slots.length))]!, { at, outline: seed, tone: tone + rnd(-0.14, 0.14) });
+      from += size;
     }
   };
+  /** Muro di assi: ogni corso ha la sua linea. `isPlain`: nemmeno quella, per chi sta dietro al testo. */
+  const planks = (piece: SetPiece, slot: SlotName, tone: number, [x, y, z, w, h, d]: Cell, isPlain = false): void => {
+    const seed = kit.nextSeed();
+    for (let k = 0; k < h * 2 - 0.01; k++) course(piece, slot, tone, [x, y + k * 0.5, z, w, 0.5, d], isPlain ? { seed } : {});
+  };
+  const TILES = ['board', 'board', 'tint2'] as const;
   /** Coppi a gradini: due rossi scuri mescolati. */
   const tile = (put: Put, cell: Cell, outline: number): void => put(rnd() < 0.3 ? 'tint2' : 'board', cell, { outline, tone: rnd(-0.62, -0.3) });
 
   const long = kit.piece('casa-lunga', { at: [-6.75, GROUND, -7.4], rot: [0, -0.1, 0.012], entrance: 'fold', delay: 0.16, loose: 0.4 });
   {
     const put = mason(long, B);
-    planks(put, 'accent', -0.74, 0, 0.5, 0, 7, 2.2, 5);
-    for (let i = 0; i < 8; i++) put('tint3', [-3.1 + i * 0.88, 0, 0.1, 0.88, 0.6, 0.5], { tone: rnd(-0.4, 0) });
+    planks(long, 'accent', -0.74, [0, 0.5, 0, 7, 2, 5], true);
+    course(long, 'tint3', -0.2, [0, 0, 0.35, 7, 0.6, 0.5]);
     for (const x of [-3.5, 0.2, 3.5]) put('body', [x, 0, 0.12, 0.62, 2.9, 0.62], { tone: -0.2 });
     put('body', [0, 2.5, 0.16, 7.9, 0.5, 0.6], { tone: -0.1 });
     lattice(put, 2, 1, 0.06);
     lattice(put, -1.7, 1, 0.06);
-    for (let k = 0; k < 7; k++) {
-      const seed = kit.nextSeed();
-      for (let i = 0; i < 9; i++) tile(put, [-4 + i, 2.6 + k * 0.5, 0.75 - k * 0.5, 1, 0.5, 1.2], seed);
-    }
+    for (let k = 0; k < 7; k++) course(long, 'board', -0.46, [0, 2.6 + k * 0.5, 1.35 - k * 0.5, 9, 0.5, 1.2], { slots: TILES });
     put('tint3', [2.4, 4.5, -2.4, 1.1, 3, 1.1], { tone: -0.3 });
     put('tint3', [2.4, 7.5, -2.4, 1.5, 0.4, 1.5], { tone: -0.2 });
   }
 
   const cottage = kit.piece('casa-porta', { at: [4.18, GROUND, -6.4], rot: [0, 0.16, -0.016], entrance: 'fold', delay: 0.2, loose: 0.4, tap: 'Bussa alla porta' });
-  const hinge = cottage.moving('anta', [-1.6 * B, 0.05 * B, 0.3 * B]);
+  // Il cardine sta dalla parte opposta a chi guarda: aprendosi non copre chi c'è dentro.
+  const hinge = cottage.moving('anta', [-0.5 * B, 0.05 * B, 0.3 * B]);
   const guest = cottage.moving('ospite', [-1.08 * B, 0.03, -0.24]);
   {
     const put = mason(cottage, B);
     // Il muro lascia aperto il vano della porta: dentro è nero.
-    planks(put, 'accent', -0.68, 0.75, 0.4, 0, 2.9, 2, 5);
-    planks(put, 'accent', -0.68, -1.95, 0.4, 0, 0.5, 2, 5);
+    planks(cottage, 'accent', -0.68, [0.75, 0.4, 0, 2.9, 2, 5]);
+    planks(cottage, 'accent', -0.68, [-1.95, 0.4, 0, 0.5, 2, 5]);
     put('rubber', [-1.05, 0, -1.2, 1.4, 2.4, 0.2], { tone: -0.8 });
-    put('rubber', [-1.05, 0, -0.5, 1.4, 0.05, 1.4], { tone: -0.6 });
+    put('rubber', [-1.05, 0, -0.5, 1.4, 0.05, 1.4], { tone: -0.8 });
+    put('rubber', [-0.74, 0, -0.62, 0.06, 2.4, 1.2], { tone: -0.8 });
     for (let i = 0; i < 4; i++) put('tint3', [-0.05 + i * 0.7, 0, 0.1, 0.7, 0.5, 0.4], { tone: rnd(-0.4, 0) });
     for (const x of [-2.2, 2.2]) put('body', [x, 0, 0.1, 0.6, 2.7, 0.6], { tone: -0.2 });
     for (const x of [-1.68, -0.42]) put('rubber', [x, 0, 0.16, 0.2, 2.25, 0.4], { tone: 0.1 });
@@ -403,17 +454,38 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
     put('copper', [-0.06, 1.62, 0.24, 0.26, 0.33, 0.26], { glow: 1, tone: 0.25 });
     put('rubber', [-0.06, 1.54, 0.24, 0.34, 0.08, 0.34]);
     const leaf = mason(hinge, B);
-    leaf('copper', [0.55, 0, 0, 1.06, 2, 0.16], { tone: -0.7 });
-    for (const y of [0.32, 1]) leaf('copper', [0.55, y, 0.05, 0.74, 0.46, 0.14], { tone: -0.78 });
-    for (const x of [0.33, 0.77]) leaf('rubber', [x, 1.55, 0.05, 0.28, 0.3, 0.12]);
-    leaf('steel', [0.94, 0.86, 0.12, 0.12, 0.16, 0.12], { tone: -0.2 });
+    leaf('copper', [-0.55, 0, 0, 1.06, 2, 0.16], { tone: -0.7 });
+    for (const y of [0.32, 1]) leaf('copper', [-0.55, y, 0.05, 0.74, 0.46, 0.14], { tone: -0.78 });
+    for (const x of [-0.33, -0.77]) leaf('rubber', [x, 1.55, 0.05, 0.28, 0.3, 0.12]);
+    leaf('steel', [-0.94, 0.86, 0.12, 0.12, 0.16, 0.12], { tone: -0.2 });
+  }
+
+  // Il campanile spunta sopra il titolo: quando la luna suona un rintocco, dondola la sua campana.
+  const tower = kit.piece('campanile', { at: [-2.9, GROUND - 0.3, -11.4], rot: [0, 0.1, 0.012], entrance: 'rise', delay: 0.14, loose: 0.5 });
+  const bell = tower.moving('campana', [0, 8.12, -0.3]);
+  {
+    const b = 0.4;
+    const put = mason(tower, b);
+    const wall = kit.nextSeed();
+    for (let k = 0; k < 9; k++) course(tower, 'accent', -0.7, [0, k * 1.95, 0, 4, 1.95, 4], { b, seed: wall });
+    put('body', [0, 17.5, -1.9, 4.6, 0.5, 4.6], { tone: -0.1 });
+    put('rubber', [0, 18, -3.4, 3.4, 2.6, 0.4], { tone: -0.7 });
+    for (const x of [-1.8, 1.8]) for (const z of [-0.3, -3.6]) put('body', [x, 18, z, 0.6, 2.6, 0.6], { tone: -0.1 });
+    for (let k = 0; k < 5; k++) put(k % 2 ? 'tint2' : 'board', [0, 20.6 + k * 0.6, -1.9, 5.4 - k * 1.1, 0.6, 5.4 - k * 1.1], { tone: -0.4 });
+    const cast = mason(bell, b, undefined, LAMPLIT);
+    const bronze = kit.nextSeed();
+    cast('rubber', [0, -0.2, 0, 0.24, 0.3, 0.24]);
+    cast('copper', [0, -0.5, 0, 0.7, 0.36, 0.7], { outline: bronze, tone: 0.05 });
+    cast('copper', [0, -1.1, 0, 1.1, 0.64, 1.1], { outline: bronze, tone: -0.1 });
+    cast('copper', [0, -1.4, 0, 1.6, 0.34, 1.6], { tone: 0.05 });
+    cast('rubber', [0, -1.66, 0, 0.3, 0.3, 0.3]);
   }
 
   // Staccionate ai due capi del paese: fuori dal dipinto restano poche righe pulite.
   const fence = kit.piece('staccionata', { at: [0, GROUND, 0], entrance: 'rise', delay: 0.26, loose: 0.7 });
   {
     const put = mason(fence, B);
-    for (const [from, posts, z] of [[-17.6, 5, -9.6], [11.6, 5, -10.2]] as const) {
+    for (const [from, posts, z] of [[-17.6, 5, -10.6], [11.6, 5, -10.8]] as const) {
       for (let i = 0; i < posts; i++) put('body', [from + i * 2, 0, z, 0.34, 1.25 + (i % 2) * 0.12, 0.34], { tone: -0.1 });
       for (const y of [0.42, 0.88]) put('body', [from + posts - 1, y, z, posts * 2 - 1.2, 0.2, 0.16], { tone: -0.2 });
     }
@@ -423,7 +495,9 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   const LAMP = { x: -3, y: -0.98, z: -3, radius: 2.7 } as const;
   const lampAt: [number, number, number] = [LAMP.x, LAMP.y, LAMP.z];
   const lampLight: SetLamp = { at: lampAt, radius: LAMP.radius, slot: 'copper', tone: 0.2 };
-  const post = kit.piece('lanterna', { at: [-3.44, GROUND, -3.2], rot: [0, 0, 0.03], entrance: 'drop', delay: 0.4, loose: 0.8, apart: [-0.9, 0, 0], tap: 'Spegni la lanterna' });
+  const post = kit.piece('lanterna', {
+    at: [-3.44, GROUND, -3.2], rot: [0, 0, 0.03], entrance: 'drop', delay: 0.32, loose: 0.8, apart: [0.3, 0, 0], tap: 'Spegni la lanterna',
+  });
   {
     const put = mason(post, B, undefined, LAMPLIT);
     put('tint3', [0, 0, 0, 0.62, 0.5, 0.62], { tone: -0.2 });
@@ -437,22 +511,24 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
     put('rubber', [0, -0.3, 0, 0.08, 0.32, 0.08]);
     put('rubber', [0, -0.42, 0, 0.3, 0.14, 0.3]);
     put('rubber', [0, -0.54, 0, 0.5, 0.14, 0.5]);
-    put('copper', [0, -1, 0, 0.4, 0.48, 0.4], { glow: 1, tone: 0.3 });
-    put('cream', [0, -0.92, 0.02, 0.2, 0.3, 0.4], { glow: 1, tone: 0.4 });
+    put('copper', [0, -1, 0, 0.4, 0.48, 0.4], { glow: 1, tone: -0.1 });
     put('rubber', [0, -1.12, 0, 0.5, 0.13, 0.5]);
   }
+  const wick = lantern.moving('fiamma', [0, -0.92 * B, 0.02]);
+  mason(wick, B, undefined, LAMPLIT)('cream', [0, 0, 0, 0.22, 0.32, 0.42], { glow: 1, tone: 0.4 });
   /** Alone a gradini quadrati, come la luce del gioco. Non si tocca: allargherebbe il bersaglio. */
   const glare = (piece: SetPiece, size: number, slot: SlotName, strength: number, power: FloatNode, place: { at: Vec3; rot?: Vec3 }): THREE.Mesh => {
     const at = uv().sub(0.5).mul(2);
     const reach = max(at.x.abs(), at.y.abs()).mul(0.55).add(length(at).mul(0.45));
     const steps = floor(smoothstep(1, 0.1, reach).mul(4)).div(4);
-    const mesh = piece.mesh(new THREE.PlaneGeometry(size, size), kit.veil(kit.tone(slot, 0.1), steps.mul(strength).mul(power) as unknown as FloatNode, { additive: true }), place);
+    const veil = kit.veil(kit.tone(slot, 0.1), steps.mul(strength).mul(power) as unknown as FloatNode, { additive: true });
+    const mesh = piece.mesh(new THREE.PlaneGeometry(size, size), veil, place);
     mesh.raycast = () => {};
     return mesh;
   };
   /** 1 = accesa. */
   const flame = uniform(1);
-  glare(lantern, 1.7, 'copper', 0.42, flame as unknown as FloatNode, { at: [0, -0.8 * B, -0.12] });
+  glare(lantern, 1.3, 'copper', 0.34, flame as unknown as FloatNode, { at: [0, -0.8 * B, -0.12] });
 
   // ---------------------------------------------------------------- gli amici, tutti uguali
   /** `isStatue`: tutto in un pezzo solo, per chi sta fermo nel buio. */
@@ -466,34 +542,41 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       put('tint3', [side * 2.02, 1.6, 0, 3.9, 10.4, 4], { tone: -0.35 });
       put('rubber', [side * 2.02, 0, 0.4, 3.9, 2, 5]);
     }
-    put('secondary', [0, 12, 0, 8, 12, 4]);
+    // Righe e lineamenti hanno il segno di ciò che hanno sotto: niente inchiostro intorno, come pixel dipinti.
+    const wool = kit.nextSeed();
+    put('secondary', [0, 12, 0, 8, 12, 4], { outline: wool });
+    put('tint1', [0, 17, 0, 8.1, 2.2, 4.1], { outline: wool, tone: 0.1 });
     put('secondary', [0, 12, 0.1, 8.2, 1.4, 4.2], { tone: -0.35 });
-    put('tint1', [0, 16.4, 2, 3, 3, 0.3], { tone: 0.2 });
-    put('secondary', [0, 15, 2.05, 1.4, 1.4, 0.3]);
     const arm = (side: number): SetPiece => {
       const [piece, down] = limb(side < 0 ? 'braccio-sinistro' : 'braccio-destro', [side * 6 * P, 23 * P, 0]);
+      const sleeve = kit.nextSeed();
       const reach = isLong ? 21 : 11;
-      down('secondary', [0, 5 - reach - (isLong ? -6 : 0), 0, 3.8, reach - 4 - (isLong ? 6 : 0), 4], { tone: -0.12 });
-      down('cream', [0, -reach, 0, 3.4, isLong ? 11 : 5, 3.6], { tone: -0.16 });
+      const cuff = isLong ? 11 : 5;
+      down('secondary', [0, cuff - reach, 0, 3.8, reach - cuff + 1, 4], { outline: sleeve, tone: -0.12 });
+      down('tint1', [0, -6, 0, 3.9, 2.2, 4.1], { outline: sleeve, tone: 0 });
+      down('cream', [0, -reach, 0, 3.4, cuff, 3.6], { tone: -0.16 });
       return piece;
     };
     const [head, face] = limb('testa', [0, 24 * P, 0]);
-    face('cream', [0, 0, 0, 8, 8, 8], { tone: -0.1 });
+    const skin = kit.nextSeed();
+    face('cream', [0, 0, 0, 8, 8, 8], { outline: skin, tone: -0.1 });
     const hair = kit.nextSeed();
-    face('rubber', [0, 6, 0, 8.7, 2.6, 8.7], { outline: hair });
-    face('rubber', [0, 1.2, -3.4, 8.7, 5, 1.9], { outline: hair });
+    face('copper', [0, 6, 0, 8.7, 2.6, 8.7], { outline: hair, tone: -0.88 });
+    face('copper', [0, 1.2, -3.4, 8.7, 5, 1.9], { outline: hair, tone: -0.88 });
     for (const side of [-1, 1]) {
-      face('rubber', [side * 3.8, 4, -0.6, 1.1, 2.4, 6], { outline: hair });
-      face('chalk', [side * 1.9, 2.9, 4, 2.2, 2.2, 0.3]);
-      face('rubber', [side * 1.7, 3, 4.15, 1.2, 1.7, 0.3]);
-      face('tint2', [side * 1.5, 1.6, 4, 0.7, 0.7, 0.24]);
+      face('copper', [side * 3.8, 4, -0.6, 1.1, 2.4, 6], { outline: hair, tone: -0.88 });
+      face('chalk', [side * 2, 3, 4, 2.2, 2, 0.2], { outline: skin, tone: 0.4 });
+      face('rubber', [side * 1.9, 3, 4.1, 1.2, 2, 0.2], { outline: skin, tone: -0.4 });
+      face('tint2', [side * 1.8, 1.5, 4, 0.8, 0.8, 0.2], { outline: skin });
     }
-    face('tint2', [0, 1.1, 4, 2.6, 0.7, 0.24]);
+    face('tint2', [0, 0.8, 4, 2.8, 0.8, 0.2], { outline: skin });
     return { head, arms: [arm(-1), arm(1)] };
   };
-  const friends = [-2.99, -2.51, -2.03].map((x, i) => {
+  const friends = [-2.6, -2.14, -1.68].map((x, i) => {
     const isWrong = i === 2;
-    const piece = kit.piece(`amico-${i}`, { at: [x, GROUND, -2.6], entrance: 'grow', delay: 0.45 + i * 0.07, loose: 1.3, apart: [-0.9, 0, 0], tap: isWrong ? "Chiama l'amico" : "Saluta l'amico" });
+    const piece = kit.piece(`amico-${i}`, {
+      at: [x, GROUND, -1.75], entrance: 'grow', delay: 0.38 + i * 0.07, loose: 1.3, tap: isWrong ? "Chiama l'amico" : "Saluta l'amico",
+    });
     return {
       piece,
       ...outfit(piece, { isLong: isWrong }),
@@ -514,32 +597,47 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
 
   // ---------------------------------------------------------------- cartello e Faro di Stabilità, in primo piano
   const sayingMap = sayings();
-  const sign = kit.piece('cartello', { at: [-1.13, GROUND, -0.6], rot: [0, 0.1, -0.05], entrance: 'drop', delay: 0.56, loose: 1.4, apart: [-0.8, 0, 0], tap: 'Gira il cartello' });
+  const sign = kit.piece('cartello', {
+    at: [-0.9, GROUND, -0.35], rot: [0, 0.1, -0.05], entrance: 'drop', delay: 0.44, loose: 1.4, apart: [-0.45, 0, 0], tap: 'Gira il cartello',
+  });
   {
     const S = 0.0172;
     const put = mason(sign, S, undefined, LAMPLIT);
-    put('copper', [0, 0, 0, 3.4, 12, 3.4], { tone: -0.82 });
-    put('copper', [0, 9, 0, BOARD.width + 2, BOARD.height + 1, 3], { tone: -0.62 });
+    put('copper', [0, 0, 0, 3.4, 9, 3.4], { tone: -0.82 });
+    put('copper', [0, 6, 0, BOARD.width + 2, BOARD.height + 1, 3], { tone: -0.74 });
     const faces = [0, 1].map((back) => {
       const face = new THREE.PlaneGeometry(BOARD.width * S, BOARD.height * S);
       const at = face.getAttribute('uv');
       for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) * 0.5 + back * 0.5);
-      return face.translate(0, (9 + (BOARD.height + 1) / 2) * S, 1.62 * S).rotateY(back * Math.PI);
+      return face.translate(0, (6 + (BOARD.height + 1) / 2) * S, 1.62 * S).rotateY(back * Math.PI);
     });
     const ink = texture(sayingMap, uv()).r;
-    const board = mix(kit.tone('copper', -0.44), kit.tone('copper', -0.52), step(0.5, fract(uv().y.mul(3.02))));
-    sign.mesh(mergeGeometries(faces), kit.custom(mix(redden(board as unknown as Vec3Node, 'secondary', -0.3, 0.4), kit.tone('rubber', -0.4), ink) as unknown as Vec3Node));
+    const board = mix(kit.tone('copper', -0.6), kit.tone('copper', -0.68), step(0.5, fract(uv().y.mul(2.02))));
+    const painted = redden(board as unknown as Vec3Node, 'secondary', -0.3, 0.4);
+    sign.mesh(mergeGeometries(faces), kit.custom(mix(painted, kit.tone('cream', -0.12), ink) as unknown as Vec3Node));
     for (const face of faces) face.dispose();
   }
-  const beacon = kit.piece('faro', { at: [1.4, GROUND, -0.7], rot: [0, -0.42, 0.02], entrance: 'drop', delay: 0.62, loose: 1.1, apart: [0.9, 0, 0], tap: 'Accendi il Faro' });
+  const beacon = kit.piece('faro', {
+    at: [1.4, GROUND, -0.7], rot: [0, -0.42, 0.02], entrance: 'drop', delay: 0.48, loose: 1.1, apart: [0.9, 0, 0], tap: 'Accendi il Faro',
+  });
   {
     const b = 0.4;
     const put = mason(beacon, b, undefined, LAMPLIT);
-    put('accent', [0, 0, 0, 1, 1, 1], { tone: -0.3 });
-    // Sfaccettature d'ametista: scaglie appena sporgenti, chiare e scure.
-    for (const [u, v, w, h, tone] of [[-0.28, 0.6, 0.34, 0.3, 0.25], [0.2, 0.68, 0.44, 0.22, -0.05], [0.26, 0.16, 0.28, 0.36, 0.1], [-0.18, 0.12, 0.4, 0.26, -0.6]] as const) {
-      put('accent', [u, v, 0.5, w, h, 0.06], { tone });
-      put('accent', [-0.5, v, -u, 0.06, h, w], { tone: tone + 0.1 });
+    // Ametista: tessere piatte di tono diverso, davanti e di lato, con un segno solo.
+    const gem = kit.nextSeed();
+    put('accent', [0, 0, 0, 1, 1, 1], { outline: gem, tone: -0.3 });
+    for (let i = 0; i < 26; i++) {
+      const w = rnd() < 0.4 ? 0.4 : 0.2;
+      const u = (-0.5 + w / 2 + Math.floor(rnd(0, (1 - w) / 0.2 + 1)) * 0.2) * b;
+      const v = (Math.floor(rnd(0, 5)) + 0.5) * 0.2 * b;
+      const out = (0.51 + i * 0.0012) * b;
+      const isFront = i % 2 === 1;
+      const place = isFront ? { at: [u, v, out] as const } : { at: [-out, v, u] as const, rot: [0, -Math.PI / 2, 0] as const };
+      beacon.add(new THREE.PlaneGeometry(w * b, 0.2 * b), 'accent', { ...place, outline: gem, tone: rnd(-0.75, 0.5) });
+    }
+    const SHARDS = [[-0.62, 0.42, 0.42, 0.3], [-0.78, 0.5, 0.24, 0.55], [0.7, 0.3, 0.5, -0.32], [0.88, 0.42, 0.28, -0.6], [0.56, 0.6, 0.2, -0.2]] as const;
+    for (const [x, z, tall, lean] of SHARDS) {
+      put('accent', [x, -0.03, z, 0.13, tall, 0.13], { outline: gem, tone: 0.35, rot: [0, 0.5, lean] });
     }
     put('rubber', [0, 1, 0, 0.5, 0.1, 0.5]);
     put('glass', [0, 1.1, 0, 0.38, 0.4, 0.38], { glow: 1, tone: 0.2 });
@@ -549,22 +647,46 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   }
   /** Quanto è acceso il Faro, 0-1. */
   const calm = uniform(0);
-  const pool = glare(beacon, 5.2, 'glass', 0.5, calm as unknown as FloatNode, { at: [0, 0.02, 0], rot: [-Math.PI / 2, 0, 0.42] });
+  glare(beacon, 1.5, 'glass', 0.6, calm as unknown as FloatNode, { at: [0, 0.52, 0.3], rot: [0, 0.42, 0] });
+  const pool = glare(beacon, 5.2, 'glass', 0.62, calm as unknown as FloatNode, { at: [0, 0.02, 0], rot: [-Math.PI / 2, 0, 0.42] });
 
-  // ---------------------------------------------------------------- erba
+  // ---------------------------------------------------------------- cespuglio ed erba
+  // Sotto il cartello, in primo piano: abbastanza buio da nasconderci qualcuno.
+  const bush = kit.piece('cespuglio', { at: [-0.6, GROUND - 0.08, 0.5], entrance: 'grow', delay: 0.36, loose: 0.9 });
+  {
+    const leaf = kit.nextSeed();
+    const put = mason(bush, 0.098, undefined, DIM);
+    const LUMPS = [
+      [0, 0, 0, 5, 1.6, -0.8], [0.4, 1.6, -0.4, 3.6, 1.2, -0.72], [-2.4, 0, -1, 2, 2, -0.86], [2.7, 0, -1.2, 2.4, 2.2, -0.76],
+      [-0.2, 2.8, -0.9, 1.8, 0.5, -0.66], [2.2, 2.2, -1.4, 1.2, 0.5, -0.68], [-1.6, 1.6, 0.3, 1, 0.6, -0.7],
+    ] as const;
+    for (const [x, y, z, w, h, tone] of LUMPS) {
+      put('accent', [x, y, z, w, h, 3], { outline: leaf, tone });
+      // Foglie: cubetti più chiari lungo il bordo in alto, dove arriva la luna.
+      for (let u = -w / 2; u < w / 2 - 0.2; u += rnd(0.7, 1.2)) {
+        const size = rnd(0.5, 0.85);
+        put('accent', [x + u + size / 2, y + h - size * 0.45, z + 1.5 - size * 0.4, size, size, size], { outline: leaf, tone: rnd(-0.6, -0.36) });
+      }
+    }
+  }
   const grass = kit.piece('erba', { at: [0, GROUND, 0], entrance: 'none', loose: 0.5 });
   {
     const put = mason(grass, 1);
     const blade = kit.nextSeed();
-    for (let i = 0, tries = 0; i < 76 && tries < 900; tries++) {
-      const s = rnd(-1.7, 6.5);
+    for (let i = 0, tries = 0; i < 46 && tries < 900; tries++) {
+      const s = rnd(-1.5, 6.5);
       const x = rnd(-0.75, 0.75) * (7.1 + s) * 0.86;
       const fromLeft = Math.abs(x - LEFT_PATH(s));
       const fromRight = Math.abs(x - RIGHT_PATH(s));
-      if (fromLeft < 1.15 || fromRight < 0.9 || (fromLeft > 2.6 && fromRight > 2.4 && rnd() < 0.7)) continue;
+      if (fromLeft < 1.15 || fromRight < 0.9 || (fromLeft > 2.4 && fromRight > 2.2 && rnd() < 0.8)) continue;
       i++;
-      const tone = rnd(-0.75, -0.45);
-      for (let k = 0; k < 4; k++) put('accent', [x + (k - 1.5) * 0.055, 0, -s + rnd(-0.05, 0.05), 0.045, rnd(0.08, 0.26), 0.04], { outline: blade, tone, sway: (_x, y) => y * 0.3 });
+      const tone = rnd(-0.6, -0.3);
+      const tall = rnd(0.16, 0.32);
+      for (const lean of [-1, 0, 1]) {
+        const height = tall * (lean === 0 ? 1.25 : rnd(0.7, 1));
+        const style: SetPlacement = { outline: blade, tone: tone + lean * 0.06, rot: [0, 0, lean * -0.3], sway: (_x, y) => y * 0.3 };
+        put('accent', [x + lean * 0.075, -0.02, -s, 0.055, height, 0.05], style);
+      }
     }
   }
 
@@ -572,7 +694,7 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   // L'ultima coppia è un occhio solo, enorme, dietro la porta.
   const PAIRS = SPOTS.length + 1;
   const BEHIND_DOOR = SPOTS.length;
-  const doorEye: readonly [number, number, number, number] = [3.6, -1.62, -6.55, 0.38];
+  const doorEye: readonly [number, number, number, number] = [3.7, -1.56, -6.52, 0.29];
   const eyePlace = new THREE.InstancedBufferAttribute(new Float32Array([...SPOTS.flat(), ...doorEye]), 4);
   const eyeState = new THREE.InstancedBufferAttribute(new Float32Array(PAIRS * 4), 4);
   {
@@ -584,21 +706,26 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
     const eye = attribute<'vec4'>('aEye', 'vec4');
     const place = attribute<'vec4'>('aPlace', 'vec4');
     const isPupil = step(0.5, part);
-    const x = attribute<'float'>('aSide', 'float').mul(eye.w).add(positionLocal.x).add(isPupil.mul(eye.y).mul(0.24));
-    const y = positionLocal.y.add(isPupil.mul(eye.z).mul(0.22)).mul(eye.x);
+    // Quando si spegne la lanterna gli occhi si sgranano e le pupille si allargano.
+    const wide = gloom.mul(0.3).add(1);
+    const shape = positionLocal.xy.mul(isPupil.mul(gloom).mul(0.16).add(1));
+    const x = attribute<'float'>('aSide', 'float').mul(eye.w).add(shape.x.add(isPupil.mul(eye.y).mul(0.24)).mul(wide));
+    const y = shape.y.add(isPupil.mul(eye.z).mul(0.22)).mul(eye.x).mul(wide);
     const inside = varying(part, 'vEyePart');
-    const white = redden(kit.tone('chalk', -0.04), 'secondary', 0.55, 0.5);
+    const white = redden(kit.tone('chalk', 0.6), 'secondary', 0.55, 0.5);
     const color = mix(white, mix(kit.tone('rubber', -0.4), white, step(1.5, inside)), step(0.5, inside)) as unknown as Vec3Node;
-    const material = kit.custom(color, { airy: false, position: vec3(place.x.add(x.mul(place.w)), place.y.add(y.mul(place.w)), place.z.add(positionLocal.z)) as unknown as Vec3Node });
+    const position = vec3(place.x.add(x.mul(place.w)), place.y.add(y.mul(place.w)), place.z.add(positionLocal.z)) as unknown as Vec3Node;
+    const material = kit.custom(color, { airy: false, position });
     material.mrtNode = materials.layer('set', inside.mul(5).add(905) as unknown as FloatNode);
-    kit.piece('occhi', { entrance: 'none', loose: 0 }).group.add(crowd(geometry, material, PAIRS));
+    // Nessuna entrata: quando il villaggio si monta, nella nebbia c'era già chi guardava.
+    crowd(kit.piece('occhi', { entrance: 'none', loose: 0 }), geometry, material, PAIRS);
   }
 
   // ---------------------------------------------------------------- la presenza
   /** 0 = è solo nebbia. */
   const there = uniform(0);
   /** Dove torna ogni volta che la nebbia si richiude, e quanto è grande: si avvicina. */
-  const HAUNTS = [{ x: 5.25, size: 1 }, { x: -3.95, size: 1.06 }, { x: 4.1, size: 1.16 }] as const;
+  const HAUNTS = [{ x: 5.25, size: 1 }, { x: 2.35, size: 1.08 }, { x: 4.1, size: 1.16 }] as const;
   const figure = kit.piece('presenza', { at: [0, GROUND, -18.4], entrance: 'none', loose: 0 });
   {
     const U = 0.355;
@@ -630,15 +757,23 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
 
   // ---------------------------------------------------------------- fumo a cubi dal camino
   {
-    const PUFFS = 14;
+    const PUFFS = 13;
     const id = instanceIndex;
-    const life = fract(hash(id.add(20)).mul(0.05).add(float(id).div(PUFFS)).add(kit.time.mul(0.042 * flow)));
-    const size = life.mul(0.6).add(0.16).mul(float(1).sub(smoothstep(0.72, 1, life))).mul(smoothstep(0, 0.05, life));
-    const drift = life.pow(1.25).mul(6.4).add(sin(life.mul(11).add(hash(id).mul(6))).mul(0.14));
+    // Ogni sbuffo è un cubo grande con uno piccolo appoggiato.
+    const puff = floor(float(id).div(2)).toVar();
+    const isSmall = fract(float(id).div(2)).mul(2).toVar();
+    const life = fract(hash(puff.add(20)).mul(0.04).add(puff.div(PUFFS)).add(kit.time.mul(0.036 * flow))).toVar();
+    const grown = life.mul(0.86).add(0.18).mul(float(1).sub(smoothstep(0.74, 1, life))).mul(smoothstep(0, 0.05, life)).toVar();
+    const size = grown.mul(float(1).sub(isSmall.mul(0.42)));
+    const side = hash(puff.add(7)).sub(0.5).sign();
+    const drift = life.pow(1.15).mul(8).add(sin(life.mul(11).add(hash(puff).mul(6))).mul(0.16)).add(isSmall.mul(grown).mul(side).mul(0.62));
+    const rise = life.mul(6.4).add(isSmall.mul(grown).mul(hash(puff.add(50)).sub(0.35)).mul(0.7));
     const top = step(0.5, normalLocal.y).add(step(0.5, normalLocal.x)).min(1);
-    const color = redden(mix(kit.tone('tint1', -0.42), kit.tone('tint1', -0.08), top) as unknown as Vec3Node, 'secondary', 0.1, 0.5);
-    const position = vec3(positionLocal.x.mul(size).add(drift), positionLocal.y.mul(size).add(life.mul(5.6)), positionLocal.z.mul(size)) as unknown as Vec3Node;
-    kit.piece('fumo', { at: [-5.4, GROUND + 4, -8.7], entrance: 'none', loose: 0 }).group.add(crowd(new THREE.BoxGeometry(1, 1, 1), kit.custom(color, { position }), PUFFS));
+    const color = redden(mix(kit.tone('tint1', -0.36), kit.tone('tint1', 0.2), top) as unknown as Vec3Node, 'secondary', 0.1, 0.5);
+    const away = isSmall.mul(grown).mul(0.3).sub(life.mul(7));
+    const position = positionLocal.mul(size).add(vec3(drift, rise, away)) as unknown as Vec3Node;
+    const smoke = kit.piece('fumo', { at: [-5.4, GROUND + 4, -8.7], entrance: 'grow', delay: 0.4, loose: 0 });
+    crowd(smoke, new THREE.BoxGeometry(1, 1, 1), kit.custom(color, { position }), PUFFS * 2);
   }
 
   // ---------------------------------------------------------------- blocchi di cielo che cadono dalla crepa
@@ -655,8 +790,8 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
     const size = hash(id.add(41)).mul(0.26).add(0.3).mul(step(0.001, t)).mul(step(GROUND, y));
     const top = step(0.5, normalLocal.y).add(step(0.5, normalLocal.x.abs())).min(1);
     const color = redden(mix(kit.tone('accent', -0.7), kit.tone('accent', -0.2), top) as unknown as Vec3Node, 'secondary', 0.05, 0.6);
-    const position = vec3(positionLocal.x.mul(size).add(x), positionLocal.y.mul(size).add(y), positionLocal.z.mul(size)) as unknown as Vec3Node;
-    kit.piece('schegge', { at: [0, 0, -15], entrance: 'none', loose: 0 }).group.add(crowd(new THREE.BoxGeometry(1, 1, 1), kit.custom(color, { position }), 14));
+    const position = positionLocal.mul(size).add(vec3(x, y, 0)) as unknown as Vec3Node;
+    crowd(kit.piece('schegge', { at: [0, 0, -15], entrance: 'none', loose: 0 }), new THREE.BoxGeometry(1, 1, 1), kit.custom(color, { position }), 14);
   }
 
   // ---------------------------------------------------------------- nebbia a piani
@@ -666,30 +801,35 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   /** Un colpo soffia via la nebbia per un momento. */
   const gust = uniform(0);
   /** Un banco ha tre creste che scorrono, una dietro l'altra, come passate di tempera. Al piede si perde, se no taglia il terreno con una riga. */
-  const fog = (name: string, z: number, [w, h]: readonly [number, number], seed: number, speed: number, strength: number, tone: number): void => {
+  const fog = (name: string, z: number, [w, h]: readonly [number, number], seed: number, speed: number, strength: number, wave: number): void => {
     const p = positionLocal.xy;
     const t = kit.time.mul(speed * flow);
     const high = uv().y;
-    const roll = kit.grain(vec2(p.x.mul(0.021).add(t).add(seed), seed * 3.1) as unknown as Vec2Node).r;
-    const curl = kit.grain(vec2(p.x.mul(0.07).add(t.mul(1.7)).add(seed), p.y.mul(0.16).add(seed)) as unknown as Vec2Node).r;
-    const wide = kit.grain(vec2(p.x.mul(0.014).sub(t.mul(0.5)).add(seed * 2.3), p.y.mul(0.03).add(seed)) as unknown as Vec2Node).a;
-    const crest = roll.mul(0.42).add(curl.mul(0.26)).add(0.24).sub(high).toVar();
+    const roll = kit.grain(vec2(p.x.mul(wave).add(t).add(seed), seed * 3.1) as unknown as Vec2Node).r;
+    const curl = kit.grain(vec2(p.x.mul(wave * 2.6).add(t.mul(1.7)).add(seed), p.y.mul(wave * 3).add(seed)) as unknown as Vec2Node).r;
+    const wide = kit.grain(vec2(p.x.mul(wave * 0.45).sub(t.mul(0.5)).add(seed * 2.3), seed) as unknown as Vec2Node).r;
+    const crest = roll.sub(0.5).mul(0.9).add(curl.sub(0.5).mul(0.5)).add(wide.sub(0.5).mul(0.6)).add(0.52).sub(high).toVar();
     // Dove cade questo punto sul piano del puntatore, visto da chi guarda.
-    const seen = varying(cameraPosition.xy.add(positionWorld.xy.sub(cameraPosition.xy).mul(cameraPosition.z.div(cameraPosition.z.sub(positionWorld.z)))), `vSeen${Math.round(seed * 100)}`) as unknown as Vec2Node;
+    const nearer = cameraPosition.z.div(cameraPosition.z.sub(positionWorld.z));
+    const seen = varying(cameraPosition.xy.add(positionWorld.xy.sub(cameraPosition.xy).mul(nearer)), `vSeen${Math.round(seed * 100)}`) as unknown as Vec2Node;
     const hole = float(1).sub(smoothstep(0.25, 1.25, length(seen.sub(hand)).add(curl.sub(0.5).mul(0.5)))).mul(touch);
-    const body = smoothstep(0, 0.07, crest).mul(0.4).add(smoothstep(0.13, 0.21, crest).mul(0.32)).add(smoothstep(0.28, 0.42, crest).mul(0.28)).toVar();
+    const body = smoothstep(0, 0.05, crest).mul(0.38).add(smoothstep(0.14, 0.2, crest).mul(0.3)).add(smoothstep(0.3, 0.42, crest).mul(0.32));
     const thin = float(1).sub(hole.mul(0.85)).mul(float(1).sub(gust.mul(0.7))).mul(float(1).sub(heat.mul(0.4)));
-    const alpha = body.mul(wide.mul(0.45).add(0.6)).mul(smoothstep(0, 0.14, high)).mul(float(1).sub(smoothstep(0.86, 1, high))).mul(thin).mul(strength);
-    const color = mix(redden(kit.tone('tint1', 0.05), 'secondary', 0.42, 0.75), redden(kit.tone('accent', tone), 'secondary', 0.05, 0.75), smoothstep(0.02, 0.36, crest)) as unknown as Vec3Node;
+    const foot = smoothstep(0.02, 0.44, high.add(curl.sub(0.5).mul(0.55)).add(roll.sub(0.5).mul(0.3)));
+    const alpha = body.mul(foot).mul(smoothstep(0, 0.32, high)).mul(float(1).sub(smoothstep(0.88, 1, high))).mul(thin).mul(strength);
+    const rim = redden(kit.tone('tint1', 0.25), 'secondary', 0.45, 0.75);
+    const core = redden(kit.tone('accent', 0.22), 'secondary', 0.08, 0.75);
+    const color = mix(rim, core, smoothstep(0.02, 0.36, crest)) as unknown as Vec3Node;
     const bank = kit.piece(name, { at: [0, GROUND + h / 2 - h * 0.06, z], entrance: 'none', loose: 0 });
-    bank.mesh(new THREE.PlaneGeometry(w, h), kit.veil(color, alpha as unknown as FloatNode));
+    bank.mesh(new THREE.PlaneGeometry(w, h), kit.veil(dimmed(color, 0.75), alpha as unknown as FloatNode));
   };
-  fog('nebbia-fondo', -16.5, [40, 5], 0.13, 0.004, 0.95, 0);
-  fog('nebbia-mezzo', -4.75, [22, 1.9], 0.41, 0.007, 0.8, 0);
-  fog('nebbia-vicina', -1.7, [15, 0.85], 0.77, 0.01, 0.55, 0.05);
+  fog('nebbia-fondo', -16.5, [40, 5.4], 0.13, 0.004, 0.95, 0.03);
+  fog('nebbia-mezzo', -4.9, [22, 2.2], 0.41, 0.007, 0.9, 0.062);
+  fog('nebbia-vicina', -0.24, [12, 1.1], 0.77, 0.01, 0.8, 0.12);
 
   // ---------------------------------------------------------------- stato
   const swing = new Spring({ stiffness: 26, damping: 1.7 });
+  const toll = new Spring({ stiffness: 30, damping: 1.1 });
   const doorway = new Spring({ stiffness: 90, damping: 11 });
   const flip = new Spring({ stiffness: 60, damping: 6.5 });
   const shine = new Spring({ stiffness: 60, damping: 10 });
@@ -706,6 +846,9 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   let still = 9;
   let shown = 0;
   let haunt = 0;
+  /** Dove sta adesso la presenza, e quanto si è avvicinata mentre reggi lo sguardo della luna. */
+  let spot: (typeof HAUNTS)[number] = HAUNTS[0];
+  let loom = 0;
   let isHeld = false;
   let hush = 0;
   /** Secondi alla prossima passeggiata, e se chi cammina si sente. */
@@ -714,7 +857,14 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   let lastPace = 99;
   let isNarrow = false;
   const pointerWas = new THREE.Vector2();
-  const lids = Array.from({ length: PAIRS }, (_, i) => ({ open: 0, want: i < WATCHING ? 1 : 0, rest: 2 + i * 0.4, blink: rnd(1, 5), x: 0, y: 0 }));
+  const lids = Array.from({ length: PAIRS }, (_, i) => ({
+    open: 0,
+    want: i < WATCHING ? 1 : 0,
+    rest: i < FRONT_ROW ? 9 + i * 2.5 : 2 + i * 0.4,
+    blink: rnd(1, 5),
+    x: 0,
+    y: 0,
+  }));
 
   // ---------------------------------------------------------------- aria: è lei a portare il rosso sulle case
   const AIR = { slot: 'accent', tone: -0.3, from: 12, to: 31, max: 0.8 } as const;
@@ -723,18 +873,29 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
   const airHot = new THREE.Vector3();
   const tintAir = (): void => {
     airRest.copy(bands.lit[slotIndex(AIR.slot)]!);
-    airRest.lerp(airHot.copy(airRest).multiplyScalar(0.1).addScaledVector(ink.value, 0.5), -AIR.tone);
-    air.value.copy(airRest).lerp(airHot.copy(bands.lit[slotIndex('secondary')]!), heat.value * 0.7);
-    airRange.value.x = AIR.from - heat.value * 6;
+    airRest.lerp(airHot.copy(airRest).multiplyScalar(0.1).addScaledVector(ink.value, 0.5), -AIR.tone + (1 + AIR.tone) * gloom.value * 0.94);
+    air.value.copy(airRest).lerp(airHot.copy(bands.lit[slotIndex('secondary')]!), heat.value * 0.8 * (1 - gloom.value));
+    airRange.value.set(AIR.from - Math.max(heat.value * 6, gloom.value * 6.5), AIR.to - gloom.value * 13, AIR.max + gloom.value * 0.12);
   };
 
-  /** Su uno schermo stretto i lati non si vedono: chi racconta si avvicina al centro. */
-  const huddle: readonly (readonly [SetPiece, number])[] = [[post, 1.1], ...friends.map(({ piece }) => [piece, 1.1] as const), [cottage, -1.8], [long, 1.9]];
+  /** Su uno schermo stretto i lati non si vedono e la luna copre il centro: chi racconta viene avanti, sotto la luna. */
+  const POST_SHIFT = 0.85;
+  const HOUSE_SHIFT = -1.8;
+  const BUSH_SHIFT = { x: 1.85, z: -1 } as const;
+  const huddle: readonly (readonly [piece: SetPiece, x: number, z: number])[] = [
+    [post, POST_SHIFT, 0], [sign, 1.02, 0.87], [bush, BUSH_SHIFT.x, BUSH_SHIFT.z], [cottage, HOUSE_SHIFT, 0], [thicket, 0.85, 0], [long, 1.9, 0],
+    ...friends.map(({ piece }) => [piece, 0.98, 2.15] as const),
+  ];
   const gather = (): void => {
-    for (const [piece, shift] of huddle) piece.group.position.x = isNarrow ? shift : 0;
+    for (const [piece, x, z] of huddle) {
+      piece.group.position.x = isNarrow ? x : 0;
+      piece.group.position.z = isNarrow ? z : 0;
+    }
     for (let i = 0; i < PAIRS; i++) {
-      const x = i === BEHIND_DOOR ? doorEye[0] : SPOTS[i]![0];
-      eyePlace.setX(i, isNarrow ? (i === BEHIND_DOOR ? x - 1.8 : x * 0.76) : x);
+      const [x, , z] = i === BEHIND_DOOR ? doorEye : SPOTS[i]!;
+      const isAtHome = i === BEHIND_DOOR || i === IN_ATTIC;
+      eyePlace.setX(i, !isNarrow || i === IN_BELFRY ? x : isAtHome ? x + HOUSE_SHIFT : i === IN_BUSH ? x + BUSH_SHIFT.x : x * 0.76);
+      eyePlace.setZ(i, isNarrow && i === IN_BUSH ? z + BUSH_SHIFT.z : z);
     }
     eyePlace.needsUpdate = true;
   };
@@ -775,17 +936,18 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
         peekElsewhere(i);
       } else if (lid.rest <= 0) {
         // Chi è aperto si stanca, chi è chiuso si affaccia se non sono già in troppi.
-        if (lid.want === 1 && awake > 4 && !reducedMotion && dark <= 0 && !isHeld) {
+        if (lid.want === 1 && awake > 6 && !reducedMotion && dark <= 0 && !isHeld) {
           lid.want = 0;
           awake--;
-        } else if (lid.want === 0 && awake < WATCHING) {
+        } else if (lid.want === 0 && (awake < WATCHING || i < FRONT_ROW)) {
           lid.want = 1;
           awake++;
         }
-        lid.rest = lid.want === 1 ? 5 + rnd(0, 6) : 1.5 + rnd(0, 4);
+        lid.rest = lid.want === 1 ? (i < FRONT_ROW ? 9 : 5) + rnd(0, 6) : i < FRONT_ROW ? 0.6 + rnd(0, 0.8) : 1.5 + rnd(0, 4);
       }
       if (lid.blink <= 0) lid.blink = 2.2 + rnd(0, 5);
-      const isShut = !reducedMotion && !isHeld && lid.blink < 0.16;
+      // Al buio, o mentre reggi lo sguardo della luna, nessuno batte ciglio.
+      const isShut = !reducedMotion && !isHeld && dark <= 0 && lid.blink < 0.16;
       const goal = isShut ? 0.08 : lid.want;
       lid.open = reducedMotion ? goal : lid.open + clamp(goal - lid.open, -0.5, 0.34);
       // Col puntatore lontano gli occhi vagano; se il cielo si rompe guardano in su, se reggi lo sguardo guardano te.
@@ -802,7 +964,7 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       }
       lid.x += (Math.round(lx * 3) / 3 - lid.x) * 0.6;
       lid.y += (Math.round(ly * 3) / 3 - lid.y) * 0.6;
-      eyeState.setXYZW(i, lid.open < 0.02 ? 0 : lid.open, lid.x, lid.y, isBig ? 0 : 0.8);
+      eyeState.setXYZW(i, lid.open < 0.02 ? 0 : lid.open, lid.x, lid.y, isBig ? 0 : i === IN_BELFRY ? AROUND_BELL : APART);
     }
     eyeState.needsUpdate = true;
   };
@@ -833,30 +995,30 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       still = moved > dt * 0.7 ? 0 : still + dt;
       hand.value.set(pointer.x, pointer.y);
       const wantsThere = still > 1.2 && safe <= 0;
-      if (shown === 0 && wantsThere) {
-        const { x, size } = HAUNTS[haunt++ % HAUNTS.length]!;
-        // Cresce ma la testa resta alla stessa altezza: è solo più vicina.
-        figure.group.position.set(isNarrow ? x * 0.6 : x, -10.9 * (size - 1), 0);
-        figure.group.scale.setScalar(size);
-      }
+      if (shown === 0 && wantsThere) spot = HAUNTS[haunt++ % HAUNTS.length]!;
+      loom += ((isHeld ? 1 : 0) - loom) * Math.min(1, dt * (isHeld ? 1.5 : 3.5));
       shown = reducedMotion ? 1 : clamp(shown + (wantsThere ? dt * 0.6 : -dt * 3), 0, 1);
       there.value = shown;
       touch.value += (presence * (1 - shown) - touch.value) * Math.min(1, dt * 5);
 
-      // ---- cielo rotto e luce rossa
+      // ---- cielo rotto e luce rossa: si guarda la luna, non il suono, che si sceglie in projects.json
       hot = Math.max(0, hot - dt);
-      const isWounded = hot > 0 || (moon.dalTaglio >= 0 && moon.dalTaglio < 9);
-      const warmth = clamp(heat.value + (isWounded ? dt * 3.2 : -dt * 0.42), 0, 1);
-      if (warmth !== heat.value) {
-        heat.value = warmth;
-        tintAir();
-      }
       if (moon.rotti > broken) {
+        hot = 2.6;
+        swing.kick(1.6);
         const angle = (BEARINGS[Math.min(moon.rotti, RINGS) - 1]! * Math.PI) / 180;
         bearing.value.set(Math.cos(angle), Math.sin(angle));
         since.value = reducedMotion ? 9 : 0;
       }
       broken = moon.rotti;
+      const isWounded = hot > 0 || (moon.dalTaglio >= 0 && moon.dalTaglio < 9);
+      const warmth = clamp(heat.value + (isWounded ? dt * 3.2 : -dt * 0.42), 0, 1);
+      const night = clamp(gloom.value + (dark > 0 ? dt * 5 : -dt * 1.8), 0, 1);
+      if (warmth !== heat.value || night !== gloom.value) {
+        heat.value = warmth;
+        gloom.value = night;
+        tintAir();
+      }
       since.value = Math.min(9, since.value + dt);
       const gap = (moon.rotti / RINGS) * 0.985;
       torn.value += (gap - torn.value) * Math.min(1, dt * (gap > torn.value ? 3.4 : 2));
@@ -864,9 +1026,10 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       gust.value = Math.max(0, gust.value - dt * 0.8);
       hush = Math.max(0, hush - dt);
 
-      // ---- lanterna
+      // ---- lanterna e campana
       swing.step(dt);
-      const breeze = reducedMotion ? 0 : Math.sin(time * 1.35) * 0.07 + Math.sin(time * 0.53) * 0.05;
+      toll.step(dt);
+      const breeze = Math.sin(time * 1.35) * 0.07 + Math.sin(time * 0.53) * 0.05;
       if (dark > 0) {
         dark -= dt;
         if (dark <= 0) emit({ type: 'sfx', id: 'lantern_door', gain: 0.35, rate: 1.15 });
@@ -939,12 +1102,14 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       if (!onTwos) return;
 
       watch(1 / 12, time, gaze.x, gaze.y, presence);
-      const lean = swing.value + breeze;
+      const lean = reducedMotion ? 0 : swing.value + breeze;
       lantern.group.rotation.z = lean;
-      lampAt[0] = LAMP.x + Math.sin(lean) * 0.4 + (isNarrow ? 1.1 : 0);
+      bell.group.rotation.z = reducedMotion ? 0 : clamp(toll.value, -1, 1);
+      lampAt[0] = LAMP.x + Math.sin(lean) * 0.4 + (isNarrow ? POST_SHIFT : 0);
       lampLight.radius = 0.001 + LAMP.radius * flame.value;
       lantern.setGlow(flame.value);
-      hinge.group.rotation.y = doorway.value;
+      wick.group.scale.setScalar(Math.max(0.001, flame.value));
+      hinge.group.rotation.y = -doorway.value;
       sign.group.rotation.y = flip.value;
       sign.group.rotation.z = reducedMotion ? 0 : Math.sin(time * 1.1) * 0.012 + flip.velocity * 0.012;
       const glow = clamp(shine.value, 0, 1);
@@ -955,26 +1120,32 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       for (const { piece, head, arms, isWrong, wave, turn, stand } of friends) {
         // I copiati respirano insieme; quello sbagliato è un attimo in ritardo.
         const breath = reducedMotion ? 0 : Math.sin(time * 1.9 - (isWrong ? 0.8 : 0));
-        const look = reducedMotion ? 0 : gaze.x * 0.55 * presence;
+        // Rimasto solo, quello vero cerca gli altri.
+        const search = safe > 0.6 && safe < 4.2 && !isWrong ? Math.sin(safe * 2.6) * 0.8 : 0;
+        const look = reducedMotion ? 0 : gaze.x * 0.55 * presence + search;
         const flap = wave.value > 0.6 && !reducedMotion ? Math.sin(time * 13) * 0.24 : 0;
         head.group.rotation.set(-gaze.y * 0.2 * presence - heat.value * 0.35, turn.value + look, (isWrong ? 0.1 : 0) + breath * 0.02);
-        arms[0].group.rotation.z = -0.03 - breath * 0.02 - (isWrong ? wave.value * 2.7 + flap : 0);
-        arms[1].group.rotation.z = 0.03 + breath * 0.02 + (isWrong ? 0 : wave.value * 2.7 + flap);
+        arms[0].group.rotation.z = -0.03 - breath * 0.02;
+        arms[1].group.rotation.z = 0.03 + breath * 0.02 + wave.value * 2.75 + flap;
         const height = Math.max(0.001, stand.value);
         piece.group.scale.set(1 + (1 - height) * 0.3, height, 1 + (1 - height) * 0.3);
         piece.group.visible = height > 0.03;
         piece.group.position.y = beat * 0.05 + Math.max(0, breath) * 0.008;
       }
+      // Cresce ma la testa resta alla stessa altezza: è solo più vicina.
+      const size = spot.size * (1 + loom * 0.24);
+      figure.group.scale.setScalar(size);
+      figure.group.position.set(spot.x * (isNarrow ? 0.6 : 1), -10.9 * (size - 1), 0);
       figure.group.rotation.z = reducedMotion ? 0 : Math.sin(time * 0.4) * 0.012;
     },
     onEvent(event) {
       if (event.type === 'rim') {
+        // Reggere lo sguardo della luna: si aprono tutti gli occhi, e anche chi dava le spalle si volta.
         isHeld = event.power > 1;
         for (let i = 0; isHeld && i < SPOTS.length; i++) peek(i, 3 + (i % 4) * 0.4);
-      } else if (event.type === 'sfx' && event.id === 'bone_crack') {
-        hot = 2.6;
-        swing.kick(1.6);
-      }
+        if (isHeld) wrong.turn.target = stare = 0;
+        else if (stare <= 0) wrong.turn.target = Math.PI;
+      } else if (event.type === 'sfx' && event.id === 'bronze_bell') toll.kick(4.6);
     },
     onImpact(_origin, strength) {
       gust.value = Math.min(1, 0.5 + strength * 0.6);
@@ -1017,16 +1188,16 @@ export function create({ kit, rig, materials, emit, reducedMotion }: SetContext)
       } else friends.forEach((friend, i) => (friend.wait = i * 0.14 + (friend.isWrong ? 0.4 : 0)));
     },
     onEnter() {
-      hot = dark = ajar = stare = safe = hush = shown = 0;
+      hot = dark = ajar = stare = safe = hush = shown = loom = 0;
       isHeld = isSlamming = isHeard = false;
-      heat.value = gust.value = there.value = calm.value = 0;
+      heat.value = gloom.value = gust.value = there.value = calm.value = 0;
       broken = moon.rotti;
       torn.value = (broken / RINGS) * 0.985;
       scar.value = moon.scivolo > 0.02 ? 0.99 : 0;
       since.value = 9;
       still = 0.5;
       flame.value = 1;
-      for (const spring of [swing, doorway, flip, shine]) spring.snap(0);
+      for (const spring of [swing, toll, doorway, flip, shine]) spring.snap(0);
       guest.group.visible = false;
       walker.value = 20;
       stroll = 7;
