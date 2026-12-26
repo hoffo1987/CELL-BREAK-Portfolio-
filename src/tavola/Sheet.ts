@@ -57,8 +57,8 @@ const OPENING = 0.78;
 const ENTERING = 0.6;
 /** Quanto ci si ferma su una vignetta prima che prenda vita. */
 const DWELL = 0.34;
-/** Dal palco alla stampa, e ritorno. */
-const FADE = 0.13;
+/** Quanto ci mettono i punti del retino a bucare la stampa, e a richiudersi. */
+const PUNCH = 0.17;
 const PRINTING = 0.85;
 /** Vita di una pennellata. */
 const WET = 1.5;
@@ -454,7 +454,7 @@ export class Sheet {
     // Prima di cambiare scena la vignetta di prima torna stampata.
     if (this.alive !== null) {
       this.alive = null;
-      await this.after(FADE);
+      await this.after(PUNCH);
       if (isStale()) return;
     }
     const direction = index < this.onStage ? -1 : 1;
@@ -510,7 +510,7 @@ export class Sheet {
       hop.target = isChosen && this.phase === 'open' && this.onStage !== i && !reducedMotion ? LEAP : 0;
       mark.target = isChosen && this.isKeyed && this.phase === 'open' ? 1 : 0;
       const hole = i === this.alive || (!this.canLive && i === this.onStage && this.progress < 0.01 && this.phase === 'entering') ? 1 : 0;
-      const live = clamp(panel.live + Math.sign(hole - panel.live) * (reducedMotion ? 1 : dt / FADE), 0, 1);
+      const live = clamp(panel.live + Math.sign(hole - panel.live) * (reducedMotion ? 1 : dt / PUNCH), 0, 1);
       if (reducedMotion) {
         flood.snap(flood.target);
         mark.snap(mark.target);

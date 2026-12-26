@@ -116,6 +116,17 @@ vec4 inkless(sampler2D plate, vec2 uv, vec2 reach) {
   return best;
 }
 
+/**
+ * Quanto della stampa resta mentre la vignetta prende vita: i punti del retino si bucano e si allargano finché sotto non c'è solo il palco.
+ * Una dissolvenza farebbe dell'oggetto un velo doppio, stampato e vero insieme.
+ */
+float unpunched(vec2 page) {
+  float aa = 0.75 / (uDots * uScale);
+  float r = mix(-aa, 0.7072 + aa, uLive);
+  vec2 q = TURN * page / uDots;
+  return smoothstep(r - aa, r + aa, length(q - floor(q) - 0.5));
+}
+
 /** Inchiostro di un punto di retino: neri sulla carta finché è chiaro, bianchi sul nero quando è scuro. */
 float screentone(float level, float away) {
   float aa = 0.75 / (uDots * uScale);
@@ -200,7 +211,7 @@ void main() {
   painting *= mix(0.62, 1.0, smoothstep(0.0, 7.0, wet));
   vec3 picture = mix(printed, painting, max(body, spray * step(-20.0, wet)) * uHasPicture);
 
-  vec4 inner = vec4(picture, 1.0) * (1.0 - uLive);
+  vec4 inner = vec4(picture, 1.0) * unpunched(vPage);
   float rough = (grit.g - 0.5) * 1.1;
   float frame = 1.0 - clamp((edge - uBorder - rough) * uScale + 0.5, 0.0, 1.0);
   float mark = (1.0 - clamp((edge - uBorder - uMark * 7.0) * uScale + 0.5, 0.0, 1.0)) * step(0.01, uMark);
@@ -231,7 +242,8 @@ void main() {
   vec4 cut = textureLod(uFigure, uv, max(0.0, level - 0.35));
   float clip = clamp((edgeOf(vPage, uCellSlant) + uPop) * uScale + 0.5, 0.0, 1.0);
   float appear = clamp(uInked * 2.6 - 0.9, 0.0, 1.0);
-  float alpha = cut.a * clip * (1.0 - uLive) * step(texture(uGrain, vPage / 180.0).r * 0.98, appear);
+  float kept = unpunched(vPage);
+  float alpha = cut.a * clip * kept * step(texture(uGrain, vPage / 180.0).r * 0.98, appear);
   if (uShadow > 0.0) {
     color = vec4(uInk, 1.0) * alpha * uShadow;
     return;
@@ -251,7 +263,7 @@ void main() {
   float black = 1.0 - min(smoothstep(-0.03, 0.05, here * 1.9 - around * 0.98 - 0.06), smoothstep(0.17, 0.26, here));
   vec3 printed = mix(uPaper, uInk, max(tone, black));
   // Un filo di china fuori dal bordo bianco: l'oggetto si stacca dal disegno che ha dietro.
-  float rim = smoothstep(0.03, 0.2, textureLod(uFigure, uv, level + 1.35).a) * clip * (1.0 - uLive) * smoothstep(0.3, 0.8, appear);
+  float rim = smoothstep(0.03, 0.2, textureLod(uFigure, uv, level + 1.35).a) * clip * kept * smoothstep(0.3, 0.8, appear);
   float wet = wetness(vPage, grit);
   float body = clamp(wet * uScale * 0.7 + 0.5, 0.0, 1.0);
   vec3 painted = cut.rgb / max(cut.a, 0.02);
