@@ -20,20 +20,41 @@ export interface TitlePlace {
   framing: Framing;
 }
 
+/** Metà di un varco troppo stretto, in caselle della sagoma: da lì di una lettera si vede solo una scheggia. */
+const SLIT = 2;
+
 const SIDE = MASK + 1;
 const tables = new WeakMap<Silhouette, Float64Array>();
+
+/** Ogni casella prende il valore più alto, o più basso, tra quelle che ha intorno. Oltre il bordo non c'è niente. */
+function spread(cells: Uint8Array, isGrowing: boolean): Uint8Array {
+  const at = (row: number, column: number): number => (row < 0 || column < 0 || row >= MASK || column >= MASK ? 0 : cells[row * MASK + column]!);
+  return cells.map((_, i) => {
+    for (let dy = -SLIT; dy <= SLIT; dy++) {
+      for (let dx = -SLIT; dx <= SLIT; dx++) {
+        if (at(Math.floor(i / MASK) + dy, (i % MASK) + dx) === (isGrowing ? 1 : 0)) return isGrowing ? 1 : 0;
+      }
+    }
+    return isGrowing ? 0 : 1;
+  });
+}
 
 /** Per ogni casella, quanta sagoma c'è sopra e a sinistra: con quattro letture si sa quanto ne copre qualsiasi riquadro. */
 function tableOf(silhouette: Silhouette): Float64Array {
   const known = tables.get(silhouette);
   if (known) return known;
-  const table = new Float64Array(SIDE * SIDE);
   const perRow = MASK / 4;
+  const drawn = Uint8Array.from({ length: MASK * MASK }, (_, i) => {
+    const [row, column] = [Math.floor(i / MASK), i % MASK];
+    return (parseInt(silhouette.mask[row * perRow + (column >> 2)]!, 16) >> (3 - (column & 3))) & 1;
+  });
+  // Gli anelli della Luna sono un merletto: tra un osso e l'altro il bianco si vede, ma nessuna lettera si legge.
+  const closed = spread(spread(drawn, true), false);
+  const table = new Float64Array(SIDE * SIDE);
   for (let row = 0; row < MASK; row++) {
     let run = 0;
     for (let column = 0; column < MASK; column++) {
-      const digit = parseInt(silhouette.mask[row * perRow + (column >> 2)]!, 16);
-      run += (digit >> (3 - (column & 3))) & 1;
+      run += closed[row * MASK + column]! | drawn[row * MASK + column]!;
       table[(row + 1) * SIDE + column + 1] = table[row * SIDE + column + 1]! + run;
     }
   }

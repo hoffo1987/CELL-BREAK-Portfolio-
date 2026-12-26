@@ -15,7 +15,9 @@ const WORTH_SPACING = 0.8;
  * Dietro l'oggetto la parola gli fa posto: la riga si può spezzare in due pezzi, uno per lato, e il vuoto in mezzo lo copre lui.
  * Una lettera vale per intero se se ne vede almeno `full`, niente sotto `none`; il resto sono i pesi con cui si sceglie.
  */
-const LEGIBLE = { none: 0.18, full: 0.6 };
+const LEGIBLE = { none: 0.25, full: 0.75 };
+/** Una lettera persa non toglie solo sé stessa: spezza la lettura della parola. Costa anche questa parte di una lettera intera. */
+const LOST = 0.5;
 /** Quanto conta la superficie bianca, rispetto al leggere tutte le lettere. */
 const INK = 0.4;
 /** Quanto costa spezzare una riga dentro una parola o tra due, darle due larghezze diverse ai due lati, e lasciare un vuoto che l'oggetto non copre. */
@@ -124,7 +126,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
   const seen = (x: number, w: number): number => 1 - (shade((x + w * 0.96) / width) - shade((x + w * 0.04) / width)) / ((w * 0.92) / width);
   const legible = (share: number): number => {
     const t = Math.min(1, Math.max(0, (share - LEGIBLE.none) / (LEGIBLE.full - LEGIBLE.none)));
-    return (t * t * (3 - 2 * t)) / count;
+    return (t * t * (3 - 2 * t) * (1 + LOST) - LOST) / count;
   };
 
   // La riga intera, come se l'oggetto non ci fosse.
@@ -268,7 +270,7 @@ export function composeTitle(
   const one = stack([title]);
   if (!titleLines) return one.lines;
   const more = stack(titleLines);
-  return more.score > one.score * (shadow ? 1 : 1.02) ? more.lines : one.lines;
+  return more.score > one.score * (shadow ? 0.96 : 1.02) ? more.lines : one.lines;
 }
 
 /** Rumore stabile per lettera, -1..1: sul lato B la stessa parola è sempre storta nello stesso modo. */
