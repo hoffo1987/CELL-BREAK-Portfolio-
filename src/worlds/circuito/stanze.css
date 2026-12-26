@@ -1,0 +1,403 @@
+/* Le sette parti di «Dentro il sito»: pagine del rotolo, staccate da una perforazione. */
+
+.ci-rooms {
+  margin-top: 0.4rem;
+}
+.ci-room {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Meno di così e la camera sarebbe già in viaggio verso la parte dopo. */
+  min-height: 68cqh;
+  padding-block: 2.2rem 2.4rem;
+}
+.ci-room + .ci-room::before {
+  content: '';
+  position: absolute;
+  inset: -2px calc(3px - var(--pad)) auto;
+  height: 4px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ci-shade) 55%, transparent) 1.2px, #0000 1.7px) 0 0 / 0.55rem 4px;
+}
+.ci-room dt {
+  color: var(--ci-green);
+  font: 700 1.6rem/1.15 var(--ci-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ci-room dd {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 0.7rem;
+}
+.ci-room p {
+  max-width: 60ch;
+}
+
+/* ------------------------------------------------------------ una carta, dieci forme */
+
+/* Quattro strisce tirate fuori dal taglio del foglio, ognuna lunga a modo suo. */
+.ci-forms {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.7rem 0 1.5rem calc(3px - var(--pad));
+  padding: 0;
+  list-style: none;
+}
+.ci-forms li {
+  filter: drop-shadow(0 0.3rem 0.45rem #0c1d1a38);
+  transition: translate 420ms var(--ci-frena);
+}
+.ci-forms li:nth-child(1) {
+  margin-right: 6%;
+}
+.ci-forms li:nth-child(3) {
+  margin-right: 11%;
+}
+.ci-forms li:nth-child(4) {
+  margin-right: 4%;
+}
+.ci-forms li:nth-child(2) {
+  transition-delay: 60ms;
+}
+.ci-forms li:nth-child(3) {
+  transition-delay: 120ms;
+}
+.ci-forms li:nth-child(4) {
+  transition-delay: 180ms;
+}
+.ci-forms:not([data-seen]) li {
+  translate: -100% 0;
+}
+.ci-forms li > * {
+  --cut: 2px;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  width: 100%;
+  min-height: 3.6rem;
+  padding: 0.4rem 2.4rem 0.4rem var(--pad);
+  border: 0;
+  background: linear-gradient(var(--ci-paper), var(--ci-low));
+  color: var(--ci-ink);
+  font: 600 1.08rem/1.25 var(--ci-display);
+  text-align: start;
+  /* Il capo della striscia è tagliato in sbieco. */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.3rem) 100%, 0 100%);
+  box-shadow: inset 0 var(--cut) 0 var(--ci-copper), inset 0 calc(-1 * var(--cut)) 0 var(--ci-copper);
+  transition: box-shadow 160ms;
+}
+.ci-forms button {
+  cursor: pointer;
+}
+.ci-forms button:hover {
+  --cut: 4px;
+}
+.ci-forms button:focus-visible {
+  outline-offset: -6px;
+}
+/* La forma che la carta ha adesso è di smalto. */
+.ci-forms button[data-qui='true'] {
+  background: linear-gradient(100deg, #0c7f70, #07423d);
+  color: #fff;
+}
+.ci-form {
+  flex: none;
+  width: 3.9rem;
+  height: 2.8rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.ci-form path {
+  stroke-dasharray: 1 1;
+}
+.ci-form path:nth-child(3n + 2) {
+  stroke: var(--ci-copper);
+}
+.ci-forms button[data-qui='true'] path:nth-child(3n + 2) {
+  stroke: #f2b277;
+}
+/* Indicandola, le dodici strisce del disegno si stendono una dopo l'altra. */
+.ci-forms button:is(:hover, :focus-visible) .ci-form path {
+  animation: ci-stendi 240ms var(--ci-frena) calc(var(--i) * 20ms) backwards;
+}
+@keyframes ci-stendi {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ------------------------------------------------------------ parole in filigrana */
+
+/* La lampada ha un suo peso: insegue il puntatore, non gli sta attaccata. */
+@property --lx {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 74%;
+}
+@property --ly {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 66%;
+}
+.ci-room dd.ci-water {
+  /* Il nucleo è scuro quanto basta perché le lettere color carta superino 3:1. */
+  --lamp: #a9672c;
+  --lamp-far: #ecd3a4;
+  --lx: var(--x, 36%);
+  --ly: var(--y, 62%);
+  position: relative;
+  justify-content: space-between;
+  gap: 1.6rem;
+  margin: 0 calc(3px - var(--pad)) -2.4rem;
+  padding: 0.7rem calc(var(--pad) - 3px) 2rem;
+  overflow: hidden;
+  touch-action: pan-y;
+  transition: --lx 260ms ease-out, --ly 260ms ease-out;
+}
+.ci[data-notte='true'] .ci-water {
+  --lamp: #e2a548;
+  --lamp-far: #5a683c;
+}
+.ci-water::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 17rem at var(--lx) var(--ly), var(--lamp) 0, color-mix(in srgb, var(--lamp) 60%, var(--lamp-far)) 34%, var(--lamp-far) 66%, #0000 100%);
+  /* In alto l'alone si perde nella carta: tagliato dritto si vedrebbe l'orlo del riquadro. */
+  mask: linear-gradient(#0000, #000 7rem);
+}
+.ci-water p {
+  position: relative;
+}
+/* Le parole hanno il colore della carta: ci sono sempre, e si vedono solo dove dietro c'è luce. */
+.ci-words {
+  position: relative;
+  color: var(--ci-paper);
+  font: 700 clamp(2rem, 9.4cqw, 4.1rem)/0.98 var(--ci-display);
+  letter-spacing: -0.03em;
+  /* Nessuna parola resta sola sulla sua riga. */
+  text-wrap: balance;
+}
+.ci-words span {
+  display: block;
+}
+.ci-water[data-seen] {
+  animation: ci-lampada 700ms ease-out backwards;
+}
+@keyframes ci-lampada {
+  from {
+    --lx: -30%;
+  }
+}
+
+/* ------------------------------------------------------------ le scintille */
+
+.ci-sparks {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.ci-sparks button {
+  display: block;
+  width: 100%;
+  height: clamp(3rem, 9cqh, 4.6rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ci-green);
+  cursor: pointer;
+}
+.ci-sparks button:focus-visible {
+  outline-offset: -4px;
+}
+.ci-sparks [data-onda='bellissima'] {
+  color: #d68c00;
+}
+.ci-sparks [data-onda='ridere'] {
+  color: #b4652a;
+}
+.ci-sparks [data-onda='commosso'] {
+  color: var(--ci-rose);
+}
+.ci[data-notte='true'] .ci-sparks [data-onda='bellissima'] {
+  color: #f4b73f;
+}
+.ci[data-notte='true'] .ci-sparks [data-onda='ridere'] {
+  color: #e39a5e;
+}
+.ci-sparks svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: clip-path 520ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+.ci-sparks li:nth-child(2) svg {
+  transition-delay: 60ms;
+}
+.ci-sparks li:nth-child(3) svg {
+  transition-delay: 120ms;
+}
+.ci-sparks li:nth-child(4) svg {
+  transition-delay: 180ms;
+}
+.ci-sparks:not([data-seen]) svg {
+  clip-path: inset(-40% 100% -40% 0);
+}
+.ci-sparks[data-seen] svg {
+  clip-path: inset(-40% 0 -40% 0);
+}
+.ci-sparks g {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* Indicata si alza, come nella stanza. */
+.ci-sparks button:is(:hover, :focus-visible) g {
+  transform: scaleY(1.4);
+}
+.ci-sparks path {
+  stroke-width: 1.1;
+}
+.ci-sparks path:nth-child(2) {
+  stroke-width: 3.4;
+}
+.ci-sparks .ci-spark {
+  stroke: #fff4d6;
+  stroke-width: 4.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.045 2;
+  stroke-dashoffset: 0.045;
+  filter: drop-shadow(0 0 2.5px #f4a823) drop-shadow(0 0 6px #f4a823);
+  animation: ci-corre 850ms cubic-bezier(0.3, 0.1, 0.7, 1) forwards;
+}
+@keyframes ci-corre {
+  to {
+    stroke-dashoffset: -1.02;
+  }
+}
+
+/* ------------------------------------------------------------ il foglio */
+
+.ci-page {
+  --q: 1.75rem;
+  --ruled: color-mix(in srgb, var(--ci-green) 26%, transparent);
+  position: relative;
+  justify-content: space-between;
+  gap: var(--q);
+  padding: calc(var(--q) * 1.5) calc(var(--pad) - 3px) var(--q) calc(var(--pad) + 1.6rem);
+  line-height: var(--q);
+  box-shadow: inset 0 1px 0 var(--ci-line), inset 0 -1px 0 var(--ci-line);
+}
+/* Le righe e le colonne sono due mani di inchiostro: cambiando carta una delle due si ritira. */
+.ci-page::before,
+.ci-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--ruled) 1px, #0000 1px) 0 0 / 100% var(--q);
+  pointer-events: none;
+  transition: clip-path 440ms cubic-bezier(0.4, 0, 0.3, 1);
+}
+.ci-page::after {
+  background: linear-gradient(90deg, var(--ruled) 1px, #0000 1px) 0 0 / var(--q) 100%;
+}
+.ci-page:is(:not([data-seen]), [data-carta='bianca'])::before {
+  clip-path: inset(0 100% 0 0);
+}
+.ci-page:is(:not([data-seen]), [data-carta='bianca'], [data-carta='righe'])::after {
+  clip-path: inset(0 0 100% 0);
+}
+.ci-page > * {
+  position: relative;
+  z-index: 1;
+}
+.ci-page > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.ci .ci-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.ci-tab::before {
+  content: '';
+  width: 1.3rem;
+  height: 1.3rem;
+  background: #fffdf6;
+  box-shadow: 0 0 0 1px #0c1d1a59;
+}
+.ci-tab[data-carta='righe']::before {
+  background: repeating-linear-gradient(#fffdf6 0 0.26rem, #0b7f70 0.26rem calc(0.26rem + 1px));
+}
+.ci-tab[data-carta='quadretti']::before {
+  background:
+    repeating-linear-gradient(#0000 0 0.26rem, #0b7f70 0.26rem calc(0.26rem + 1px)),
+    repeating-linear-gradient(90deg, #fffdf6 0 0.26rem, #0b7f70 0.26rem calc(0.26rem + 1px));
+}
+.ci .ci-tab[aria-pressed='true'] {
+  background: linear-gradient(135deg, #0c7f70, #07423d);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------ schermi stretti: in piedi o sdraiato, sul telefono la scheda è stretta uguale */
+
+/* Le tre carte stanno su una riga sola anche in una scheda stretta. */
+@media (max-width: 1180px) {
+  .ci .ci-page > div {
+    gap: 0.5rem;
+  }
+  .ci .ci-page .ci-tab {
+    --side: 0.7rem;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .ci-room {
+    min-height: 88cqh;
+    padding-block: 1.8rem 2rem;
+  }
+  .ci-room dt {
+    font-size: 1.45rem;
+  }
+  .ci-forms li > * {
+    gap: 0.8rem;
+    padding-right: 1.8rem;
+    font-size: 1rem;
+  }
+  .ci-form {
+    width: 3.2rem;
+    height: 2.3rem;
+  }
+  .ci-room dd.ci-water {
+    margin-bottom: -2rem;
+  }
+  .ci-page {
+    padding-left: calc(var(--pad) - 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Senza corsa: l'onda si accende intera e poi si spegne. A contare è il ritardo, perché la base accorcia ogni animazione a 1 ms. */
+  .ci-sparks .ci-spark {
+    stroke-dasharray: none;
+    animation: ci-si-spegne 1ms 900ms forwards;
+  }
+  @keyframes ci-si-spegne {
+    to {
+      opacity: 0;
+    }
+  }
+}

@@ -1,0 +1,78 @@
+/* Le schermate da vicino: un foglio in filigrana, col segno del circuito e le quattro onde dentro la carta. */
+.lightbox[data-world='circuito'] {
+  --lb-back: #ece6d6;
+  --lb-ink: #0c1d1a;
+  --lb-face: linear-gradient(#f6f3e9, #e9e3d1);
+  --lb-line: #0000;
+  --lb-font: 500 1rem/1.45 'Instrument Sans', system-ui, sans-serif;
+  --lb-radius: 1px;
+  --lb-focus: #0a6f62;
+  /* Un taglio di rame: scuro, chiaro, e di nuovo scuro. */
+  --lb-edge: 0 0 0 1px #8a4d22, 0 0 0 4px #c77a3e, 0 0 0 5px #f0b27c, 0 0 0 6px #8a4d22, 0 1.6rem 3rem #0c1d1a47;
+}
+.lightbox[data-world='circuito']::backdrop {
+  background:
+    radial-gradient(60% 55% at 50% 42%, #fffaf0 0, #fffaf000 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='256' fill='none' stroke='%23fffdf6' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M58 44A26 26 0 1 0 58 84M36 64H64'/%3E%3Cpath d='M250 172A26 26 0 1 0 250 212M228 192H256'/%3E%3Cg stroke-width='3'%3E%3Cpath d='M96 64q12-26 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0'/%3E%3Cpath d='M-96 192q8-26 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0M288 192q8-26 16 0t16 0t16 0t16 0t16 0t16 0'/%3E%3C/g%3E%3C/svg%3E")
+      0 0 / 24rem 16rem,
+    #ddd5c0;
+}
+.lightbox[data-world='circuito'] .lb-bar {
+  padding-top: 1rem;
+  background: var(--lb-face);
+  box-shadow: inset 0 3px 0 #c77a3e, 0 -0.6rem 1.4rem #0c1d1a1f;
+}
+.lightbox[data-world='circuito'] .lb-bar button {
+  --cut: 2px;
+  padding-inline: 1.1rem;
+  border: 0;
+  font: 600 1rem/1.2 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  box-shadow: inset 0 var(--cut) 0 #c77a3e, inset 0 calc(-1 * var(--cut)) 0 #c77a3e, 0 0.3rem 0.8rem #0c1d1a2e;
+  transition: box-shadow 160ms;
+}
+.lightbox[data-world='circuito'] .lb-bar button:is(:hover:not(:disabled), :focus-visible) {
+  --cut: 4px;
+  background: var(--lb-face);
+  color: var(--lb-ink);
+}
+.lightbox[data-world='circuito'] .lb-bar button:focus-visible {
+  outline: 3px solid var(--lb-focus);
+  outline-offset: 3px;
+}
+.lightbox[data-world='circuito'] .lb-bar .lb-close,
+.lightbox[data-world='circuito'] .lb-bar .lb-close:is(:hover, :focus-visible):not(:disabled) {
+  background: linear-gradient(135deg, #0c7f70, #07423d);
+  color: #fff;
+}
+.lightbox[data-world='circuito'] .lb-bar button:disabled {
+  opacity: 0.55;
+}
+/* Di notte è lo stesso foglio, spento: la filigrana resta appena più chiara della carta. */
+.ci[data-notte='true'] ~ .lightbox {
+  --lb-back: #10241f;
+  --lb-ink: #eef3ec;
+  --lb-face: linear-gradient(#1c3a35, #15302b);
+  --lb-focus: #5eead4;
+}
+.ci[data-notte='true'] ~ .lightbox::backdrop {
+  background-color: #15302b;
+  background-blend-mode: soft-light;
+}
+
+/* Su un telefono in piedi una riga sola non basta e allargherebbe tutto il foglio: sopra si sfoglia, sotto si guarda da vicino e si chiude. */
+@media (max-width: 40rem) {
+  .lightbox[data-world='circuito'] .lb-bar > div {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .lightbox[data-world='circuito'] .lb-bar > div > * {
+    grid-column: span 2;
+  }
+  .lightbox[data-world='circuito'] .lb-bar > div > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .lightbox[data-world='circuito'] .lb-bar button {
+    padding-inline: 0.3rem;
+  }
+}
