@@ -28,9 +28,13 @@ export function applyTheme({ documentElement }: Document, project: ProjectEntry,
   if (!hasRelativeColors) style.setProperty('--on-accent', parseOklch(theme.accentOklch).l > 0.6 ? '#000' : '#fff');
 }
 
-export function useThemeVariables(project: ProjectEntry, palette: ThemeOverride | null): void {
+/** Lo stesso colore di `--paper`, per la barra del browser: lì le variabili CSS non arrivano. */
+const PAPER = '#f0ece4';
+
+/** `isPaper`: la pagina è di carta, sotto la copertina o sulla tavola. Sui telefoni la barra del browser le va dietro. */
+export function useThemeVariables(project: ProjectEntry, palette: ThemeOverride | null, isPaper = false): void {
+  useLayoutEffect(() => applyTheme(document, project, palette), [project, palette]);
   useLayoutEffect(() => {
-    applyTheme(document, project, palette);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color((palette ?? project.theme).bgOklch));
-  }, [project, palette]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isPaper ? PAPER : color((palette ?? project.theme).bgOklch));
+  }, [project, palette, isPaper]);
 }

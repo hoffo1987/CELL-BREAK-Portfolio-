@@ -21,8 +21,10 @@
         const query = new URLSearchParams(location.search);
         const isWanted = !query.has('solo') && query.get('view') !== 'deck' && !sessionStorage.getItem('cell-break:cover');
         const isWelcome = !matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
-        if ((isWanted || query.has('cover')) && isWelcome && 'transferControlToOffscreen' in HTMLCanvasElement.prototype)
+        if ((isWanted || query.has('cover')) && isWelcome && 'transferControlToOffscreen' in HTMLCanvasElement.prototype) {
           document.documentElement.dataset.cover = '';
+          document.querySelector('meta[name="theme-color"]').content = '#f0ece4';
+        }
       } catch {
         // Senza memoria di sessione si entra direttamente.
       }

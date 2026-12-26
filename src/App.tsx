@@ -647,7 +647,7 @@ export function App() {
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
-  useThemeVariables(project, palette);
+  useThemeVariables(project, palette, isCovered || indexOpen);
 
   useEffect(() => {
     engine.current?.setThemeOverride(palette);
