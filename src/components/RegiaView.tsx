@@ -7,6 +7,7 @@ import { useThemeVariables } from '../state/theme';
 import { DeckDevices } from './DeckDevices';
 import { MiniPlayer } from './MiniPlayer';
 import { ModeSwitch } from './ModeSwitch';
+import { piecesLabel } from './pieces';
 import { ControlButton } from '../worlds/parts';
 import { TelemetryDeck } from './TelemetryDeck';
 
@@ -95,8 +96,7 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
           <h2 id="regia-palco">Sul palco</h2>
           <div className="regia-row">
             <button type="button" className="btn is-accent" data-on={exploded} onClick={() => dispatch({ type: 'explode' })}>
-              {/* Senza 3D non si smonta niente: si legge quali sono i pezzi. */}
-              {flat ? (exploded ? 'Chiudi i pezzi' : 'Pezzi') : exploded ? 'Ricomponi' : 'Smonta'}
+              {piecesLabel(flat, exploded)}
             </button>
             <button type="button" className="btn" data-on={drawerOpen} onClick={() => dispatch({ type: 'drawer' })}>
               {drawerOpen ? 'Esci dal progetto' : 'Entra nel progetto'}

@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { createContext, type ReactNode, use, useEffect, useRef } from 'react';
 import { invokerProps } from '../components/invoker';
+import { piecesLabel } from '../components/pieces';
 import type { ArtifactControl } from '../engine/artifacts/types';
 import { neighbours } from '../state/projects';
 import type { Dispatch } from '../state/store';
@@ -35,6 +36,18 @@ export function Pager({ project, dispatch }: { project: ProjectEntry; dispatch: 
   );
 }
 
+/** true = il mondo si legge senza 3D. Lo dice la cornice comune. */
+export const FlatContext = createContext(false);
+
+/** Apre e chiude i pezzi. A cambiare è il nome: dire anche «premuto» lo contraddirebbe, e chi lo disegna acceso usa `data-on`. */
+export function PiecesButton({ isExploded, dispatch, className }: { isExploded: boolean; dispatch: Dispatch; className?: string }) {
+  return (
+    <button type="button" className={className} data-on={isExploded} onClick={() => dispatch({ type: 'explode' })}>
+      {piecesLabel(use(FlatContext), isExploded)}
+    </button>
+  );
+}
+
 /** Comandi fisici dell'oggetto, più l'apertura dei pezzi. */
 export function Controls({ controls, isExploded, dispatch }: { controls: readonly ArtifactControl[]; isExploded: boolean; dispatch: Dispatch }) {
   return (
@@ -42,9 +55,7 @@ export function Controls({ controls, isExploded, dispatch }: { controls: readonl
       {controls.map((control) => (
         <ControlButton key={control.id} control={control} dispatch={dispatch} className="w-key" />
       ))}
-      <button type="button" className="w-key" aria-pressed={isExploded} onClick={() => dispatch({ type: 'explode' })}>
-        {isExploded ? 'Ricomponi' : 'Smonta'}
-      </button>
+      <PiecesButton className="w-key" isExploded={isExploded} dispatch={dispatch} />
     </div>
   );
 }

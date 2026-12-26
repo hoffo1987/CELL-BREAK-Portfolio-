@@ -158,7 +158,8 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    element.querySelector<HTMLElement>('.lb-close')?.focus();
+    // La barra può essere ancora fuori dallo schermo: il fuoco non deve spostare la pagina.
+    element.querySelector<HTMLElement>('.lb-close')?.focus({ preventScroll: true });
     const from = detectCapabilities().reducedMotion ? null : home();
     if (from) picture().animate([from, { transform: 'none', clipPath: 'inset(0%)' }], OPENING);
     // oxlint-disable-next-line react-hooks/exhaustive-deps

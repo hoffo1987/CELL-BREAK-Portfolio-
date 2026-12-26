@@ -40,7 +40,7 @@
   transform: translateX(calc(-3 * var(--px)));
   transition: transform 120ms steps(3);
 }
-:is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button):is(:focus-visible, [aria-pressed='true'])::before {
+:is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button):is(:focus-visible, [aria-pressed='true'], [data-on='true'])::before {
   opacity: 1;
   transform: none;
 }
@@ -50,7 +50,7 @@
   border-color: var(--sf-oro);
   box-shadow: inset 0 0 0 var(--px) var(--sf-notte), inset 0 0 0 calc(2 * var(--px)) var(--sf-oro);
 }
-:is(.sf-commands .w-key, .sf-choices button)[aria-pressed='true'] {
+:is(.sf-commands .w-key, .sf-choices button):is([aria-pressed='true'], [data-on='true']) {
   color: var(--sf-chiaro);
   background-color: rgb(220 185 78 / 0.18);
   border-color: var(--sf-oro);

@@ -3,7 +3,7 @@ import './menu.css';
 import './viewer.css';
 import { useEffect, useRef, useState } from 'react';
 import { ShotImage } from '../Lightbox';
-import { ControlButton, ExitButton, Links, Pager } from '../parts';
+import { ControlButton, ExitButton, Links, Pager, PiecesButton } from '../parts';
 import type { PanelProps } from '../types';
 import { type Fate, isCalm, Memory } from './Memory';
 import { MinuteBar, TestField } from './Numeri';
@@ -274,9 +274,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <ControlButton control={control} dispatch={dispatch} className="w-key" />
             </span>
           ))}
-          <button type="button" className="w-key" aria-pressed={isExploded} onClick={() => dispatch({ type: 'explode' })}>
-            {isExploded ? 'Ricomponi' : 'Smonta'}
-          </button>
+          <PiecesButton className="w-key" isExploded={isExploded} dispatch={dispatch} />
         </div>
       </div>
     </>

@@ -17,6 +17,7 @@ import { invokerProps } from './components/invoker';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ModeSwitch } from './components/ModeSwitch';
 import { MusicSwitch } from './components/MusicSwitch';
+import { piecesLabel } from './components/pieces';
 import { PopOut, usePopOut } from './components/PopOut';
 import { ProjectRail } from './components/ProjectRail';
 import { StageCanvas, type StageHooks } from './components/StageCanvas';
@@ -805,7 +806,6 @@ export function App() {
   const isAtRest = stage !== 'loading' && scene === 'hub' && !isCovered && !isAwaiting && !indexOpen && !overlayOpen && !exploded && !regia;
 
   // Senza 3D l'oggetto non si apre: si leggono i nomi dei suoi pezzi.
-  const pieces = flat ? (exploded ? 'Chiudi i pezzi' : 'Pezzi') : exploded ? 'Ricomponi' : 'Smonta';
 
   return (
     <main
@@ -902,7 +902,7 @@ export function App() {
             </button>
             {/* A cambiare è il nome: dire anche «premuto» lo contraddirebbe. */}
             <button type="button" className="btn" data-on={exploded} aria-disabled={isAwaiting} onClick={() => dispatch({ type: 'explode' })}>
-              {pieces} <kbd>Spazio</kbd>
+              {piecesLabel(flat, exploded)} <kbd>Spazio</kbd>
             </button>
           </div>
         </div>
@@ -921,6 +921,7 @@ export function App() {
           open={drawerOpen}
           project={project}
           controls={flat ? NO_CONTROLS : controls}
+          isFlat={flat}
           isExploded={exploded}
           dispatch={stableDispatch}
           onLayout={() => engine.current?.layoutChanged()}

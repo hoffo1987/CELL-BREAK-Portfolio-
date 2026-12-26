@@ -7,6 +7,7 @@ import type { ProjectEntry } from '../types/project';
 import { ShotViewer } from './Lightbox';
 import { PlainPanel } from './PlainPanel';
 import { usePanel } from './panels';
+import { FlatContext } from './parts';
 import { followCues, followReading, followReveals, type OnRead } from './reading';
 
 /** Tempo lasciato all'uscita del pannello prima di toglierlo dal DOM. */
@@ -16,6 +17,7 @@ interface WorldPanelProps {
   open: boolean;
   project: ProjectEntry;
   controls: readonly ArtifactControl[];
+  isFlat: boolean;
   isExploded: boolean;
   dispatch: Dispatch;
   /** Il riquadro lasciato all'oggetto è cambiato: la camera deve riposizionarsi. */
@@ -31,7 +33,7 @@ interface WorldPanelProps {
  * Cornice comune dei mondi: occupa tutto lo schermo ma lascia passare il puntatore,
  * così l'oggetto si afferra ovunque il pannello non abbia scritto qualcosa.
  */
-export function WorldPanel({ open, project, controls, isExploded, dispatch, onLayout, onRead, onCue, ask }: WorldPanelProps) {
+export function WorldPanel({ open, project, controls, isFlat, isExploded, dispatch, onLayout, onRead, onCue, ask }: WorldPanelProps) {
   const root = useRef<HTMLElement>(null);
   useInvokerTarget(root, (command) => dispatch({ type: 'drawer', open: command === '--show' ? true : command === '--hide' ? false : undefined }));
 
@@ -89,9 +91,11 @@ export function WorldPanel({ open, project, controls, isExploded, dispatch, onLa
   return (
     <aside ref={root} id="scheda" className="world" data-world={project.artifact} data-open={open && entered === project.id} aria-label={`Dentro ${project.title}`} inert={!open}>
       {isShown && Panel && (
-        <ShotViewer key={project.id} world={project.artifact}>
-          <Panel project={project} controls={controls} isExploded={isExploded} dispatch={dispatch} ask={ask} />
-        </ShotViewer>
+        <FlatContext value={isFlat}>
+          <ShotViewer key={project.id} world={project.artifact}>
+            <Panel project={project} controls={controls} isExploded={isExploded} dispatch={dispatch} ask={ask} />
+          </ShotViewer>
+        </FlatContext>
       )}
     </aside>
   );

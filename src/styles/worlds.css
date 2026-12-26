@@ -34,6 +34,13 @@
 .app[data-drawer='open'] .hud-top button {
   pointer-events: auto;
 }
+/* Le impostazioni si aprono sopra la scheda, non sotto. */
+.app[data-drawer='open'] .ultra {
+  z-index: 5;
+}
+.app[data-drawer='open'] .toast {
+  z-index: 6;
+}
 /* Muto e impostazioni restano, senza la china della base. Ogni mondo può ridisegnarli. */
 .app[data-drawer='open'] .hud-top .btn {
   --face: #0a0a0acc;

@@ -82,7 +82,7 @@
   text-align: left;
   line-height: 1.15;
 }
-.world[data-world='fog'] .w-key[aria-pressed='true'] {
+.world[data-world='fog'] .w-key:is([aria-pressed='true'], [data-on='true']) {
   color: #ffb4b0;
   filter: brightness(1.35);
 }
