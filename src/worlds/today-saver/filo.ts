@@ -192,12 +192,11 @@ export function createFilo(lume: Lume, words: Scritte, emit: (event: ArtifactEve
     update(dt: number, amount: number, isCalm: boolean) {
       isHere = amount > 0.6;
       isStill = isCalm;
+      // Uscendo dalla sezione il campo torna vuoto: chi rientra riparte da capo. Solo uscendo: «Salva» si preme anche con la camera già altrove.
+      if (amount >= 0.02) time += dt;
+      else if (on.value >= 0.02) clear();
       on.value = amount;
       marks.visible = amount > 0.001;
-      if (amount < 0.02) {
-        // Uscendo dalla sezione il campo torna vuoto: chi rientra riparte da capo.
-        clear();
-      } else time += dt;
       filled.value = isCalm ? Number(amount > 0.02) : clamp((time - 0.5) / 0.9, 0, 1);
       breath.value = isCalm || sent >= 0 ? 0.4 : 0.5 - 0.5 * Math.cos(time * 2.2);
       hover.value += ((isPointed ? 1 : 0) - hover.value) * Math.min(1, dt * 14);

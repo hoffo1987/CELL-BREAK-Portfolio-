@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { CueWord } from '../cues';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
+import { useSignal } from './segnali';
 import { Esplosa, LAVORAZIONI, Timbro } from './tavole';
 
 /**
@@ -11,7 +12,9 @@ import { Esplosa, LAVORAZIONI, Timbro } from './tavole';
  * e una figura per ogni lavorazione; prende la luce del banco, e in fondo la pressa ci mette il timbro.
  */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
-  const isFlat = controls.length === 0;
+  // Non solo in Flat Mode: il banco manca anche finché il suo mondo si prepara, o se non arriva.
+  const isBenchHere = useSignal('--banco') > 0.5;
+  const isFlat = controls.length === 0 || !isBenchHere;
   return (
     <>
       <div className="ts-window" data-window />
@@ -38,6 +41,12 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <dt>Stato</dt>
               <dd>{project.status}</dd>
             </div>
+            {controls.length > 0 && (
+              <div>
+                <dt>Uso</dt>
+                <dd>{project.interactiveHint}</dd>
+              </div>
+            )}
             {project.facts.map((fact) => (
               <div key={fact.label}>
                 <dt>{fact.label}</dt>

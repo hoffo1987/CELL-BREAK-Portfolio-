@@ -8,11 +8,11 @@ import { useSignal } from './segnali';
 
 /**
  * Le figure del foglio tecnico, una per lavorazione. Quattro si usano davvero e muovono il banco: i livelli, il bottone, la pellicola,
- * il tasto che ferma. In Flat Mode il banco non c'è, e fanno da sole.
+ * il tasto che ferma. Dove il banco non c'è, o non è ancora pronto, fanno da sole.
  */
 interface TavolaProps {
   project: ProjectEntry;
-  /** Senza scena 3D: le figure tengono da sole il proprio stato. */
+  /** Senza il banco: le figure tengono da sole il proprio stato. */
   isFlat: boolean;
 }
 
@@ -212,7 +212,8 @@ const FALL = 26;
 function Pellicola({ isFlat }: TavolaProps) {
   const told = useSignal('--fotogramma');
   const [own, setOwn] = useState(1);
-  const frame = isFlat ? own : Math.max(1, told);
+  // Zero: il banco non sta proiettando, e il mirino resta dove lo si è messo.
+  const frame = isFlat ? own : told || own;
   return (
     <Figura name="ts-pellicola">
       <span className="ts-scarto" aria-hidden="true" />
@@ -246,8 +247,8 @@ function Pellicola({ isFlat }: TavolaProps) {
           aria-label="Fotogramma del video"
           onChange={(event) => {
             const wanted = event.target.valueAsNumber;
-            if (isFlat) setOwn(wanted);
-            else send('fotogramma', wanted - 1);
+            setOwn(wanted);
+            send('fotogramma', wanted - 1);
           }}
         />
       </div>

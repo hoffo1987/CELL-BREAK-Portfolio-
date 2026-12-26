@@ -17,7 +17,7 @@ export const AMBER = '#FE895A';
 export const NIGHT = '#0C2331';
 
 /** Le pellicole, per quanta luce passa. */
-export const FILM = { mint: '#8FE6C9', blue: '#A9C8D4', amber: '#FFBE9A', clear: '#EAF3F4', deep: '#3F6F84' } as const;
+export const FILM = { mint: '#8FE6C9', blue: '#A9C8D4', amber: '#FFBE9A', clear: '#EAF3F4' } as const;
 
 /** Il piano del vetro, in unità mondo: ci poggia il vassoio. */
 export const TABLE = -1.6;

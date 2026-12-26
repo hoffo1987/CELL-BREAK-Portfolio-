@@ -1,5 +1,4 @@
 import type * as THREE from 'three/webgpu';
-import type { ControlKind } from '../../engine/artifacts/types';
 import type { WorldHand } from '../../engine/worlds/types';
 import { TABLE, YAW } from './luce';
 
@@ -53,7 +52,6 @@ export class Mira {
 export interface Cosa {
   id: string;
   label: string;
-  kind?: ControlKind;
   /** Sta in piedi: si prende anche guardando sopra l'orizzonte del vetro. */
   isUpright?: boolean;
   hit(at: Mira): boolean;
@@ -65,7 +63,7 @@ export interface Cosa {
   point?(isOver: boolean): void;
 }
 
-/** `isOpen` è falso quando il banco non è a portata di mano: smontando, o entrando. */
+/** `isOpen` è falso quando il banco non è a portata di mano: con la pressa smontata. */
 export function createMani(things: readonly Cosa[], isOpen: () => boolean): WorldHand & { release(): void } {
   const at = new Mira();
   let held: Cosa | null = null;
@@ -85,7 +83,7 @@ export function createMani(things: readonly Cosa[], isOpen: () => boolean): Worl
         thing?.point?.(true);
         pointed = thing;
       }
-      return thing && { id: thing.id, label: thing.label, kind: thing.kind ?? 'press' };
+      return thing && { id: thing.id, label: thing.label };
     },
     down(ray) {
       held = find(ray);

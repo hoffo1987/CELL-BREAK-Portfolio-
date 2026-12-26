@@ -140,7 +140,8 @@ export function createBarra(lume: Lume, metal: THREE.Material, words: Scritte, e
     update(dt: number, amount: number, isCalm: boolean) {
       isHere = amount > 0.6;
       if (isHere && state === 'spenta') press();
-      if (amount < 0.02 && state !== 'spenta') {
+      // Si spegne solo uscendo dalla sezione: «Ricomincia» si preme anche con la camera già altrove.
+      if (amount < 0.02 && edge.on.value >= 0.02) {
         state = 'spenta';
         fill = tail = 0;
       }

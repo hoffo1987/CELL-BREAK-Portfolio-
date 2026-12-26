@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, cameraPosition, cos, exp, fract, length, max, min, mix, modelWorldMatrix, mx_noise_float, normalize, positionGeometry, positionWorld,
-  pow, reflect, smoothstep, step, uniform, userData, vec2, vec3, vec4,
+  reflect, smoothstep, step, uniform, userData, vec2, vec3, vec4,
 } from 'three/tsl';
 import { hexToLinear } from '../../engine/palette';
 import type { FloatNode, Vec2Node, Vec3Node } from '../../engine/worlds/types';
@@ -57,7 +57,7 @@ export function sheen(slope: Vec2Node): FloatNode {
   const mirror = reflect(sight, n).toVar();
   const lift = abs(mirror.y);
   const bar = smoothstep(0.12, 0.2, lift).mul(smoothstep(0.34, 0.46, lift).oneMinus());
-  const graze = pow(abs(n.dot(sight)).oneMinus(), 4).mul(0.5);
+  const graze = abs(n.dot(sight)).oneMinus().pow4().mul(0.5);
   return max(bar.mul(0.55), graze) as unknown as FloatNode;
 }
 
@@ -83,21 +83,14 @@ export function createSheets(lume: Lume, words: Scritte) {
     const { p, rise, slope: lean, position } = bend();
     const size = userData('size', 'vec2') as unknown as Vec2Node;
     const tint = userData('tint', 'color') as unknown as Vec3Node;
-    /** Quanto retino c'è: 0 = pellicola piena. */
-    const screen = userData('screen', 'float') as unknown as FloatNode;
     film.positionNode = position;
     const outline = slab(p, size.x as unknown as FloatNode, size.y as unknown as FloatNode, 0.05).toVar();
     // Due fori per i perni del registro, sul lato di dietro.
     const holes = length(vec2(abs(p.x).sub(0.7), p.y.add(size.y.mul(0.5)).sub(0.2))).sub(0.065);
     const body = lume.inside(max(outline, holes.negate()) as unknown as FloatNode).toVar();
     const hem = max(lume.line(outline.add(0.008) as unknown as FloatNode, 0.007), lume.line(outline.add(0.075) as unknown as FloatNode, 0.0028).mul(0.5));
-    const slope = smoothstep(-0.5, 0.46, p.y.div(size.y).add(p.x.div(size.x).mul(0.24))).oneMinus();
-    const field = step(abs(p.x), size.x.mul(0.5).sub(0.24)).mul(step(abs(p.y), size.y.mul(0.5).sub(0.34)));
-    const dots = lume.halftone(p, 0.125, Math.PI / 4, slope.mul(field).mul(screen).mul(0.82) as unknown as FloatNode);
-    const shine = sheen(lean);
-    const inked = max(hem.mul(0.55), dots.mul(0.82));
-    const colour = mix(tint.mul(ink(inked as unknown as FloatNode)), vec3(1), shine).mul(newton(p, rise));
-    const rim = lume.rim(max(hem, dots.mul(0.05)) as unknown as FloatNode);
+    const colour = mix(tint.mul(ink(hem.mul(0.55) as unknown as FloatNode)), vec3(1), sheen(lean)).mul(newton(p, rise));
+    const rim = lume.rim(hem as unknown as FloatNode);
     film.colorNode = vec4(mix(vec3(1), colour.mul(rim), body.mul(lume.veil.mul(0.8).oneMinus())), 1);
   }
 
@@ -146,7 +139,7 @@ export function createSheets(lume: Lume, words: Scritte) {
     plate,
     flash,
     /** Un foglio nuovo, ancora da posare. */
-    make(material: THREE.Material, w: number, h: number, hex: string, own: Partial<Lastra> & { screen?: number } = {}): THREE.Mesh {
+    make(material: THREE.Material, w: number, h: number, hex: string, own: Partial<Lastra> = {}): THREE.Mesh {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.scale.set(w, 1, h);
       Object.assign(mesh.userData, {
@@ -154,7 +147,6 @@ export function createSheets(lume: Lume, words: Scritte) {
         size: new THREE.Vector2(w, h),
         curl: new THREE.Vector4(1, 1, 0.12, 1.1),
         grip: new THREE.Vector3(),
-        screen: 0,
         plate: 0,
         seed: 0,
         ...own,

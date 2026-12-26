@@ -1,6 +1,6 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, dot, exp, max, mix, normalize, normalWorld, positionWorld, pow, reflect, smoothstep, step, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, dot, exp, max, mix, normalize, normalWorld, positionWorld, reflect, smoothstep, step, vec4 } from 'three/tsl';
 import { hexToLinear } from '../../engine/palette';
 import type { Vec3Node } from '../../engine/worlds/types';
 import { col, type Lume, NIGHT, TABLE } from './luce';
@@ -55,7 +55,7 @@ export function createMetal(lume: Lume): THREE.MeshBasicNodeMaterial {
   const sight = normalize(positionWorld.sub(cameraPosition));
   const mirror = reflect(sight, normalWorld).y;
   const glint = smoothstep(0.08, 0.2, mirror).mul(smoothstep(0.26, 0.44, mirror).oneMinus()).mul(0.17);
-  const graze = pow(max(dot(normalWorld, sight.negate()), 0).oneMinus(), 4).mul(0.24);
+  const graze = max(dot(normalWorld, sight.negate()), 0).oneMinus().pow4().mul(0.24);
   const lit = tone.mul(from).add(col('#DCEBEE').mul(glint.add(graze)));
   material.colorNode = vec4(mix(col(NIGHT).mul(0.55), lit, lume.level.mul(0.86).add(0.14)), 1);
   return material;

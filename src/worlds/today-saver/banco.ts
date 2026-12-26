@@ -22,8 +22,8 @@ const ROWS = 9;
 const PITCH = D / ROWS;
 /** La scanalatura nel bordo davanti: ci passa la luce dell'avanzamento. */
 export const SLOT = { x: 0.2, w: 1.9, h: 0.062 } as const;
-/** Il tubo che fa le bizze: fila e metà (0 = sinistra). */
-const FAULTY = { row: 2, side: 0 } as const;
+/** La fila del tubo che fa le bizze: è quello di sinistra. */
+const FAULTY = 2;
 /** Quanta luce resta dal tubo spento: quella dei vicini. */
 const DIM = 0.42;
 
@@ -70,7 +70,7 @@ export function createBanco(lume: Lume, metal: THREE.Material, words: Scritte): 
   let sum = vec4(0) as unknown as Vec4Node;
   let weight = float(0) as unknown as FloatNode;
   for (const k of [-1, 0, 1]) {
-    const w = exp(row.sub(cell).sub(0.5 + k).mul(1.7).pow(2).negate()).toVar();
+    const w = exp(row.sub(cell).sub(0.5 + k).mul(1.7).pow2().negate()).toVar();
     sum = sum.add((rows.element(int(clamp(cell.add(k), 0, ROWS - 1))) as unknown as Vec4Node).mul(w)) as unknown as Vec4Node;
     weight = weight.add(w) as unknown as FloatNode;
   }
@@ -79,12 +79,12 @@ export function createBanco(lume: Lume, metal: THREE.Material, words: Scritte): 
   const power = mix(lamp.x, lamp.y, side);
   const warm = mix(lamp.z, lamp.w, side);
   // Attraverso l'opalino la fila dei tubi si indovina appena.
-  const bands = exp(row.sub(cell).sub(0.5).mul(3).pow(2).negate()).mul(0.022).add(0.978);
+  const bands = exp(row.sub(cell).sub(0.5).mul(3).pow2().negate()).mul(0.022).add(0.978);
   const white = mix(col('#F7FBFF'), col('#FFFBF1'), warm).mul(1.045).min(1);
   const far = smoothstep(2.5, 13, length(at.add(vec2(0, 1))));
   const opal = mix(white, col('#D2E2E8'), far).mul(bands).mul(mix(1, 1.03, register.mul(smoothstep(4, 0, length(at)))));
   // I due capi del tubo spento.
-  const z = GLASS.z0 + (FAULTY.row + 0.5) * PITCH;
+  const z = GLASS.z0 + (FAULTY + 0.5) * PITCH;
   const spot = (x: number): FloatNode => exp(at.sub(vec2(x, z)).mul(vec2(1.4, 3.2)).length().pow(2).negate()) as unknown as FloatNode;
   const cathode = spot(GLASS.x0 + 1.4).add(spot(-0.7));
   // Un tubo spento non fa grigio, fa petrolio: il bianco cala come sotto una pellicola.
@@ -180,7 +180,7 @@ export function createBanco(lume: Lume, metal: THREE.Material, words: Scritte): 
   group.add(cassa);
 
   // ---------------------------------------------------------------- accensione
-  const faulty = lamps[FAULTY.row]!;
+  const faulty = lamps[FAULTY]!;
   /** Secondi dall'accensione del banco, e dal colpetto sul vetro: 99 = finito. */
   let since = 99;
   let tapped = 99;
@@ -202,7 +202,7 @@ export function createBanco(lume: Lume, metal: THREE.Material, words: Scritte): 
     strike() {
       since = 0;
     },
-    isFaulty: (x, z) => isOut && x < -0.4 && Math.abs(z - (GLASS.z0 + (FAULTY.row + 0.5) * PITCH)) < PITCH * 0.7,
+    isFaulty: (x, z) => isOut && x > GLASS.x0 && x < -0.4 && Math.abs(z - (GLASS.z0 + (FAULTY + 0.5) * PITCH)) < PITCH * 0.7,
     tapTube() {
       if (!isOut) return;
       isOut = false;

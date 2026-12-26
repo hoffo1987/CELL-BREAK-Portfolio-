@@ -91,7 +91,7 @@ export function createPlexi(lume: Lume, words: Scritte): THREE.NodeMaterial {
   const flat = length(facing.xy);
   const arris = smoothstep(0.18, 0.55, max(min(facing.z, flat), min(facing.x, facing.y).mul(step(facing.z, 0.2)))).mul(isBlock).toVar();
   const sight = normalize(cameraPosition.sub(positionWorld));
-  const graze = pow(max(abs(dot(normalWorld, sight)), 0).oneMinus(), 4).mul(0.45);
+  const graze = abs(dot(normalWorld, sight)).oneMinus().pow4().mul(0.45);
   // Il nome è inciso sulla sponda davanti: dove il plexiglas è graffiato la luce esce.
   const plaque = words.write('titolo', vec2(p.x, float(TRAY.y).sub(p.y)) as unknown as Vec2Node, 0.17).mul(step(0.9, n.z)).mul(isArrow.oneMinus()).mul(step(1, p.z));
   const solid = mix(mix(block, thick, edge), vec3(1), max(max(arris.mul(0.72), graze), plaque.mul(0.9)));
@@ -230,7 +230,6 @@ export class Pressa {
     this.order[from] = other;
     this.depart(sheet, to, 1.25);
     this.depart(other, from, 0);
-    this.stamp();
     return true;
   }
 
@@ -263,8 +262,8 @@ export class Pressa {
       });
       // Il suo fondo è passato in cima: succede lo stesso al nostro.
       if (inner[0] === second) order.push(order.shift()!);
-      this.stamp();
     }
+    this.stamp();
     // Prima si leggono tutti i posti come li ha lasciati la pressa, poi ci si mettono i fogli nell'ordine voluto.
     for (let place = 0; place < SHEETS; place++) {
       const { group, ink } = leaves[inner[place]!]!;
@@ -296,11 +295,11 @@ export class Pressa {
     for (const mover of this.movers) mover.position.y += lift;
   }
 
-  /** Tornando qui i fogli sono di nuovo in ordine. */
+  /** Tornando qui i fogli sono di nuovo in ordine. La pressa il suo ordine se lo tiene, e `inner` con lei. */
   reset(): void {
-    natural().forEach((place) => {
-      this.order[place] = this.inner[place] = place;
-      this.leaves[place]!.trip.t = 1;
+    this.leaves.forEach(({ trip }, place) => {
+      this.order[place] = place;
+      trip.t = 1;
     });
   }
 }

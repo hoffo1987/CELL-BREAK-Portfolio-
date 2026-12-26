@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import {
   abs, atan, attribute, cameraPosition, cross, dot, exp, float, fract, fwidth, max, min, mix, modelWorldMatrix, normalGeometry, normalize,
-  positionGeometry, positionWorld, pow, reflect, sign, smoothstep, step, uniform, userData, vec3, vec4,
+  positionGeometry, positionWorld, reflect, sign, smoothstep, step, uniform, userData, vec3, vec4,
 } from 'three/tsl';
 import { box, cylinder, hardLathe, softLathe } from '../../engine/artifacts/kit';
 import type { ArtifactRig } from '../../engine/artifacts/types';
@@ -189,7 +189,7 @@ function createFerro(lume: Lume, bubble: FloatNode, lift: FloatNode): THREE.Mesh
   // Senza luce bianca intorno un acciaio neutro sembrerebbe marrone: lo si raffredda.
   const warm = solid.mul(mix(vec3(1), col('#5FA3BC'), lume.dark)).add(col(MINT).mul(hover.mul(0.3)));
   // Al buio resta il profilo, acceso dal vassoio: il ferro non deve coprire la pianta che brilla.
-  const outline = pow(facing.oneMinus(), 3).mul(0.34).add(is(VIAL).mul(0.5));
+  const outline = facing.oneMinus().pow3().mul(0.34).add(is(VIAL).mul(0.5));
   material.colorNode = vec4(mix(col(NIGHT).mul(0.55), warm, lume.level.mul(0.94).add(0.06)).add(col(MINT).mul(outline).mul(lume.dark)), 1);
   return material;
 }

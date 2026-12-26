@@ -55,6 +55,7 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
   const banco = createBanco(lume, metal, words);
   const stanza = createStanza(lume);
   const press = new Pressa(rig);
+  const solid = createPlexi(lume, words);
   const environment = new THREE.Group();
   const bench = new THREE.Group();
   bench.rotation.y = YAW;
@@ -231,13 +232,16 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
     tread();
   };
 
-  /** In fondo alla scheda la pressa timbra il foglio appena letto; tornando su si riapre. */
+  /** In fondo alla scheda la pressa timbra il foglio appena letto; tornando su si riapre, se si era chiusa per il timbro. */
   let isStamped = false;
   let isDown = false;
   const stamp = (progress: number): void => {
     if (progress > 0.985 && !isStamped) {
-      isStamped = isDown = press.register > 0.6;
-      if (stroke === 0 && press.register < 0.02) tread();
+      isStamped = press.register > 0.6;
+      if (stroke === 0 && press.register < 0.02) {
+        isDown = true;
+        tread();
+      }
     } else if (progress < 0.9 && isDown && press.register === 1) {
       isDown = false;
       tread();
@@ -250,8 +254,9 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
   onErrand('sposta', ({ sheet, by }) => {
     if (!isHere || !press.shift(sheet, by)) return;
     emit({ type: 'sfx', id: 'paper_slide', gain: 0.6, rate: by > 0 ? 1.12 : 0.95 });
-    // Una pila già pressata si riapre, e poco dopo la freccia ripassa: così si vede che cosa è cambiato.
-    const isShut = press.register > 0.5;
+    // Una pila pressata che si sta guardando si riapre, e poco dopo la freccia ripassa: così si vede che cosa è cambiato.
+    // Altrove, e sempre con il movimento ridotto, nessuno la richiuderebbe: lì resta pressata.
+    const isShut = seat !== null && press.register > 0.5;
     if (isShut) tread();
     isSpent = isOwnPress = false;
     watched = LOOK_FIRST - (isShut ? LOOK_REOPENED : LOOK_AGAIN);
@@ -278,7 +283,7 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
   return {
     environment,
     background: new THREE.Color(PAGE),
-    solid: createPlexi(lume, words),
+    solid,
     surface: (surface) => createPrint(surface, lume, banco.register as unknown as FloatNode),
     wipeSeconds: 0.75,
     wipe(p, progress) {
@@ -375,6 +380,7 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
       lentino.stepAside(shot('livelli') > 0.3);
       lentino.update(dt, camera, reducedMotion);
 
+      tell('--banco', 1);
       tell('--registro', press.register, 0.004);
       tell('--luce', lume.level.value, 0.05);
       tell('--ordine', press.code);
@@ -396,6 +402,8 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
       pile.restack();
       seat = reading = null;
       stroke = 0;
+      // Aprendo la tavola indice si esce di netto, senza altri fotogrammi: la pila chiusa da qui si riapre lo stesso.
+      if ((isOwnPress || isDown) && press.register > 0.5) press.press();
       isOwnPress = isStamped = isDown = false;
       for (const key of sent.keys()) signal(key as `--${string}`, ASLEEP[key] ?? 0);
       sent.clear();
@@ -403,7 +411,7 @@ function createWorld({ rig, camera, renderer, reducedMotion, signal, emit }: Wor
     dispose() {
       errands.abort();
       for (const thing of [
-        words, metal, sheets, banco, stanza, retino, tape, registro, nastri, filo, busta, pagina, barra, torre, telaio, attrezzi, polvere, lentino,
+        words, metal, solid, sheets, banco, stanza, retino, tape, registro, nastri, filo, busta, pagina, barra, torre, telaio, attrezzi, polvere, lentino,
       ]) thing.dispose();
     },
   };

@@ -135,6 +135,8 @@ export function createNastri(lume: Lume, metal: THREE.Material, words: Scritte, 
   let dim = 0;
   /** La mano ha preso la pellicola: da lì in poi comanda lei. */
   let isManual = false;
+  /** La sezione è inquadrata. Altrimenti il cursore della scheda sposta solo il mirino: qui gli spezzoni farebbero un salto per niente. */
+  let isWatched = false;
   let time = -1;
   let last = -1;
   const scrub = { x: 0, v: 0, from: 0, grip: 0, isHeld: false };
@@ -227,6 +229,7 @@ export function createNastri(lume: Lume, metal: THREE.Material, words: Scritte, 
     },
     /** Il cursore della scheda: se il montaggio non era finito, si finisce subito. */
     seek(frame: number) {
+      if (!isWatched) return;
       isManual = true;
       scrub.isHeld = false;
       scrub.v = 0;
@@ -236,6 +239,7 @@ export function createNastri(lume: Lume, metal: THREE.Material, words: Scritte, 
     },
     /** `isHere`: si sta leggendo del video a pezzi. */
     update(dt: number, isHere: boolean, isCalm: boolean) {
+      isWatched = isHere;
       if (isHere) {
         const before = time;
         time = isCalm ? END : Math.min(END, Math.max(0, time) + dt);
@@ -272,7 +276,8 @@ export function createNastri(lume: Lume, metal: THREE.Material, words: Scritte, 
       const version = isHere && !isManual && time < CHOOSE ? Math.floor(Math.max(0, time - RISE) / LOOK) : BEST;
       visore.show(here, version, lamp);
       visore.update(dt, isHere, isLit && here === LAST, isCalm);
-      const key = time + scrub.x * 100;
+      // Arrotondata: la molla che riporta a posto la pellicola impiega minuti a fermarsi del tutto, e le matrici si rifarebbero a ogni fotogramma.
+      const key = Math.round((time + scrub.x * 100) * 1000);
       if (key === last) return;
       last = key;
       lay();
@@ -281,7 +286,7 @@ export function createNastri(lume: Lume, metal: THREE.Material, words: Scritte, 
       time = -1;
       last = -1;
       scrub.x = scrub.v = 0;
-      scrub.isHeld = isManual = false;
+      scrub.isHeld = isManual = isWatched = false;
       goal = null;
       lamp = dim = still = 0;
       visore.show(0, BEST, 0);
