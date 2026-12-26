@@ -137,6 +137,11 @@ export interface World {
   /** Il mondo è appena diventato visibile, o sta per sparire. */
   onEnter?(): void;
   onLeave?(): void;
+  /**
+   * L'oggetto lascia questa scena: qui torna com'è alla base ciò che il mondo gli ha cambiato, tranne i materiali. Succede anche mentre
+   * il mondo è a schermo, quando il motore fotografa la base che si scoprirà uscendo: al passo dopo `update` lo risistema.
+   */
+  release?(): void;
   /** Colpo sull'oggetto: `origin` in coordinate mondo, `strength` 0-1. Ogni mondo ha le sue scintille. */
   onImpact?(origin: THREE.Vector3, strength: number): void;
   /** Un tocco dove non c'è né l'oggetto né un bersaglio di `hand`. */

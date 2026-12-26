@@ -173,7 +173,8 @@ export class GameFeel {
     this.punch(1.4);
   }
 
-  update(realDt: number): FeelFrame {
+  /** `isStill`: l'oggetto resta com'è, solo l'inquadratura va avanti. */
+  update(realDt: number, isStill = false): FeelFrame {
     const wasFrozen = this.freezeLeft > 0;
     if (wasFrozen) {
       this.freezeLeft -= realDt;
@@ -182,14 +183,16 @@ export class GameFeel {
       for (const release of this.onRelease.splice(0)) release();
     }
     const dt = Math.min(realDt, MAX_FRAME);
-    if (!this.dragging) {
-      this.yaw.step(dt);
-      this.pitch.step(dt);
+    if (!isStill) {
+      if (!this.dragging) {
+        this.yaw.step(dt);
+        this.pitch.step(dt);
+      }
+      this.squash.step(dt);
+      this.explode.step(dt);
+      this.fov.step(dt);
+      this.entrance.step(dt);
     }
-    this.squash.step(dt);
-    this.explode.step(dt);
-    this.fov.step(dt);
-    this.entrance.step(dt);
     this.shiftX.step(dt);
     this.shiftY.step(dt);
     this.distance.step(dt);

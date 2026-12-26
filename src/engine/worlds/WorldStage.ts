@@ -107,9 +107,9 @@ export class WorldStage {
     return this.active !== null && (this.direction === 1 ? this.linear < 1 : this.linear > 0);
   }
 
-  /** Quanto dura il passaggio del mondo in scena. */
-  get wipeSeconds(): number {
-    return this.active?.world.wipeSeconds ?? DEFAULT_WIPE;
+  /** Si sta tornando alla base: a schermo c'è già la sua foto, e la maschera la scopre. */
+  get isLeaving(): boolean {
+    return this.active !== null && this.direction === -1;
   }
 
   get enter(): number {
@@ -333,8 +333,9 @@ export class WorldStage {
     camera.updateProjectionMatrix();
   }
 
-  private hide({ skins, body }: Slot): void {
+  private hide({ world, skins, body }: Slot): void {
     const { hub, bodies, camera } = this.options;
+    world.release?.();
     for (const skin of skins) {
       skin.mesh.material = skin.cel;
       if (skin.mesh.userData.only) skin.mesh.visible = skin.mesh.userData.only === 'hub';
@@ -350,7 +351,8 @@ export class WorldStage {
   /** Avanza la maschera con il tempo reale: l'hitstop non la ferma. */
   step(realDt: number): void {
     if (!this.isMoving) return;
-    this.linear = Math.min(1, Math.max(0, this.linear + (this.direction * (this.isFirstStep ? 0 : realDt)) / this.wipeSeconds));
+    const seconds = this.active!.world.wipeSeconds ?? DEFAULT_WIPE;
+    this.linear = Math.min(1, Math.max(0, this.linear + (this.direction * (this.isFirstStep ? 0 : realDt)) / seconds));
     this.isFirstStep = false;
     const t = this.linear;
     this.progress.value = t * t * (3 - 2 * t);

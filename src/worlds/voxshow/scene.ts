@@ -345,12 +345,14 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       // Uscendo dallo studio la take finisce: la spia si spegne col suo scatto.
       if (isRecording) rig.onControl('registra', 'down');
       rig.root.raycast = THREE.Object3D.prototype.raycast;
-      neck.rotation.y = NECK;
       pieces.reset();
       tell('--rec', 0);
       tell('--on-air', 0);
       tell('--voce', 0);
       tell('--luce', 0);
+    },
+    release() {
+      neck.rotation.y = NECK;
     },
     update({ dt, time: now, audio, aside, explode, shot, progress, cue, gaze, pointer }) {
       if (!reducedMotion) time.value = now;

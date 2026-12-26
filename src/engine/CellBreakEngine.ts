@@ -190,6 +190,8 @@ export class CellBreakEngine {
   private inFlight = 0;
   private lastTime = 0;
   private time = 0;
+  /** L'istante in cui si è lasciato l'ultimo mondo: è quello della foto della base. */
+  private leftAt = 0;
   private tick12 = 0;
   private paused = false;
   private disposed = false;
@@ -736,35 +738,42 @@ export class CellBreakEngine {
   }
 
   private leaveWorld(isInstant = this.reducedMotion): void {
-    if (this.worlds?.world) this.worlds.close(this.drawHub, this.settleHub, isInstant);
-    else this.updateFraming();
+    if (this.worlds?.world) {
+      this.leftAt = this.time;
+      this.worlds.close(this.drawHub, this.settleHub, isInstant);
+    } else this.updateFraming();
     this.hooks.onWorld(false);
   }
 
   /** Il mondo non si vede più: la camera è già dove la base la vuole. Se intanto si è scelto un progetto ancora da scaricare, il posto si libera adesso. */
   private readonly settleHub = (): void => {
+    this.time = this.leftAt;
     this.updateFraming(true);
+    this.pose(HUB_VIEW);
     if (this.activeProject && !this.factories.has(this.activeProject.artifact)) this.catchUp();
   };
 
   /**
    * Disegna la base mentre in scena c'è ancora un mondo: è la foto che si scopre uscendo. Il set era fermo da quando si è entrati e
-   * l'oggetto ha la posa del mondo: si mettono come saranno a passaggio finito, così la base vera riprende da lì senza scatti.
+   * l'oggetto ha la posa del mondo: prima si rimettono a posto. A passaggio finito la base vera riprende da qui, senza scatti:
+   * intanto l'oggetto sta fermo (`still`) e l'orologio torna a questo istante (`leftAt`).
    */
   private readonly drawHub = (): void => {
     const { shiftX, shiftY, distance } = this.feel;
     const saved = [shiftX.value, shiftY.value, distance.value] as const;
     const hub = this.framing(HUB_VIEW, null);
     [shiftX.value, shiftY.value, distance.value] = [hub.x, hub.y, hub.distance];
-    const now = this.time;
-    this.time += this.worlds?.wipeSeconds ?? 0;
     const frame = this.artifactFrame(0, true);
     if (this.active) this.moveArtifact(this.active, frame);
-    this.hub?.update(frame, 0);
+    // Il pezzo indicato resta acceso solo di là.
+    const lit = this.active?.meshes.filter(({ userData }) => userData.hover > 0).map(({ userData }) => [userData, userData.hover] as const) ?? [];
+    for (const [data] of lit) data.hover = 0;
+    // Prima la camera: ci sono set che si dispongono secondo dove sta.
     this.pose(HUB_VIEW);
+    this.hub?.update(frame, 0);
     this.hub?.prepareDraw(0, true);
     this.drawBase();
-    this.time = now;
+    for (const [data, hover] of lit) data.hover = hover;
     [shiftX.value, shiftY.value, distance.value] = saved;
     this.pose(this.view);
   };
@@ -1263,13 +1272,13 @@ export class CellBreakEngine {
     }
 
     feel.steer(this.steerInput.x, this.steerInput.y, realDt);
-    const { dt, frozen } = feel.update(realDt);
+    const { dt, frozen } = feel.update(realDt, this.worlds?.isLeaving);
     this.worlds?.step(realDt);
     this.frameBreak?.step(realDt, frozen);
     this.sketch?.step(dt, onTwos, this.pivot.position.y);
 
     const frame = this.artifactFrame(dt, onTwos);
-    if (this.active) this.moveArtifact(this.active, frame);
+    if (this.active) this.moveArtifact(this.active, this.worlds?.isLeaving ? this.still(frame) : frame);
 
     const world = this.worlds?.world;
     if (world) {
@@ -1294,6 +1303,11 @@ export class CellBreakEngine {
   private artifactFrame(dt: number, onTwos: boolean): ArtifactFrame {
     const { time, audio, reducedMotion } = this;
     return { dt, time, tick12: Math.floor(time / TICK), onTwos, audio, explode: this.feel.explode.value, reducedMotion };
+  }
+
+  /** Uscendo da un mondo l'oggetto trattiene il fiato: è già nella foto della base, nella posa di quell'istante. */
+  private still(frame: ArtifactFrame): ArtifactFrame {
+    return { ...frame, dt: 0, time: this.leftAt, tick12: Math.floor(this.leftAt / TICK), onTwos: false };
   }
 
   /** I pezzi dove li vuole lo smontaggio, poi i gesti dell'oggetto. */
