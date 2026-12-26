@@ -83,7 +83,9 @@ function buildBlocks(): Block[] {
   }
 
   // Cortile: lastre di cemento, muro, porta, finestra accesa.
-  for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) span(0.45 + i * 1.6, 2.02 + i * 1.6, FLOOR - 0.5, FLOOR + (k % 2 === i % 2 ? 0.02 : 0), 3.03 - (k + 1) * 1.6, 3.0 - k * 1.6, 'steel');
+  for (let i = 0; i < 5; i++) {
+    for (let k = 0; k < 4; k++) span(0.45 + i * 1.6, 2.02 + i * 1.6, FLOOR - 0.5, FLOOR + (k % 2 === i % 2 ? 0.02 : 0), 3.03 - (k + 1) * 1.6, 3.0 - k * 1.6, 'steel');
+  }
   span(-1.2, 9, FLOOR - 0.6, FLOOR - 0.02, -4.6, 3.05, 'gunmetal');
   span(1.05, 9, FLOOR - 0.4, 4.25, -4.6, -3.2, 'body');
   span(0.93, 9, 4.25, 4.45, -4.7, -3.05, 'steel');
@@ -188,7 +190,12 @@ export interface Raster {
   block: Int16Array;
   face: Uint8Array;
   distance: Float32Array;
+  /** Da dove comincia e quanto è larga la fetta disegnata, 0-1 della larghezza. Senza: tutta l'immagine. */
+  slice?: Slice;
 }
+
+type Slice = readonly [left: number, width: number];
+const WHOLE: Slice = [0, 1];
 
 export interface Shot {
   /** Angolo delle pale. */
@@ -197,6 +204,8 @@ export interface Shot {
   pan: number;
   /** Spostamento del campione dentro il pixel, 0-1. */
   jitter: readonly [number, number];
+  /** Solo una fetta verticale della scena, che allora occupa tutto il fotogramma. */
+  slice?: Slice;
 }
 
 export const createRaster = (size: number): Raster => ({ w: 0, h: 0, block: new Int16Array(size), face: new Uint8Array(size), distance: new Float32Array(size) });
@@ -209,10 +218,12 @@ const sy = new Float64Array(4);
 const sz = new Float64Array(4);
 
 /** Disegna la scena un campione per pixel, senza sfumare i bordi: è il fotogramma piccolo di cui parla il progetto. */
-export function rasterize(into: Raster, w: number, h: number, { spin, pan, jitter }: Shot): void {
+export function rasterize(into: Raster, w: number, h: number, { spin, pan, jitter, slice = WHOLE }: Shot): void {
   const { block, face, distance } = into;
+  const [left, wide] = slice;
   into.w = w;
   into.h = h;
+  into.slice = slice;
   block.fill(-1, 0, w * h);
   distance.fill(1e9, 0, w * h);
   const cs = Math.cos(spin);
@@ -237,7 +248,7 @@ export function rasterize(into: Raster, w: number, h: number, { spin, pan, jitte
         const rz = -dx * sinYaw + dz * cosYaw;
         const d = dy * sinPitch - rz * cosPitch;
         if (d < 0.5) isBehind = true;
-        sx[i] = ((rx * focal) / (d * ASPECT) + 1) * 0.5 * w + 0.5 - jitter[0];
+        sx[i] = ((((rx * focal) / (d * ASPECT) + 1) * 0.5 - left) / wide) * w + 0.5 - jitter[0];
         sy[i] = (1 - ((dy * cosPitch + rz * sinPitch) * focal) / d) * 0.5 * h + 0.5 - jitter[1];
         sz[i] = 1 / d;
       }
@@ -296,7 +307,7 @@ type Rgb = readonly [number, number, number];
 const hex = (value: string): Rgb => [1, 3, 5].map((i) => (Number.parseInt(value.slice(i, i + 2), 16) / 255) ** 2.2) as unknown as Rgb;
 
 /** Colori della scena, in luce piena. */
-const PAINT: Partial<Record<SlotName, Rgb>> = {
+export const PAINT: Partial<Record<SlotName, Rgb>> = {
   tint3: hex('#A9B84C'),
   copper: hex('#8A6C86'),
   cream: hex('#F3E3BC'),
@@ -309,14 +320,14 @@ const PAINT: Partial<Record<SlotName, Rgb>> = {
   secondary: hex('#E8632C'),
   rubber: hex('#1C2030'),
 };
-const HORIZON = hex('#FFC58F');
-const ZENITH = hex('#3F63C8');
-const SUN = hex('#FFDCA8');
-const SHADE = hex('#7C8FD8');
-const LAMP = hex('#FFB65C');
-const SUN_AT: Vec3 = [-0.52, 0.55, 0.65];
+export const HORIZON = hex('#FFC58F');
+export const ZENITH = hex('#3F63C8');
+export const SUN = hex('#FFDCA8');
+export const SHADE = hex('#7C8FD8');
+export const LAMP = hex('#FFB65C');
+export const SUN_AT: Vec3 = [-0.52, 0.55, 0.65];
 /** Lampadina sotto il ballatoio e finestra: dove, quanto forte. */
-const LAMPS: readonly { at: Vec3; power: number }[] = [
+export const LAMPS: readonly { at: Vec3; power: number }[] = [
   { at: [1.96, 0.74, -0.75], power: 1.15 },
   { at: [4.1, 0.45, -2.4], power: 0.8 },
 ];
@@ -326,7 +337,8 @@ const LAMPS: readonly { at: Vec3; power: number }[] = [
  * il cortile è già in ombra e lo accendono la lampadina e la finestra.
  */
 export function colorAt(raster: Raster, index: number, pan: number, out: Float64Array): void {
-  const u = (((index % raster.w) + 0.5) / raster.w) * 2 - 1;
+  const [left, wide] = raster.slice ?? WHOLE;
+  const u = (left + (((index % raster.w) + 0.5) / raster.w) * wide) * 2 - 1;
   const v = 1 - ((Math.floor(index / raster.w) + 0.5) / raster.h) * 2;
   const b = BLOCKS[raster.block[index]!];
   if (!b) {

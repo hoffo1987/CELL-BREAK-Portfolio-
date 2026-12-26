@@ -16,7 +16,10 @@ const SHARPNESS = 0.2;
 
 const toByte = Uint8ClampedArray.from({ length: 4096 }, (_, i) => (i / 4095) ** (1 / 2.2) * 255);
 /** Da luce lineare a byte, con una spalla morbida per le luci accese. */
-const byte = (v: number): number => toByte[Math.min(4095, Math.max(0, (v / (1 + Math.max(0, v - 0.6) * 0.55)) * 4095)) | 0]!;
+const byte = (v: number): number => {
+  const soft = (v > 0.6 ? v / (1 + (v - 0.6) * 0.55) : v) * 4095;
+  return toByte[soft > 0 ? (soft < 4095 ? soft | 0 : 4095) : 0]!;
+};
 
 export class Upscaler {
   /** Indice in `MODES`. */
@@ -30,6 +33,8 @@ export class Upscaler {
   isRunning = false;
   /** Quanto si vede il fantasma, 0-1: lo disegna chi mostra l'uscita. */
   ghost = 0;
+  /** Nessuno guarda le lastre: il tempo passa ma non si disegna niente, e l'immagine riparte da capo quando si torna. */
+  isAsleep = false;
   w = 0;
   h = 0;
   /** Fotogrammi piccoli, `w` per `h`, in RGBA: colore, vicinanza, falsi colori. */
@@ -49,6 +54,8 @@ export class Upscaler {
   /** Colore medio e peso raccolto, per pixel dell'uscita. */
   private history = new Float32Array(OUTPUT.w * OUTPUT.h * 4);
   private next = new Float32Array(OUTPUT.w * OUTPUT.h * 4);
+  private readonly columns = new Uint16Array(OUTPUT.w);
+  private readonly across = new Float64Array(OUTPUT.w);
   private pan = 0;
   private spin = 0;
   private heading: 1 | -1 = 1;
@@ -57,12 +64,19 @@ export class Upscaler {
   private readonly shot = { spin: 0, pan: 0, jitter: [0.5, 0.5] as [number, number] };
 
   constructor() {
+    // L'uscita è sempre piena: la quarta componente non si riscrive più.
+    this.output.fill(255);
     this.settle();
   }
 
   /** Angolo delle pale, in radianti. */
   get angle(): number {
     return this.spin;
+  }
+
+  /** Di quanto la camera si è spostata di lato. */
+  get offset(): number {
+    return this.pan;
   }
 
   /** Vettore, in pixel dell'uscita, che satura i falsi colori: segue la velocità della camera, così si leggono sempre. */
@@ -92,6 +106,7 @@ export class Upscaler {
    * Serve all'avvio e a chi ha chiesto meno movimento.
    */
   settle(most = Infinity): boolean {
+    if (this.isAsleep) return false;
     for (let i = 0; i < most && this.samples < this.phases; i++) this.step(true);
     if (this.samples < this.phases) return false;
     // I vettori restano quelli del passo che verrebbe dopo: a zero, la lastra del movimento sarebbe nera.
@@ -111,6 +126,10 @@ export class Upscaler {
     const spin = isStill ? 0 : SPIN;
     this.pan += pan;
     this.spin += spin;
+    if (this.isAsleep) {
+      this.samples = 0;
+      return;
+    }
     const [w, h] = renderSize(this.mode);
     this.w = w;
     this.h = h;
@@ -122,8 +141,8 @@ export class Upscaler {
     shot.jitter[1] = jy;
     rasterize(raster, w, h, shot);
     this.readBuffers(pan, spin);
-    if (!isStill) this.findBounds();
-    else this.isUnsure.fill(0, 0, w * h);
+    if (isStill) this.isUnsure.fill(0, 0, w * h);
+    else this.findBounds();
     this.accumulate(jx, jy, pan !== 0 || spin !== 0);
     this.samples += 1;
     if (!isStill) this.revision += 1;
@@ -156,94 +175,144 @@ export class Upscaler {
   /** Dove qualcosa si è spostato la storia può mostrare ciò che non c'è più: lì la si tiene dentro i colori di adesso. */
   private findBounds(): void {
     const { raster, w, h, linear, bounds, isUnsure, isRunning } = this;
+    const { block } = raster;
+    isUnsure.fill(isRunning ? 1 : 0, 0, w * h);
+    if (!isRunning) {
+      // A camera quasi ferma contano solo le pale: si segnano i nove pixel attorno a ognuno dei loro.
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const b = block[y * w + x]!;
+          if (b < 0 || !BLOCKS[b]!.isBlade) continue;
+          for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) isUnsure.fill(1, ny * w + Math.max(0, x - 1), ny * w + Math.min(w - 1, x + 1) + 1);
+        }
+      }
+    }
     for (let y = 0; y < h; y++) {
+      const top = y > 0 ? y - 1 : 0;
+      const bottom = y < h - 1 ? y + 1 : y;
       for (let x = 0; x < w; x++) {
         const at = y * w + x;
-        let hasBlade = isRunning;
-        const o = at * 6;
+        if (isUnsure[at] === 0) continue;
+        const left = x > 0 ? x - 1 : 0;
+        const right = x < w - 1 ? x + 1 : x;
         for (let c = 0; c < 3; c++) {
-          bounds[o + c] = 1e9;
-          bounds[o + 3 + c] = -1e9;
-        }
-        for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) {
-          for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
-            const n = ny * w + nx;
-            if (BLOCKS[raster.block[n]!]?.isBlade) hasBlade = true;
-            for (let c = 0; c < 3; c++) {
-              const v = linear[n * 3 + c]!;
-              if (v < bounds[o + c]!) bounds[o + c] = v;
-              if (v > bounds[o + 3 + c]!) bounds[o + 3 + c] = v;
+          let low = 1e9;
+          let high = -1e9;
+          for (let ny = top; ny <= bottom; ny++) {
+            for (let n = (ny * w + left) * 3 + c, end = (ny * w + right) * 3 + c; n <= end; n += 3) {
+              const v = linear[n]!;
+              if (v < low) low = v;
+              if (v > high) high = v;
             }
           }
+          bounds[at * 6 + c] = low;
+          bounds[at * 6 + 3 + c] = high;
         }
-        isUnsure[at] = hasBlade ? 1 : 0;
       }
     }
   }
 
   private accumulate(jx: number, jy: number, hasMoved: boolean): void {
-    const { w, h, linear, vectors, history, next, output, bounds, isUnsure } = this;
+    const { w, h, linear, vectors, history, next, bounds, isUnsure, columns, across } = this;
     const { w: W, h: H } = OUTPUT;
     const sx = W / w;
     const sy = H / h;
     // Oltre un ciclo intero la storia vecchia lascia il posto alla nuova.
     const limit = 1.4 + this.phases * 0.05;
     const isFresh = this.samples === 0;
+    // Il campione più vicino a ogni colonna, e quanto è lontano: vale per tutte le righe.
+    for (let x = 0; x < W; x++) {
+      const px = Math.min(w - 1, Math.max(0, Math.round((x + 0.5) / sx - jx)));
+      const dx = (px + jx) * sx - x - 0.5;
+      columns[x] = px;
+      across[x] = dx * dx;
+    }
+    const right = W - 1.001;
+    const bottom = H - 1.001;
     for (let y = 0; y < H; y++) {
       const py = Math.min(h - 1, Math.max(0, Math.round((y + 0.5) / sy - jy)));
       const dy = (py + jy) * sy - y - 0.5;
-      for (let x = 0; x < W; x++) {
-        const px = Math.min(w - 1, Math.max(0, Math.round((x + 0.5) / sx - jx)));
-        const dx = (px + jx) * sx - x - 0.5;
-        const s = py * w + px;
-        const weight = 1 / (1 + dx * dx + dy * dy) ** 2;
-        const o = (y * W + x) * 4;
-        let r = 0, g = 0, b = 0, a = 0;
-        if (!isFresh) {
-          const vx = hasMoved ? vectors[s * 2]! : 0;
-          const vy = hasMoved ? vectors[s * 2 + 1]! : 0;
-          if (vx === 0 && vy === 0) {
-            r = history[o]!; g = history[o + 1]!; b = history[o + 2]!; a = history[o + 3]!;
-          } else {
-            // Da dove arriva questo pixel: la storia si legge là, sfumata tra i quattro vicini.
-            const fx = Math.min(W - 1.001, Math.max(0, x - vx));
-            const fy = Math.min(H - 1.001, Math.max(0, y - vy));
-            const ix = fx | 0, iy = fy | 0;
-            const tx = fx - ix, ty = fy - iy;
-            const p = (iy * W + ix) * 4, q = p + W * 4;
-            const c00 = (1 - tx) * (1 - ty), c10 = tx * (1 - ty), c01 = (1 - tx) * ty, c11 = tx * ty;
-            r = history[p]! * c00 + history[p + 4]! * c10 + history[q]! * c01 + history[q + 4]! * c11;
-            g = history[p + 1]! * c00 + history[p + 5]! * c10 + history[q + 1]! * c01 + history[q + 5]! * c11;
-            b = history[p + 2]! * c00 + history[p + 6]! * c10 + history[q + 2]! * c01 + history[q + 6]! * c11;
-            // Più va veloce, meno ci si fida: è lì che tornano i pixel grandi.
-            a = history[o + 3]! / (1 + (vx * vx + vy * vy) * 0.12);
+      const down = 1 + dy * dy;
+      const line = py * w;
+      // I pixel che leggono lo stesso campione stanno in fila: ciò che dipende dal campione si conta una volta per fila.
+      for (let x = 0, o = y * W * 4; x < W; ) {
+        const px = columns[x]!;
+        const s = line + px;
+        const newR = linear[s * 3]!, newG = linear[s * 3 + 1]!, newB = linear[s * 3 + 2]!;
+        const vx = hasMoved && !isFresh ? vectors[s * 2]! : 0;
+        const vy = hasMoved && !isFresh ? vectors[s * 2 + 1]! : 0;
+        const isStill = vx === 0 && vy === 0;
+        const isBound = !isFresh && isUnsure[s] === 1;
+        const m = s * 6;
+        // Più va veloce, meno ci si fida: è lì che tornano i pixel grandi.
+        const doubt = 1 + (vx * vx + vy * vy) * 0.12;
+        // Da dove arrivano questi pixel: la storia si legge là, sfumata tra i quattro vicini.
+        let fy = y - vy;
+        if (fy < 0) fy = 0;
+        else if (fy > bottom) fy = bottom;
+        const iy = fy | 0;
+        const ty = fy - iy;
+        for (; x < W && columns[x] === px; x++, o += 4) {
+          const far = across[x]! + down;
+          const weight = 1 / (far * far);
+          let r = 0, g = 0, b = 0, a = 0;
+          if (!isFresh) {
+            if (isStill) {
+              r = history[o]!; g = history[o + 1]!; b = history[o + 2]!; a = history[o + 3]!;
+            } else {
+              let fx = x - vx;
+              if (fx < 0) fx = 0;
+              else if (fx > right) fx = right;
+              const ix = fx | 0;
+              const tx = fx - ix;
+              const p = (iy * W + ix) * 4, q = p + W * 4;
+              const c11 = tx * ty, c10 = tx - c11, c01 = ty - c11, c00 = 1 - tx - c01;
+              r = history[p]! * c00 + history[p + 4]! * c10 + history[q]! * c01 + history[q + 4]! * c11;
+              g = history[p + 1]! * c00 + history[p + 5]! * c10 + history[q + 1]! * c01 + history[q + 5]! * c11;
+              b = history[p + 2]! * c00 + history[p + 6]! * c10 + history[q + 2]! * c01 + history[q + 6]! * c11;
+              a = history[o + 3]! / doubt;
+            }
+            if (isBound) {
+              r = Math.min(bounds[m + 3]!, Math.max(bounds[m]!, r));
+              g = Math.min(bounds[m + 4]!, Math.max(bounds[m + 1]!, g));
+              b = Math.min(bounds[m + 5]!, Math.max(bounds[m + 2]!, b));
+            }
           }
-          if (isUnsure[s] === 1) {
-            const m = s * 6;
-            r = Math.min(bounds[m + 3]!, Math.max(bounds[m]!, r));
-            g = Math.min(bounds[m + 4]!, Math.max(bounds[m + 1]!, g));
-            b = Math.min(bounds[m + 5]!, Math.max(bounds[m + 2]!, b));
-          }
+          let total = a + weight;
+          if (total > limit) total = limit;
+          const t = weight / total;
+          next[o] = r + (newR - r) * t;
+          next[o + 1] = g + (newG - g) * t;
+          next[o + 2] = b + (newB - b) * t;
+          next[o + 3] = total;
         }
-        const total = Math.min(limit, a + weight);
-        const t = weight / total;
-        next[o] = r + (linear[s * 3]! - r) * t;
-        next[o + 1] = g + (linear[s * 3 + 1]! - g) * t;
-        next[o + 2] = b + (linear[s * 3 + 2]! - b) * t;
-        next[o + 3] = total;
       }
     }
     this.history = next;
     this.next = history;
-    const row = W * 4;
-    for (let i = 0; i < W * H * 4; i += 4) {
-      const isEdge = i < row || i >= row * (H - 1);
-      for (let c = i; c < i + 3; c++) {
-        const v = next[c]!;
-        const around = isEdge ? v : (next[c - 4]! + next[c + 4]! + next[c - row]! + next[c + row]!) / 4;
-        output[c] = byte(v + (v - around) * SHARPNESS * 2);
+    this.sharpen(next);
+  }
+
+  /** Dall'immagine ricomposta ai byte da mostrare, con la nitidezza sopra: sui bordi in alto e in basso resta com'è. */
+  private sharpen(image: Float32Array): void {
+    const { output } = this;
+    const row = OUTPUT.w * 4;
+    const last = row * (OUTPUT.h - 1);
+    const amount = SHARPNESS * 2;
+    for (let channel = 0; channel < 3; channel++) {
+      for (let c = channel; c < row; c += 4) {
+        output[c] = byte(image[c]!);
+        output[last + c] = byte(image[last + c]!);
       }
-      output[i + 3] = 255;
+      // Andando in fila, di ogni pixel si leggono solo i vicini che mancano.
+      let before = image[row + channel - 4]!;
+      let v = image[row + channel]!;
+      for (let c = row + channel; c < last; c += 4) {
+        const after = image[c + 4]!;
+        output[c] = byte(v + (v - (before + after + image[c - row]! + image[c + row]!) * 0.25) * amount);
+        before = v;
+        v = after;
+      }
     }
   }
 }
@@ -260,14 +329,16 @@ const DIRECTIONS = [
 ] as const;
 
 function falseColor(x: number, y: number, into: Uint8ClampedArray, o: number): void {
-  const speed = Math.hypot(x, y);
+  const speed = Math.sqrt(x * x + y * y);
   let r = 0, g = 0, b = 0;
   if (speed > 1e-4) {
     for (const d of DIRECTIONS) {
-      const along = Math.max(0, (x * d.x + y * d.y) / speed) ** 2;
-      r += d.rgb[0] * along;
-      g += d.rgb[1] * along;
-      b += d.rgb[2] * along;
+      const along = (x * d.x + y * d.y) / speed;
+      if (along <= 0) continue;
+      const much = along * along;
+      r += d.rgb[0] * much;
+      g += d.rgb[1] * much;
+      b += d.rgb[2] * much;
     }
   }
   const level = Math.min(1, speed) ** 0.85;

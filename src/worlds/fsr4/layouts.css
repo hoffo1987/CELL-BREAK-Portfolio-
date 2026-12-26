@@ -1,0 +1,241 @@
+/* FSR 4: la sovrimpressione di `panel.css` sugli schermi più bassi, più stretti, senza 3D e con il movimento ridotto. Va dopo di lei. */
+
+/* Un portatile: i comandi si stringono, perché sotto di loro c'è la scena. Col dito restano grandi. */
+@media (max-height: 860px) and (min-width: 1151px) and (pointer: fine) {
+  .fs4-keys {
+    top: 4.95rem;
+  }
+  .fs4-keys .w-controls {
+    gap: 3px;
+  }
+  .world[data-world='fsr4'] .fs4-keys .w-key {
+    min-height: 2rem;
+    padding-block: 0.2rem;
+  }
+}
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .fs4-window {
+    inset: 7.4rem 50% 12.8rem 0;
+  }
+  .fs4-hud {
+    top: 4.7rem;
+    left: var(--fs4-edge);
+    font-size: 0.875rem;
+  }
+  .fs4-keys {
+    inset: auto 51% 6rem var(--fs4-edge);
+  }
+  .fs4-keys .w-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fs4-hint {
+    right: 51%;
+  }
+  .fs4-scroll {
+    inset: 4.9rem 0 0 51%;
+  }
+  .fs4-scroll h3 {
+    font-size: 2.0625rem;
+  }
+  .fs4-rows > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Telefono sdraiato: la scena a sinistra, i comandi in una riga sotto di lei. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='fsr4'] {
+    --fs4-small: 0.8125rem;
+  }
+  .fs4-window {
+    inset: 3.9rem 50% calc(env(safe-area-inset-bottom) + 7rem) 0;
+  }
+  .fs4-exit,
+  .fs4-hud {
+    top: 0.75rem;
+  }
+  .fs4-hud {
+    left: calc(var(--fs4-edge) + 5.2rem);
+    font-size: 0.75rem;
+  }
+  .fs4-phase {
+    margin-top: 0;
+  }
+  .fs4-hint {
+    right: 49%;
+    bottom: calc(env(safe-area-inset-bottom) + 3.9rem);
+    font-size: 0.75rem;
+  }
+  .fs4-effect,
+  .fs4-ghost > span:last-child {
+    display: none;
+  }
+  .fs4-hint:not(.fs4-ghost, [data-place]) > span:first-child:not(:last-child)::after {
+    content: '.\A';
+  }
+  .fs4-keys {
+    inset: auto 51% calc(env(safe-area-inset-bottom) + 0.6rem) var(--fs4-edge);
+  }
+  .fs4-keys .w-controls {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+  }
+  .world[data-world='fsr4'] .fs4-keys .w-key {
+    padding: 0.2rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .fs4-scroll {
+    inset: 4rem 0 0 51%;
+  }
+  .fs4-stops > * {
+    min-height: 86vh;
+  }
+}
+
+/* Un telefono piccolo, sdraiato: le etichette dei comandi restano su due righe, o salirebbero sull'avvertenza. */
+@media (max-width: 700px) and (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .fs4-keys .w-controls {
+    gap: 4px;
+  }
+  .world[data-world='fsr4'] .fs4-keys .w-key {
+    padding-inline: 1px;
+    letter-spacing: -0.05em;
+  }
+}
+
+/* In verticale: sopra la scena, poi l'istruzione, i comandi in una riga, e la sovrimpressione che scorre. */
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='fsr4'] {
+    /* Dove finisce la scena: tutto il resto si misura da qui. */
+    --fs4-floor: 49.5%;
+  }
+  .fs4-window {
+    inset: calc(env(safe-area-inset-top) + 5.5rem) 0 calc(100% - var(--fs4-floor)) 0;
+  }
+  .fs4-exit {
+    top: calc(env(safe-area-inset-top) + 0.8rem);
+  }
+  .fs4-hud {
+    inset: calc(env(safe-area-inset-top) + 1.05rem) auto auto var(--fs4-edge);
+    font-size: clamp(0.75rem, 3.3vw, 0.875rem);
+  }
+  /* Tra Esci e i due bottoni del sito c'è poco posto: le tacche vanno sopra il conto, larghe uguali con ogni modalità. */
+  .fs4-hud .fs4-phase {
+    position: absolute;
+    top: -0.25rem;
+    left: 5.1rem;
+    margin: 0;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .fs4-hud .fs4-phase > span {
+    display: grid;
+    padding-block: 0.6rem 0.25rem;
+  }
+  .fs4-phase i {
+    --tick: calc(6.4rem / var(--phases, 18));
+    height: 0.7em;
+    margin: 0;
+  }
+  .fs4-hud .fs4-line:first-child {
+    margin-top: 2.85rem;
+  }
+  .fs4-reel em {
+    display: none;
+  }
+  .fs4-hint {
+    inset: auto var(--fs4-edge) calc(100% - var(--fs4-floor) - 2.95rem);
+    font-size: clamp(0.75rem, 3.33vw, 0.8125rem);
+  }
+  /* Una riga sola: a riposo, della frase del progetto resta il gesto. */
+  .fs4-effect,
+  .fs4-ghost > span:last-child {
+    display: none;
+  }
+  .fs4-hint:not(.fs4-ghost, [data-place]) > span:first-child:not(:last-child)::after {
+    content: '.\A';
+  }
+  .fs4-keys {
+    inset: calc(var(--fs4-floor) + 3.2rem) var(--fs4-edge) auto;
+  }
+  .fs4-keys .w-controls {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+  }
+  .world[data-world='fsr4'] .fs4-keys .w-key {
+    min-height: 3.1rem;
+    padding: 0.2rem 2px;
+    font-size: max(0.75rem, min(3.2vw, 0.875rem));
+    text-align: center;
+  }
+  .fs4-scroll {
+    inset: calc(var(--fs4-floor) + 6.8rem) 0 0;
+    margin-left: 0;
+    padding: 0.3rem var(--fs4-edge) calc(env(safe-area-inset-bottom) + 2.5rem);
+  }
+  .fs4-scroll h3 {
+    font-size: 2.0625rem;
+  }
+  .fs4-rows > div {
+    grid-template-columns: 1fr;
+  }
+  .fs4-stops > * {
+    min-height: 0;
+  }
+}
+/* L'avvertenza sta su una riga sola: andando a capo spingerebbe l'istruzione sopra la scena. Dove non ci starebbe, si stringe. */
+@media (max-width: 356px) and (max-aspect-ratio: 1/1), (max-width: 700px) and (min-aspect-ratio: 1/1) {
+  .fs4-hint {
+    letter-spacing: -0.05em;
+  }
+  .fs4-hint > span {
+    padding-inline: 0.3em;
+  }
+}
+/* Sotto questa misura quattro comandi in fila non si leggono più, e in alto resta posto solo per i numeri. */
+@media (max-width: 356px) and (max-aspect-ratio: 1/1) {
+  .world[data-world='fsr4'] {
+    --fs4-edge: 0.75rem;
+  }
+  .fs4-keys .w-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fs4-reel b {
+    display: none;
+  }
+  .fs4-phase b::before {
+    content: counter(fs4-count) ' di ' counter(fs4-total);
+  }
+  .fs4-phase i {
+    --tick: calc(4.4rem / var(--phases, 18));
+  }
+  .fs4-scroll {
+    inset-block-start: calc(var(--fs4-floor) + 10.3rem);
+  }
+}
+
+/* Senza 3D le fasi non si raccolgono, e una voce non ha un posto da far vedere. */
+.app[data-flat='true'] .fs4-phase {
+  display: none;
+}
+.app[data-flat='true'] .fs4-stops > * {
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs4-reel > span,
+  .world[data-world='fsr4'] :is(.fs4-scroll, .fs4-hud, .fs4-exit, .fs4-keys, .fs4-hint) {
+    transition: none;
+  }
+  .fs4-stops > * {
+    min-height: 0;
+  }
+  .world[data-world='fsr4'][data-open='true'] .fs4-title h2,
+  .fs4-scroll h3[data-seen],
+  .fs4-tool[data-seen],
+  .fs4-facts[data-seen] b {
+    animation: none;
+  }
+}

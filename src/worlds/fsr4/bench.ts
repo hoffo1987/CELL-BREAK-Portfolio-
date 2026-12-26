@@ -1,5 +1,14 @@
 import { MODES } from './diorama';
 
+/** La finestra di Minecraft delle misure: uno schermo 3440x1440 con la barra del titolo. Il mondo si disegna più piccolo, l'HUD sempre qui. */
+export const WINDOW = { w: 3440, h: 1369 } as const;
+/** A che risoluzione disegna una modalità, in quella finestra. */
+export const renderedAt = (mode: number): string => `${Math.round(WINDOW.w / MODES[mode]!.ratio)}x${Math.round(WINDOW.h / MODES[mode]!.ratio)}`;
+/** Quanto è piccolo il fotogramma, per lato: "1/1,5". */
+export const nameOf = (mode: number): string => `1/${String(MODES[mode]!.ratio).replace('.', ',')}`;
+/** Dimensioni visitate dal comando, errori trovati, ed errori al secondo della notte da cui è nato. */
+export const TOUR = { stops: 26, errors: 0, perSecond: 1750 } as const;
+
 /**
  * Le misure vere delle due mod. La scheda del progetto non ha un campo per le tabelle, quindi stanno qui, separate dal layout.
  * Minecraft: versione 0.2.0, con shader, finestra 3440x1369, RX 9060 XT.
@@ -59,3 +68,6 @@ export const BENCHES: readonly Bench[] = [
     ],
   },
 ];
+
+/** Le sei scelte nel menu di FF7 Remake, con le misure a 1440p. */
+export const CHOICES = BENCHES[1]!.rows;

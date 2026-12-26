@@ -1,6 +1,8 @@
 /*
  * FSR 4: la sovrimpressione che si legge durante una prova. Nero, passo fisso, una striscia scura sotto ogni riga.
- * Dal mondo arrivano `--mode` (0-4), `--phases` e `--phase` (campioni raccolti), `--flow` (0-1, quanto si muove) e `--ghost` (0-1).
+ * Tre gesti, tutti a scatti: i titoli arrivano per fasi, come i punti del jitter; le cifre si raffinano da quadretti grossi; le tabelle si riempiono per scansione.
+ * Dal mondo arrivano `--mode` (0-4), `--phases` e `--phase` (campioni raccolti), `--flow` (0-1, quanto si muove), `--ghost` (0-1),
+ * `--stop` (dimensioni visitate) e `--row` (0-1, righe di memoria passate nel turno).
  */
 
 @property --fs4-count {
@@ -16,17 +18,28 @@
 
 .world[data-world='fsr4'] {
   --fs4-strip: #15191e;
+  --fs4-line: #6a7580;
+  --fs4-cell: #2b343d;
   --fs4-text: #d5dce2;
   --fs4-soft: #bac4cd;
   --fs4-green: #02fe87;
   --fs4-red: #ff5a52;
+  --fs4-blue: #3d6bff;
   --fs4-data: 'Departure Mono', 'Consolas', monospace;
   --fs4-read: 'Sometype Mono', 'Consolas', monospace;
-  --fs4-edge: clamp(1rem, 2.4vw, 2.6rem);
+  --fs4-edge: max(clamp(1rem, 2.4vw, 2.6rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  /* Il carattere a pixel è disegnato su 11 quadretti: le misure sono multipli di 11, o si sporca. */
+  --fs4-small: 1.03125rem;
+  --fs4-large: 1.375rem;
   --fs4-count: calc(var(--phase, 0));
   --fs4-total: max(8, var(--phases, 18));
   color: var(--fs4-text);
   font: 500 1rem / 1.6 var(--fs4-read);
+}
+.fs4-mosaics {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
 /* Ogni riga porta la sua striscia, come nella schermata di prova. */
@@ -35,12 +48,17 @@
 .fs4-title p > span,
 .fs4-lede > span,
 .fs4-aside > span,
-.fs4-bench caption > *,
+.fs4-note > span,
+.fs4-bench caption > span,
+.fs4-stops > * > :is(dt, dd, p) > span,
 .fs4-log li > span {
   background: var(--fs4-strip);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   padding: 0.12em 0.5em;
+}
+.fs4-last {
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ dove stanno le cose */
@@ -53,21 +71,18 @@
   position: absolute;
   top: 1.3rem;
   left: calc(var(--fs4-edge) + 5.6rem);
-  font: 400 1rem / 1.6 var(--fs4-data);
-  transition: opacity 240ms steps(4);
+  font: 400 var(--fs4-small) / 1.6 var(--fs4-data);
 }
 .fs4-exit {
   position: absolute;
   top: 1.3rem;
   left: var(--fs4-edge);
-  transition: opacity 240ms steps(4);
 }
-/* Le lastre salgono in diagonale: l'angolo in alto a sinistra resta libero, e i comandi stanno lì come in un menu. */
+/* I comandi stanno nell'angolo libero in alto a sinistra, come in un menu. */
 .fs4-keys {
   position: absolute;
   top: 5.1rem;
   left: var(--fs4-edge);
-  transition: opacity 240ms steps(4);
 }
 .fs4-hint {
   position: absolute;
@@ -78,14 +93,16 @@
   color: var(--fs4-soft);
   font-size: 0.875rem;
   opacity: calc(1 - var(--ghost, 0));
-  transition: opacity 240ms steps(4);
 }
 .fs4-ghost {
   opacity: var(--ghost, 0);
 }
-.fs4-hint > span:first-child::after {
+.fs4-hint > span:first-child:not(:last-child)::after {
   content: '\A';
   white-space: pre;
+}
+.fs4-hint > span:first-child:not(:last-child) {
+  color: #fff;
 }
 .fs4-scroll {
   position: absolute;
@@ -94,26 +111,84 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #4a545e transparent;
-  padding: 0.6rem var(--fs4-edge) 3rem 0;
+  scrollbar-color: var(--fs4-line) transparent;
+  /* Mezzo rem a sinistra, ripreso dal margine: il contorno di ciò che ha il fuoco sporge, e qui verrebbe tagliato. */
+  margin-left: -0.5rem;
+  padding: 0.6rem var(--fs4-edge) 3rem 0.5rem;
   outline: none;
   display: grid;
+  /* La colonna non si allarga per far posto al contenuto: è il contenuto che si adatta. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 1.6rem;
-  transition: opacity 260ms steps(5) 260ms;
 }
-.world[data-open='false'] :is(.fs4-scroll, .fs4-hud, .fs4-exit, .fs4-keys, .fs4-hint) {
-  opacity: 0;
-  transition-delay: 0ms;
+.fs4-scroll section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  margin-top: 3.2rem;
+}
+
+/* ------------------------------------------------------------ entrata e uscita: il quadro si legge dall'alto in basso, a righe */
+
+.world[data-world='fsr4'] :is(.fs4-scroll, .fs4-hud, .fs4-exit, .fs4-keys, .fs4-hint) {
+  clip-path: inset(-0.5rem);
+  transition: clip-path 420ms steps(9) 240ms;
+}
+.world[data-world='fsr4'][data-open='false'] :is(.fs4-scroll, .fs4-hud, .fs4-exit, .fs4-keys, .fs4-hint) {
+  clip-path: inset(-0.5rem -0.5rem 100% -0.5rem);
+  transition: clip-path 160ms steps(4);
+}
+
+/* Le cifre: quadretti grossi, medi, piccoli, e poi il numero. */
+@keyframes fs4-refine {
+  from {
+    filter: url(#fs4-mosaico-8);
+  }
+  50% {
+    filter: url(#fs4-mosaico-4);
+  }
+  to {
+    filter: none;
+  }
+}
+@keyframes fs4-refine-title {
+  from {
+    filter: url(#fs4-mosaico-39);
+  }
+  34% {
+    filter: url(#fs4-mosaico-26);
+  }
+  67% {
+    filter: url(#fs4-mosaico-13);
+  }
+  to {
+    filter: none;
+  }
+}
+/* I titoli: un quadretto su quattro, due, tre, tutti. */
+@keyframes fs4-phases {
+  from {
+    mask-image: conic-gradient(#000 25%, #0000 0);
+  }
+  34% {
+    mask-image: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0);
+  }
+  67% {
+    mask-image: conic-gradient(#000 75%, #0000 0);
+  }
+  to {
+    mask-image: none;
+  }
 }
 
 /* ------------------------------------------------------------ letture dal vivo */
 
-/* Un rullo con una riga per modalità: gira con il selettore. */
+/* Un rullo con una riga per modalità, più una per quando è spento: gira con il selettore. */
 .fs4-reel {
-  --row: 1.6em;
+  --line: 1.6em;
   display: inline-block;
-  height: var(--row);
+  height: var(--line);
   vertical-align: top;
   overflow: clip;
 }
@@ -131,12 +206,18 @@
 }
 .fs4-reel > span {
   display: grid;
-  transform: translateY(calc(var(--mode, 1) * -1 * var(--row)));
+  transform: translateY(calc(var(--mode, 1) * -1 * var(--line)));
   transition: transform 260ms steps(5);
   white-space: nowrap;
 }
+.fs4-line[data-off] .fs4-reel > span {
+  transform: translateY(calc(-5 * var(--line)));
+}
 .fs4-phase {
   margin-top: 0.3rem;
+}
+.fs4-line[data-off] + .fs4-phase {
+  opacity: 0.45;
 }
 .fs4-phase b::before {
   counter-reset: fs4-count var(--fs4-count) fs4-total var(--fs4-total);
@@ -157,26 +238,27 @@
     linear-gradient(var(--lit), var(--lit)) 0 0 / calc(var(--phase, 0) * var(--tick)) 100% no-repeat,
     #3a444e;
   mask: linear-gradient(90deg, #000 60%, transparent 0) 0 0 / var(--tick) 100%;
-  -webkit-mask: linear-gradient(90deg, #000 60%, transparent 0) 0 0 / var(--tick) 100%;
 }
 
 /* ------------------------------------------------------------ comandi */
 
-.world[data-world='fsr4'] :is(.fs4-exit, .w-key, .w-pager button, .ask button) {
+.world[data-world='fsr4'] :is(.fs4-exit, .w-key, .w-pager button, .ask button, .fs4-tool > button) {
   min-height: 44px;
   padding: 0.35rem 0.9rem;
-  border: 2px solid #4a545e;
+  border: 2px solid var(--fs4-line);
   border-radius: 0;
   background: var(--fs4-strip);
   color: #fff;
-  font: 400 1rem / 1.3 var(--fs4-data);
+  font: 400 var(--fs4-small) / 1.3 var(--fs4-data);
   text-align: left;
   cursor: pointer;
 }
-.world[data-world='fsr4'] :is(.fs4-exit, .w-key, .w-pager button, .ask button):hover {
-  border-color: #fff;
+@media (hover: hover) {
+  .world[data-world='fsr4'] :is(.fs4-exit, .w-key, .w-pager button, .ask button, .fs4-tool > button):hover {
+    border-color: #fff;
+  }
 }
-.world[data-world='fsr4'] :is(.w-key[aria-pressed='true'], .fs4-exit:active, .w-key:active) {
+.world[data-world='fsr4'] :is(.w-key[aria-pressed='true'], [data-on='true'], .fs4-exit:active, .w-key:active, .w-pager button:active, .fs4-tool > button:active) {
   background: #fff;
   border-color: #fff;
   color: #000;
@@ -188,9 +270,8 @@
   color: color-mix(in srgb, #000 var(--on), #fff);
 }
 .world[data-world='fsr4'] .fs4-keys .w-key:nth-child(3):not(:hover) {
-  border-color: color-mix(in srgb, var(--fs4-green) var(--on), #4a545e);
+  border-color: color-mix(in srgb, var(--fs4-green) var(--on), var(--fs4-line));
 }
-/* Il fuoco: quattro angoli di pixel, come il riquadro che cerca un punto nella cattura. */
 .world[data-world='fsr4'] :is(a, button, textarea, input):focus-visible {
   outline: 2px solid var(--fs4-green);
   outline-offset: 3px;
@@ -201,15 +282,18 @@
   gap: 0.25rem;
 }
 
-/* ------------------------------------------------------------ testa */
+/* ------------------------------------------------------------ testa e testi */
 
 .fs4-title h2 {
   position: relative;
   width: max-content;
   color: #fff;
-  font: 400 clamp(4.4rem, 9vw, 9rem) / 0.86 var(--fs4-data);
+  font: 400 clamp(4.125rem, 9vw, 8.9375rem) / 0.86 var(--fs4-data);
   letter-spacing: -0.06em;
   margin: 0 0 1.1rem -0.04em;
+}
+.world[data-world='fsr4'][data-open='true'] .fs4-title h2 {
+  animation: fs4-refine-title 480ms step-end 380ms backwards;
 }
 /* Il fantasma, sul titolo come nell'immagine: due terzi, attaccato in alto a sinistra. */
 .fs4-title h2::after {
@@ -226,107 +310,173 @@
 }
 .fs4-title p:first-of-type {
   color: #fff;
-  font: 400 1.25rem / 1.7 var(--fs4-data);
+  font: 400 var(--fs4-large) / 1.7 var(--fs4-data);
 }
 .fs4-lede {
   max-width: 62ch;
   line-height: 1.75;
 }
+.fs4-scroll h3 {
+  justify-self: start;
+  background: var(--fs4-strip);
+  padding: 0.08em 0.3em 0.02em;
+  color: #fff;
+  font: 400 2.75rem / 1.12 var(--fs4-data);
+  letter-spacing: -0.03em;
+}
+.fs4-scroll h3[data-seen] {
+  mask-size: 8px 8px;
+  animation: fs4-phases 360ms step-end;
+}
+.fs4-scroll h3:not([data-seen]) {
+  mask: conic-gradient(#000 25%, #0000 0) 0 0 / 8px 8px;
+}
+.fs4-aside {
+  max-width: 60ch;
+  color: #fff;
+  font: 400 var(--fs4-large) / 1.6 var(--fs4-data);
+}
 
 /* ------------------------------------------------------------ righe di dati */
 
-.fs4-facts,
-.fs4-features {
+.fs4-rows {
   display: grid;
   gap: 0.25rem;
+  max-width: 46rem;
 }
-.fs4-facts > div,
-.fs4-features > div {
+.fs4-rows > div {
   display: grid;
   grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
   gap: 0.2rem 1.2rem;
   background: var(--fs4-strip);
   padding: 0.6rem 0.8rem;
 }
-.fs4-facts dt {
-  color: var(--fs4-soft);
-}
-.fs4-facts dd {
-  color: #fff;
-  font: 400 1.0625rem / 1.5 var(--fs4-data);
-}
-.fs4-features dt {
+.fs4-rows dt {
   color: #fff;
   font-weight: 700;
 }
-.fs4-features dd {
+.fs4-rows dd {
   max-width: 60ch;
+  text-wrap: pretty;
 }
-.fs4-scroll section {
+.fs4-facts > div {
+  align-items: baseline;
+}
+.fs4-facts dt {
+  color: var(--fs4-soft);
+  font-weight: 500;
+}
+.fs4-facts dd {
+  font: 400 var(--fs4-small) / 1.5 var(--fs4-data);
+}
+.fs4-facts dd > span {
+  display: inline-block;
+}
+.fs4-facts b {
+  display: inline-block;
+  color: #fff;
+  font-size: var(--fs4-large);
+  font-weight: 400;
+  line-height: 1.2;
+}
+.fs4-facts[data-seen] b {
+  animation: fs4-refine 420ms step-end backwards;
+}
+.fs4-facts:not([data-seen]) b {
+  filter: url(#fs4-mosaico-8);
+}
+
+/* ------------------------------------------------------------ una voce, un posto della scena, uno strumento */
+
+.fs4-stops {
   display: grid;
-  gap: 0.9rem;
-  margin-top: 1.4rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3.2rem;
 }
-.fs4-scroll h3 {
-  justify-self: start;
-  background: var(--fs4-strip);
-  padding: 0.08em 0.35em;
+/* Abbastanza alte perché la camera arrivi e si fermi prima di ripartire. */
+.fs4-stops > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 50vh;
+}
+.fs4-stops dt {
   color: #fff;
-  font: 400 1.75rem / 1.2 var(--fs4-data);
+  font: 400 var(--fs4-large) / 1.4 var(--fs4-data);
+}
+.fs4-stops > * > :is(dd, p) {
+  max-width: 62ch;
+  line-height: 1.75;
+}
+.fs4-stops > * > dd:empty {
+  display: none;
 }
 
-/* ------------------------------------------------------------ misure */
-
-.fs4-bench {
-  width: 100%;
-  border-spacing: 0 0.25rem;
-  border-collapse: separate;
-  font: 400 1rem / 1.4 var(--fs4-data);
+/* I pezzi: il quadretto ha il colore della cornice di quella lastra. */
+.fs4-parts > div {
+  position: relative;
+  padding-left: 2.6rem;
 }
-.fs4-bench caption {
+.fs4-parts > div::before {
+  content: '';
+  position: absolute;
+  top: 1.05rem;
+  left: 0.9rem;
+  width: 12px;
+  height: 12px;
+  background: var(--frame, #8a96a2);
+}
+.fs4-parts [data-cue='uscita'] {
+  --frame: var(--fs4-blue);
+}
+.fs4-parts [data-cue='jitter'] {
+  --frame: var(--fs4-green);
+}
+.fs4-parts [data-cue='movimento'] {
+  --frame: #e3000f;
+}
+.fs4-parts [data-cue='colore'] {
+  --frame: #fff;
+}
+.fs4-parts button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 var(--fs4-small) / 1.5 var(--fs4-data);
   text-align: left;
-  color: var(--fs4-soft);
-  font: 500 0.9375rem / 1.6 var(--fs4-read);
-  margin-bottom: 0.25rem;
+  cursor: pointer;
 }
-.fs4-bench caption strong {
-  display: block;
-  width: fit-content;
-  color: #fff;
-  font-size: 1.0625rem;
+/* Il nome è sottolineato come il cursore di un terminale: si può toccare. Tutta la riga chiama la sua lastra. */
+.fs4-parts button {
+  box-shadow: 0 2px 0 var(--fs4-line);
 }
-.fs4-bench thead tr {
-  background: var(--fs4-strip);
+.fs4-parts > div:is(:hover, :focus-within) button {
+  box-shadow: 0 2px 0 currentcolor;
 }
-.fs4-bench thead th {
-  color: var(--fs4-soft);
-  font-weight: 400;
-  font-size: 0.875rem;
+.fs4-parts button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
-.fs4-bench :is(th, td) {
-  text-align: right;
-  padding: 0.35rem 0.7rem;
+.fs4-parts > div:is(:hover, :focus-within) {
+  background: #fff;
+  color: #000;
 }
-.fs4-bench th:first-child {
-  text-align: left;
-  font-weight: 400;
+.fs4-parts > div:is(:hover, :focus-within) dt {
+  color: #000;
 }
-/* La barra dietro la riga è fatta di quadretti grandi quanto i pixel di quella modalità. */
-.fs4-bench tbody tr {
-  --on: max(0, 1 - max(var(--mode, 1) - var(--i), var(--i) - var(--mode, 1)));
-  --cell: calc(var(--px) * 5px);
-  color: #fff;
-  background:
-    linear-gradient(90deg, transparent calc(var(--long) * 100%), #10141a calc(var(--long) * 100%)),
-    repeating-linear-gradient(90deg, transparent 0 calc(var(--cell) - 1px), #0b0e13 calc(var(--cell) - 1px) var(--cell)),
-    repeating-linear-gradient(transparent 0 calc(var(--cell) - 1px), #0b0e13 calc(var(--cell) - 1px) var(--cell)),
-    linear-gradient(rgb(61 107 255 / calc(var(--on) * 0.75)), rgb(61 107 255 / calc(var(--on) * 0.75))),
-    #28313b;
+/* Sulla riga accesa il quadretto bianco non si vedrebbe. */
+.fs4-parts > div:is(:hover, :focus-within)::before {
+  box-shadow: 0 0 0 2px #000;
 }
-.fs4-aside {
-  max-width: 60ch;
-  color: #fff;
-  font: 400 1.25rem / 1.75 var(--fs4-data);
+.world[data-world='fsr4'] .fs4-parts button:focus-visible {
+  outline: none;
+}
+.fs4-parts > div:has(:focus-visible) {
+  outline: 2px solid var(--fs4-green);
+  outline-offset: 3px;
 }
 
 /* ------------------------------------------------------------ registro */
@@ -337,12 +487,10 @@
   max-width: 64ch;
 }
 .fs4-log li {
+  color: #fff;
   line-height: 1.75;
 }
-.fs4-limits li {
-  color: #fff;
-}
-.fs4-limits li > span {
+.fs4-log li > span {
   background: #3a0d0f;
 }
 .fs4-stack {
@@ -365,7 +513,7 @@
 .fs4-scroll .ask :is(textarea, input) {
   background: #000;
   color: #fff;
-  border: 2px solid #4a545e;
+  border: 2px solid var(--fs4-line);
   border-radius: 0;
   font: inherit;
 }
@@ -380,134 +528,15 @@
   color: var(--fs4-soft);
   font-size: 0.875rem;
 }
+.world[data-world='fsr4'] .w-pager button:active small {
+  color: inherit;
+}
 .fs4-scroll .w-pager button:last-child {
   text-align: right;
 }
 
 .app[data-drawer='open']:has(.world[data-world='fsr4']) .hud-top .btn {
   --face: #15191e;
-  border: 2px solid #4a545e;
+  border: 2px solid #6a7580;
   border-radius: 0;
-}
-
-/* ------------------------------------------------------------ schermi più stretti */
-
-@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .fs4-window {
-    inset: 7.4rem 50% 12.8rem 0;
-  }
-  .fs4-hud {
-    top: 4.7rem;
-    left: var(--fs4-edge);
-    font-size: 0.875rem;
-  }
-  .fs4-keys {
-    inset: auto 51% 6rem var(--fs4-edge);
-  }
-  .fs4-keys .w-controls {
-    grid-template-columns: 1fr 1fr;
-  }
-  .fs4-hint {
-    right: 51%;
-  }
-  .fs4-hint > span:first-child::after {
-    content: none;
-  }
-  .fs4-scroll {
-    inset: 4.9rem 0 0 51%;
-  }
-  .fs4-facts > div,
-  .fs4-features > div {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* In verticale: sopra le lastre, sotto la sovrimpressione che scorre. */
-@media (max-aspect-ratio: 1/1) {
-  .fs4-window {
-    inset: 4.6rem 0 52.5% 0;
-  }
-  .fs4-hud {
-    inset: 1.55rem auto auto var(--fs4-edge);
-    font-size: 0.875rem;
-  }
-  /* Tra Esci e i due bottoni del sito c'è poco posto: le tacche vanno sopra il conto, larghe uguali con ogni modalità. */
-  .fs4-hud .fs4-phase {
-    position: absolute;
-    top: -0.25rem;
-    left: 5.1rem;
-    margin: 0;
-    white-space: nowrap;
-  }
-  .fs4-hud .fs4-phase > span {
-    display: grid;
-    padding-block: 0.6rem 0.25rem;
-  }
-  .fs4-phase i {
-    --tick: calc(6.4rem / var(--phases, 18));
-    height: 0.7em;
-    margin: 0;
-  }
-  .fs4-hud .fs4-line:first-child {
-    margin-top: 2.9rem;
-  }
-  .fs4-reel {
-    --row: 3.2em;
-  }
-  .fs4-reel em {
-    display: none;
-  }
-  .fs4-reel b {
-    display: block;
-  }
-  .fs4-keys {
-    inset: calc(47.5% + 0.3rem) var(--fs4-edge) auto;
-  }
-  /* Una riga sola, tra l'oggetto e i comandi: che cosa si sta guardando. */
-  .fs4-hint {
-    inset: auto var(--fs4-edge) calc(52.5% + 0.35rem);
-  }
-  .fs4-hint:not(.fs4-ghost) > span:first-child,
-  .fs4-ghost > span:last-child {
-    display: none;
-  }
-  .fs4-keys .w-controls {
-    grid-template-columns: 1fr 1fr;
-  }
-  .fs4-scroll {
-    inset: calc(47.5% + 7.2rem) 0 0;
-    padding: 0.3rem var(--fs4-edge) 2.5rem;
-  }
-  .fs4-bench {
-    font-size: 0.875rem;
-  }
-  .fs4-bench :is(th, td) {
-    padding-inline: 0.4rem;
-  }
-  .fs4-facts > div,
-  .fs4-features > div {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Sui telefoni stretti i comandi vanno su due righe: la scheda comincia più in basso. */
-/* Senza 3D le fasi non si raccolgono. */
-.app[data-flat='true'] .fs4-phase {
-  display: none;
-}
-@media (max-width: 425px) and (max-aspect-ratio: 1/1) {
-  .fs4-scroll {
-    inset-block-start: calc(47.5% + 8.2rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fs4-reel > span,
-  .fs4-scroll,
-  .fs4-hud,
-  .fs4-exit,
-  .fs4-keys,
-  .fs4-hint {
-    transition: none;
-  }
 }
