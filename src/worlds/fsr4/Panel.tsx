@@ -68,6 +68,7 @@ function hintAt({ place, tries, isDropped, isLaunched }: Settings): string | und
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const hasScene = controls.length > 0;
   const [ghost, copy] = sentencesOf(project.stories[0]!);
+  const [gesture, caveat] = sentencesOf(project.interactiveHint);
   // Gli strumenti muovono la scena: senza 3D non servono.
   const tool = ({ Tool }: Stop) => hasScene && <Tool />;
   return (
@@ -83,11 +84,21 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       <div className="fs4-keys">
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
       </div>
-      <Hint text={project.interactiveHint} hasScene={hasScene} />
-      {/* Acceso l'interruttore, la nota lascia il posto al difetto vero: è il primo dei tre raccontati sotto. */}
-      <p className="fs4-hint fs4-ghost">
-        <Strip text={ghost!} /> <Strip text={copy!} />
-      </p>
+      <div className="fs4-hint">
+        {/* Senza 3D non c'è niente da muovere. */}
+        {hasScene && (
+          <div className="fs4-swap">
+            <Hint text={gesture!} />
+            {/* Acceso l'interruttore, l'istruzione lascia il posto al difetto vero: è il primo dei tre raccontati sotto. */}
+            <p className="fs4-ghost">
+              <Strip text={ghost!} /> <Strip text={copy!} />
+            </p>
+          </div>
+        )}
+        <p>
+          <Strip text={caveat!} />
+        </p>
+      </div>
 
       <div className="fs4-scroll" data-scroll tabIndex={-1}>
         <header className="fs4-title">
@@ -218,23 +229,17 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
   );
 }
 
-/** Che cosa si può fare qui; l'avvertenza, che è l'ultima frase, resta sempre. */
-function Hint({ text, hasScene }: { text: string; hasScene: boolean }) {
-  const now = useSettings();
-  const sentences = sentencesOf(text);
-  const here = hintAt(now);
+/** Che cosa si può fare qui. */
+function Hint({ text }: { text: string }) {
+  const here = hintAt(useSettings());
   // Il gesto, e che cosa ne viene: sul telefono, dove c'è una riga sola, resta il gesto.
-  const [gesture, effect] = sentences[0]!.split(/(?=: )/);
+  const [gesture, effect] = text.split(/(?=: )/);
   return (
-    <p className="fs4-hint" data-place={now.place || undefined}>
-      {/* Senza 3D non c'è niente da muovere. */}
-      {hasScene && (
-        <span key={here}>
-          {here ?? gesture}
-          {!here && <span className="fs4-effect">{effect}</span>}
-        </span>
-      )}{' '}
-      <Strip text={sentences.at(-1)!} />
+    <p>
+      <span key={here}>
+        {here ?? gesture}
+        {!here && <span className="fs4-effect">{effect}</span>}
+      </span>
     </p>
   );
 }

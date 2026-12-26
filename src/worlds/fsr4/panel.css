@@ -44,7 +44,7 @@
 
 /* Ogni riga porta la sua striscia, come nella schermata di prova. */
 .fs4-hud > p > span,
-.fs4-hint > span,
+.fs4-hint p > span,
 .fs4-title p > span,
 .fs4-lede > span,
 .fs4-aside > span,
@@ -92,17 +92,19 @@
   bottom: 1.1rem;
   color: var(--fs4-soft);
   font-size: 0.875rem;
+}
+/* L'avvertenza, in fondo, resta sempre. Sopra di lei istruzione e fantasma si danno il cambio nello stesso posto. */
+.fs4-swap {
+  display: grid;
+  align-items: end;
+  color: #fff;
+}
+.fs4-swap > p {
+  grid-area: 1 / 1;
   opacity: calc(1 - var(--ghost, 0));
 }
-.fs4-ghost {
+.fs4-swap > .fs4-ghost {
   opacity: var(--ghost, 0);
-}
-.fs4-hint > span:first-child:not(:last-child)::after {
-  content: '\A';
-  white-space: pre;
-}
-.fs4-hint > span:first-child:not(:last-child) {
-  color: #fff;
 }
 .fs4-scroll {
   position: absolute;
@@ -258,7 +260,7 @@
     border-color: #fff;
   }
 }
-.world[data-world='fsr4'] :is(.w-key[aria-pressed='true'], [data-on='true'], .fs4-exit:active, .w-key:active, .w-pager button:active, .fs4-tool > button:active) {
+.world[data-world='fsr4'] :is(.w-key:is([aria-pressed='true'], [data-on='true']), .fs4-exit:active, .w-key:active, .w-pager button:active, .fs4-tool > button:active) {
   background: #fff;
   border-color: #fff;
   color: #000;

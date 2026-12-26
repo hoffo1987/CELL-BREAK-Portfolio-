@@ -4,12 +4,12 @@ import { MODES } from './diorama';
 import { change, useSettings } from './settings';
 import { Strip } from './Strip';
 
-/** Le misure delle due mod. Il nome di una modalità è un tasto: il selettore ci va da solo. */
+/** Le misure delle due mod, con la riga in uso accesa. Nella prima il nome di una modalità è un tasto: il selettore ci va da solo. */
 export function Tables({ hasScene }: { hasScene: boolean }) {
-  return BENCHES.map((bench) => <Table key={bench.title} bench={bench} hasScene={hasScene} />);
+  return BENCHES.map((bench, i) => <Table key={bench.title} bench={bench} hasScene={hasScene} hasKeys={hasScene && i === 0} />);
 }
 
-function Table({ bench, hasScene }: { bench: Bench; hasScene: boolean }) {
+function Table({ bench, hasScene, hasKeys }: { bench: Bench; hasScene: boolean; hasKeys: boolean }) {
   const { isOn, mode, wanted } = useSettings();
   const note = useId();
   const now = isOn ? (wanted ?? mode) : undefined;
@@ -39,7 +39,7 @@ function Table({ bench, hasScene }: { bench: Bench; hasScene: boolean }) {
               style={{ '--row': i, '--long': fps / top, '--px': index === undefined ? 1 : MODES[index]!.ratio } as CSSProperties}
             >
               <th scope="row">
-                {hasScene ? (
+                {hasKeys ? (
                   <button
                     type="button"
                     aria-pressed={now === index}

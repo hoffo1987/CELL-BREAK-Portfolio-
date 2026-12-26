@@ -164,6 +164,8 @@
   .ts-keys .w-key,
   .ts-keys .w-key:first-child {
     flex: 1 1 auto;
+    padding-inline: 0.1rem;
+    font-size: 0.92rem;
   }
 }
 @container foglio (max-width: 25rem) {

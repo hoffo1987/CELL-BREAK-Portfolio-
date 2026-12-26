@@ -442,6 +442,9 @@
     transform: translateY(100%);
   }
 }
+.ts-meta {
+  display: none;
+}
 .ts-parts dl div {
   display: grid;
   grid-template-columns: 6.6rem 1fr;
@@ -494,6 +497,20 @@
   }
 }
 
+/* Sui telefoni coprirebbe tutta la scheda: la distinta non resta in vista, sta in fondo al foglio. */
+@media (max-aspect-ratio: 1/1), (max-height: 30rem) {
+  .ts-meta {
+    display: block;
+  }
+  .ts-parts {
+    position: static;
+    animation: none;
+  }
+  .ts-desk:has(.ts-parts) {
+    scroll-padding-bottom: 0;
+  }
+}
+
 /* ------------------------------------------------------------ foglio stretto */
 
 @container foglio (max-width: 42rem) {
@@ -515,6 +532,9 @@
   }
   .ts-people dt {
     padding-bottom: 0.1rem;
+  }
+  .ts-people div:not([data-cue]) dt {
+    padding-left: 0;
   }
   .ts-dati dd {
     display: block;
@@ -545,7 +565,7 @@
   }
   .ts-parts dl div {
     display: block;
-    line-height: 1.25;
+    line-height: 1.45;
   }
   .ts-parts :is(dt, dd) {
     display: inline;

@@ -129,18 +129,22 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         {ask}
         <Pager project={project} dispatch={dispatch} />
         {isExploded && (
-          <section className="ts-parts" aria-label="I pezzi della pressa">
-            <dl>
-              {project.explodedCallouts.map((part) => (
-                <div key={part.partId} data-cue={part.partId}>
-                  <dt>
-                    <CueWord className="ts-cue">{part.label}</CueWord>
-                  </dt>
-                  <dd>{part.detail}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <>
+            {/* Sui telefoni la distinta sta in fondo al foglio e la scheda corre fin qui. Dove è già in vista, questo segno non c'è. */}
+            <span className="ts-meta" data-pieces />
+            <section className="ts-parts" aria-label="I pezzi della pressa">
+              <dl>
+                {project.explodedCallouts.map((part) => (
+                  <div key={part.partId} data-cue={part.partId}>
+                    <dt>
+                      <CueWord className="ts-cue">{part.label}</CueWord>
+                    </dt>
+                    <dd>{part.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </>
         )}
       </div>
 

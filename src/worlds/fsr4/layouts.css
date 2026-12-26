@@ -32,6 +32,9 @@
   .fs4-hint {
     right: 51%;
   }
+  .fs4-ghost > span:last-child {
+    display: none;
+  }
   .fs4-scroll {
     inset: 4.9rem 0 0 51%;
   }
@@ -65,14 +68,13 @@
   .fs4-hint {
     right: 49%;
     bottom: calc(env(safe-area-inset-bottom) + 3.9rem);
-    font-size: 0.75rem;
+    font-size: clamp(0.75rem, 1.55vw, 0.875rem);
   }
-  .fs4-effect,
-  .fs4-ghost > span:last-child {
+  .fs4-effect {
     display: none;
   }
-  .fs4-hint:not(.fs4-ghost, [data-place]) > span:first-child:not(:last-child)::after {
-    content: '.\A';
+  .fs4-swap span:has(> .fs4-effect)::after {
+    content: '.';
   }
   .fs4-keys {
     inset: auto 51% calc(env(safe-area-inset-bottom) + 0.6rem) var(--fs4-edge);
@@ -90,7 +92,7 @@
     inset: 4rem 0 0 51%;
   }
   .fs4-stops > * {
-    min-height: 86vh;
+    min-height: 60vh;
   }
 }
 
@@ -105,11 +107,18 @@
   }
 }
 
+/* Il più piccolo, sdraiato: qui l'avvertenza va a capo, e parte più in alto dei comandi. */
+@media (max-width: 600px) and (min-aspect-ratio: 1/1) {
+  .fs4-hint {
+    bottom: calc(env(safe-area-inset-bottom) + 4.5rem);
+  }
+}
+
 /* In verticale: sopra la scena, poi l'istruzione, i comandi in una riga, e la sovrimpressione che scorre. */
 @media (max-aspect-ratio: 1/1) {
   .world[data-world='fsr4'] {
     /* Dove finisce la scena: tutto il resto si misura da qui. */
-    --fs4-floor: 49.5%;
+    --fs4-floor: 42%;
   }
   .fs4-window {
     inset: calc(env(safe-area-inset-top) + 5.5rem) 0 calc(100% - var(--fs4-floor)) 0;
@@ -154,8 +163,11 @@
   .fs4-ghost > span:last-child {
     display: none;
   }
-  .fs4-hint:not(.fs4-ghost, [data-place]) > span:first-child:not(:last-child)::after {
-    content: '.\A';
+  .fs4-ghost {
+    letter-spacing: -0.04em;
+  }
+  .fs4-swap span:has(> .fs4-effect)::after {
+    content: '.';
   }
   .fs4-keys {
     inset: calc(var(--fs4-floor) + 3.2rem) var(--fs4-edge) auto;
@@ -190,7 +202,7 @@
   .fs4-hint {
     letter-spacing: -0.05em;
   }
-  .fs4-hint > span {
+  .fs4-hint p > span {
     padding-inline: 0.3em;
   }
 }

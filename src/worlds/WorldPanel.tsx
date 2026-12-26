@@ -125,7 +125,9 @@ export function WorldPanel({ open, isMute, project, controls, isFlat, isExploded
       scroller.scrollTo({ top: to, behavior });
       // Se intanto si è girato il telefono, la strada di ritorno è quella di un'altra impaginazione.
     } else if (trip?.scroller === scroller && trip.width === scroller.clientWidth) {
-      const isThere = Math.abs(scroller.scrollTop - trip.to) < scroller.clientHeight * 0.6;
+      // Un elenco in fondo, andandosene, accorcia la scheda: ci si ritrova alla nuova fine.
+      const end = Math.min(trip.to, scroller.scrollHeight - scroller.clientHeight);
+      const isThere = Math.abs(scroller.scrollTop - end) < scroller.clientHeight * 0.6;
       if (isThere || performance.now() - trip.at < RUN_MS) scroller.scrollTo({ top: trip.from, behavior });
     }
   }, [open, isExploded]);

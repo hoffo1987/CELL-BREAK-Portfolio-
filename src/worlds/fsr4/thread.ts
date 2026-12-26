@@ -122,6 +122,12 @@ export class Thread {
     return Math.min(1, (this.wide - MARGIN * this.ratio - left) / (right - left));
   }
 
+  /** A riposo sta almeno fin qui: su un telefono piccolo, più a sinistra non entrerebbe «disegnato», e il confronto direbbe solo metà. */
+  private get least(): number {
+    const { x: left, z: right } = this.free;
+    return Math.min(0.45, ((KNOB + WORDS.gap + WORDS.left + 2) * this.unit - left) / (right - left));
+  }
+
   /** Un'altra inquadratura: il filo torna dove serve a quella, qualunque cosa ne avesse fatto la mano. Vero se è cambiata. */
   rest(home: number): boolean {
     if (home === this.home) return false;
@@ -192,7 +198,7 @@ export class Thread {
     const { x: left, y: top, z: right, w: bottom } = this.free;
     const width = right - left;
     if (!this.isHeld) {
-      if (!this.isMoved) this.place.target = this.home < 0 ? this.parked : this.home;
+      if (!this.isMoved) this.place.target = this.home < 0 ? this.parked : Math.max(this.home, this.least);
       glide(this.place, dt, this.isCalm);
       const most = Math.min(RISE.most, 1 - (RISE.clear * this.unit) / (bottom - top));
       const level = THREE.MathUtils.clamp(this.isMoved ? this.rise : RISE.home, RISE.least, most);
