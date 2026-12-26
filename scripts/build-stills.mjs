@@ -47,6 +47,8 @@ const shoot = async ({ artifact, isTall }) => {
   const u = engine.materials.uniforms;
   engine.hub.title.root.visible = false;
   engine.hubFx.visible = false;
+  // Nell'immagine non ci sono testi: il gesso resta tutto.
+  u.wipe.value = 0;
 
   // L'immagine dell'oggetto è un quadrato alto quanto lo schermo, nella stessa inquadratura: i punti si misurano su quello.
   const round = (value) => Number(value.toFixed(3));

@@ -13,7 +13,7 @@ import { HubStage } from './HubStage';
 import { LiveTextures, type LiveTheme } from './liveTextures';
 import { createParticles, type ParticleSystem } from './particles';
 import { clamp, GameFeel, staggeredExplode } from './physics';
-import { EXPLODED_ZOOM, frameInArea, frameInHub, type FreeArea, type Framing, HUB_VIEW, type HubGap, REST_DISTANCE, REST_TAN, type Screen, silhouetteOf } from './rest';
+import { EXPLODED_ZOOM, frameInArea, frameInHub, type FreeArea, type Framing, HUB_VIEW, type HubGap, REST_DISTANCE, REST_TAN, restDistance, type Screen, silhouetteOf } from './rest';
 import { loadSet } from './sets';
 import { loadSketches, sketchOf } from './sketch';
 import { PencilSketch } from './sketch/PencilSketch';
@@ -945,9 +945,11 @@ export class CellBreakEngine {
   private applyLineWeights(): void {
     const u = this.materials.uniforms;
     const scale = this.drawRatio * clamp(this.height / 1000, 0.72, 1.5);
-    u.outlineThickness.value = Math.max(1.5, 1.7 * scale);
-    u.silhouette.value = 3.4 * scale;
-    u.keylineWidth.value = 7.4 * scale;
+    // In verticale la camera è più lontana e l'oggetto più piccolo: con la china di prima i pezzi fitti diventano una macchia. Il contorno cala meno, tiene su la figura.
+    const far = REST_DISTANCE / restDistance(this.width / this.height);
+    u.outlineThickness.value = Math.max(1.5, 1.7 * scale * far);
+    u.silhouette.value = 3.4 * scale * Math.sqrt(far);
+    u.keylineWidth.value = 7.4 * scale * Math.sqrt(far);
     u.dotSpacing.value = Math.max(5.5, 8 * scale);
     u.cutDots.value = 21 * scale;
   }
@@ -955,6 +957,7 @@ export class CellBreakEngine {
   /** Dove va il titolo 3D: al posto dell'`h1` della pagina. Si rilegge quando cambia la finestra o il progetto, insieme allo spazio tra i testi. */
   private titlePlace(): TitlePlace | null {
     this.gap = this.hooks.hubGap();
+    this.hub?.keepClear(this.gap, this.screen);
     const box = this.hooks.titleBox();
     return box && { box, screen: this.screen, framing: this.framing(HUB_VIEW, null, 0) };
   }

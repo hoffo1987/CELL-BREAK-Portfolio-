@@ -79,7 +79,7 @@ export interface FreeArea {
 }
 
 /** In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza. */
-const restDistance = (aspect: number): number => Math.max(REST_DISTANCE, FRAME_HALF_W / (REST_TAN * aspect));
+export const restDistance = (aspect: number): number => Math.max(REST_DISTANCE, FRAME_HALF_W / (REST_TAN * aspect));
 
 /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio che gli lascia un mondo. `open`: 1 = smontato. */
 export function frameInArea({ width, height }: Screen, area: FreeArea, distance: number, open: number): Framing {

@@ -182,11 +182,17 @@ export function createCelComposer(
     const hatchAt = screenCoordinate.x.add(screenCoordinate.y.mul(1.25)).div(u.dotSpacing.mul(1.15)).add(wobble.r.mul(1.1));
     const stroke = abs(fract(hatchAt).sub(0.5)).mul(2);
     const hatch = smoothstep(0.52, 0.72, stroke.add(light.mul(0.36)).sub(0.18)).mul(smoothstep(0.22, 0.62, paperGrain.g.add(light.mul(0.3)))).mul(light);
-    // Verso i lati e in basso, dove si legge il testo, il disegno si ritira.
-    const calm = smoothstep(0, 0.34, min(screenUV.x, float(1).sub(screenUV.x))).mul(0.62).add(0.38);
+    // Verso i lati il disegno si ritira, e dove c'è il testo qualcuno ha passato la mano: il bordo è a strisce, e resta la polvere.
+    const palm = texture(materials.grain, vec2(square.x.sub(square.y.mul(0.36)).mul(0.5), square.y.add(square.x.mul(0.36)).mul(1.15)));
+    const beyond = (away: THREE.Node): FloatNode => smoothstep(-0.03, 0.03, (away as unknown as FloatNode).add(palm.g.sub(0.5).mul(0.12))) as unknown as FloatNode;
+    const onMenu = beyond(u.wiped.x.sub(screenUV.x).mul(aspect)).mul(beyond(screenUV.y.sub(u.wiped.y)));
+    const onBrief = beyond(screenUV.x.sub(u.wiped.z).mul(aspect)).mul(beyond(screenUV.y.sub(u.wiped.w)));
+    const rubbed = max(onMenu, onBrief).mul(u.wipe).toVar();
+    const calm = smoothstep(0, 0.34, min(screenUV.x, float(1).sub(screenUV.x))).mul(0.62).add(0.38).mul(float(1).sub(rubbed.mul(0.86)));
+    const dust = smoothstep(0.46, 0.94, palm.g).mul(smoothstep(0.3, 0.9, paperGrain.b)).mul(rubbed).mul(0.17);
     const chalkLine = edge.mul(mix(0.85, 0.24, distance));
     const sheet = u.paper.mul(paperGrain.b.sub(0.5).mul(0.3).add(1)).add(u.pencil.mul(paperGrain.a.mul(0.012)));
-    const setDrawn = mix(sheet, u.pencil, max(chalkLine.mul(0.8), hatch.mul(u.hatching)).mul(calm).mul(base.a).mul(u.hasSet));
+    const setDrawn = mix(sheet, u.pencil, max(chalkLine.mul(0.8), hatch.mul(u.hatching)).mul(calm).add(dust).mul(base.a).mul(u.hasSet));
 
     const setFinal = mix(setDrawn, setPainted, painted);
 

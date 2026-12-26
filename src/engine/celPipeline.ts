@@ -125,6 +125,10 @@ function createUniforms() {
     cut: uniform(new THREE.Vector4(-0.37, 0.32, 0.22, 0)),
     /** Lato del retino di bordo, in pixel. */
     cutDots: uniform(16),
+    /** Dove sta il testo, in frazioni di schermo: fine e cima del menu, inizio e cima della presentazione. Lì il gesso è cancellato. */
+    wiped: uniform(new THREE.Vector4(0, 1, 1, 1)),
+    /** Quanto è cancellato, 0-1. */
+    wipe: uniform(0),
     /** 1 = c'è un set; 0 = la fascia è vuota, com'è mentre il set si scarica. */
     hasSet: uniform(0),
     /** La fascia vuota: 1 = carta ancora da colorare, 0 = tinta piatta, quando il set non arriverà. */

@@ -70,7 +70,11 @@
       visibility: visible;
       background: color-mix(in oklab, var(--accent-ink) 55%, var(--chalk));
       opacity: 0.42;
-      mask: var(--set-lines) 50% calc(50vh - 1.5 * var(--set-size)) / auto calc(2 * var(--set-size)) no-repeat;
+      /* In basso ci sono menu e presentazione: lì il gesso è cancellato, come sul palco 3D. */
+      mask:
+        linear-gradient(#fff 54%, #333 76%),
+        var(--set-lines) 50% calc(50vh - 1.5 * var(--set-size)) / auto calc(2 * var(--set-size)) no-repeat;
+      mask-composite: intersect;
       mask-mode: luminance;
     }
   }

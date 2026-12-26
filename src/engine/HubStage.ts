@@ -6,6 +6,7 @@ import type { CelMaterials } from './celPipeline';
 import { slotIndex } from './palette';
 import { PaintTrail } from './paintTrail';
 import { clamp, Spring } from './physics';
+import type { HubGap, Screen } from './rest';
 import { loadSet } from './sets';
 import { type SetHit, SetKit } from './sets/kit';
 import type { HubSet } from './sets/types';
@@ -88,6 +89,7 @@ export class HubStage {
   private aspect = 1;
   private hasShadow = false;
   private isIndexed = false;
+  private hasText = false;
   private disposed = false;
   private readonly keep = Math.min(screen.width, screen.height) < 700 ? KEEP.phone : KEEP.desk;
 
@@ -271,6 +273,14 @@ export class HubStage {
   }
 
   /** Rimette il titolo 3D dove la pagina ha il suo `h1`, visto dalla camera a riposo. */
+  /** Dove stanno menu e presentazione: lì il disegno a gesso si cancella, e il testo ha il suo posto. */
+  keepClear(gap: HubGap | null, { width, height }: Screen): void {
+    this.hasText = gap !== null;
+    if (!gap) return;
+    const { menu, brief } = gap;
+    this.options.materials.uniforms.wiped.value.set(menu ? menu.edge / width : -1, menu ? menu.top / height : 2, brief.edge / width, brief.top / height);
+  }
+
   layoutTitle(place: TitlePlace | null): void {
     if (this.wanted) this.title.set(this.wanted, place);
   }
@@ -382,6 +392,8 @@ export class HubStage {
     this.presence += ((this.pointerIdle < 4 ? 1 : 0) - this.presence) * Math.min(1, realDt * 4);
     this.pointer.lerp(this.pointerGoal, 1 - Math.exp(-realDt * 9));
 
+    // Smontando i testi se ne vanno e il gesso torna; al suo posto compaiono le targhe, che hanno il loro fondo.
+    u.wipe.value = this.hasText && !this.isIndexed ? 1 - clamp(frame.explode, 0, 1) : 0;
     this.title.setBack(frame.explode > 0.35);
     this.title.update(frame.dt, this.presence > 0.3 ? this.onTitlePlane : null, frame.audio);
 
