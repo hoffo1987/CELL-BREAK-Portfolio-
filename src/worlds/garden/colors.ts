@@ -47,7 +47,9 @@ export const KINDS = {
   tegolaBlu: { tones: ['2f5fb3 3769be 2a56a3 3a70c4'] },
   neroLacca: { tones: ['1f1c1d 272425'] },
   tronco: { tones: ['5a3d2b 4f3526 654634 4a3223'] },
-  ciliegioRosa: { tones: ['f6b6cc f9c6d6 f2a4bf fbd5e1 ef96b5 fde4ec', '4c9a3f 58a648 418e38 62ad4f 3a8434', 'd8432c e8692a f0a12e c9302a e8bf3a b8382a', '8a7f78 7d736d 96897f 6f6660'] },
+  ciliegioRosa: {
+    tones: ['f6b6cc f9c6d6 f2a4bf fbd5e1 ef96b5 fde4ec', '4c9a3f 58a648 418e38 62ad4f 3a8434', 'd8432c e8692a f0a12e c9302a e8bf3a b8382a', '8a7f78 7d736d 96897f 6f6660'],
+  },
   ciliegioIntenso: { tones: ['e57a9f ec8bab de6c94 f09ab7', '3f8c37 4c9a3f 56a346', 'c0282a d4442a a82424 e05a2a', '8a7f78 7d736d 96897f 6f6660'] },
   ciliegioChiaro: { tones: ['fff2f6 fbe8ee fffafb f8dfe8', '5aa64a 4d983f 64b053', 'f2b233 e89a2c f6c94a e07d2a', '8a7f78 7d736d 96897f 6f6660'] },
   pino: { tones: ['2f6b3a 357540 2a6134 3b7d46', '25613a 2c6b40 1f5733 327447', '3a6a38 43723c 335f33', '2b5a3c 335f42 284f37'] },
@@ -105,10 +107,22 @@ export interface Sky {
 
 /** Alba, giorno, tramonto e notte del giardino originale. */
 export const SKIES: readonly Sky[] = [
-  { top: '#6a88c9', horizon: '#f7b89c', fog: '#efc3b1', sun: '#ffc49a', sunPower: 2.2, above: '#c6cbef', below: '#d8a98c', fill: 1.1, cloud: '#ffe1d4', cloudGlow: 0.2, exposure: 1.08, lamps: 0.35, stars: 0.12 },
-  { top: '#2f7bd6', horizon: '#b3d9f7', fog: '#bfdcf5', sun: '#fff3df', sunPower: 3.2, above: '#d4ecff', below: '#a9c4c4', fill: 1.2, cloud: '#f7fbff', cloudGlow: 0.16, exposure: 1.1, lamps: 0, stars: 0 },
-  { top: '#33407e', horizon: '#ff9358', fog: '#e69b78', sun: '#ff9149', sunPower: 2.5, above: '#9180c4', below: '#c98a64', fill: 0.95, cloud: '#ffb391', cloudGlow: 0.22, exposure: 1.1, lamps: 0.8, stars: 0.06 },
-  { top: '#040818', horizon: '#1b2a52', fog: '#141d3a', sun: '#a3bbff', sunPower: 0.95, above: '#3a4d8a', below: '#161c36', fill: 0.78, cloud: '#8390b6', cloudGlow: 0.12, exposure: 1.15, lamps: 1, stars: 1 },
+  {
+    top: '#6a88c9', horizon: '#f7b89c', fog: '#efc3b1', sun: '#ffc49a', sunPower: 2.2, above: '#c6cbef', below: '#d8a98c', fill: 1.1,
+    cloud: '#ffe1d4', cloudGlow: 0.2, exposure: 1.08, lamps: 0.35, stars: 0.12,
+  },
+  {
+    top: '#2f7bd6', horizon: '#b3d9f7', fog: '#bfdcf5', sun: '#fff3df', sunPower: 3.2, above: '#d4ecff', below: '#a9c4c4', fill: 1.2,
+    cloud: '#f7fbff', cloudGlow: 0.16, exposure: 1.1, lamps: 0, stars: 0,
+  },
+  {
+    top: '#33407e', horizon: '#ff9358', fog: '#e69b78', sun: '#ff9149', sunPower: 2.5, above: '#9180c4', below: '#c98a64', fill: 0.95,
+    cloud: '#ffb391', cloudGlow: 0.22, exposure: 1.1, lamps: 0.8, stars: 0.06,
+  },
+  {
+    top: '#040818', horizon: '#1b2a52', fog: '#141d3a', sun: '#a3bbff', sunPower: 0.95, above: '#3a4d8a', below: '#161c36', fill: 0.78,
+    cloud: '#8390b6', cloudGlow: 0.12, exposure: 1.15, lamps: 1, stars: 1,
+  },
 ];
 
 /** Quanto ogni stagione tinge orizzonte e foschia: rosa in primavera, azzurra d'inverno. */

@@ -1,7 +1,35 @@
 /*
  * GARDEN ABOVE THE CLOUDS: colori dell'ora presi dai cieli del giardino, vetro e pillole della pagina originale.
- * `--smontato`, `--pxN` e `--pyN` arrivano dalla scena: quanto è aperto l'oggetto e dove sta ogni pezzo.
+ * `--smontato`, `--pxN`, `--pyN` e `--gd-gust` arrivano dalla scena: quanto è aperto l'oggetto, dove sta ogni pezzo, se c'è una folata.
+ * I comandi e i cartellini stanno in dock.css, le figure in figures.css.
  */
+
+/* Con un tipo il colore della pagina scivola da un'ora all'altra; l'inchiostro invece gira di colpo a metà strada, così si legge sempre. */
+@property --gd-page {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f3f8fe;
+}
+@property --gd-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1b2a41;
+}
+@property --gd-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4b5d78;
+}
+@property --gd-line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c3d3e8;
+}
+@property --gd-leaf {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a63a61;
+}
 
 .gd {
   --gd-side: 43vw;
@@ -14,12 +42,21 @@
   --gd-leaf: #a63a61;
   --gd-title: 'Cormorant Garamond', 'Palatino Linotype', Palatino, Georgia, serif;
   --gd-text: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --gd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --gd-edge-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='840'%3E%3Cpath d='M0 0H90V30H60V210H30V360H60V390H30V450H60V480H90V570H30V810H60V840H0z'/%3E%3C/svg%3E");
   --gd-edge-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='840'%3E%3Cpath d='M0 0H90V30H60V60H90V90H120V120H30V240H60V270H120V300H60V360H120V480H60V510H30V540H60V600H30V630H60V660H30V720H120V750H150V780H120V840H0z'/%3E%3C/svg%3E");
+  /* I cubi che compongono un titolo, divisi in cinque mucchi. */
+  --gd-cubes-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='48'%3E%3Cpath d='M0 12h12v12h-12zM36 12h12v12h-12zM48 36h12v12h-12zM60 0h12v12h-12zM72 24h12v12h-12zM72 36h12v12h-12zM84 0h12v12h-12zM84 36h12v12h-12z'/%3E%3C/svg%3E");
+  --gd-cubes-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='48'%3E%3Cpath d='M0 24h12v12h-12zM12 0h12v12h-12zM24 0h12v12h-12zM48 24h12v12h-12zM60 24h12v12h-12zM72 0h12v12h-12zM84 24h12v12h-12z'/%3E%3C/svg%3E");
+  --gd-cubes-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='48'%3E%3Cpath d='M0 36h12v12h-12zM12 36h12v12h-12zM24 24h12v12h-12zM24 36h12v12h-12zM60 36h12v12h-12zM96 12h12v12h-12zM96 24h12v12h-12z'/%3E%3C/svg%3E");
+  --gd-cubes-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='48'%3E%3Cpath d='M12 12h12v12h-12zM12 24h12v12h-12zM36 24h12v12h-12zM36 36h12v12h-12zM60 12h12v12h-12zM72 12h12v12h-12zM96 0h12v12h-12z'/%3E%3C/svg%3E");
+  --gd-cubes-5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='48'%3E%3Cpath d='M0 0h12v12h-12zM24 12h12v12h-12zM36 0h12v12h-12zM48 0h12v12h-12zM48 12h12v12h-12zM84 12h12v12h-12zM96 36h12v12h-12z'/%3E%3C/svg%3E");
   position: absolute;
   inset: 0;
   color: var(--gd-ink);
   font: 500 max(1.0625rem, 16px) / 1.62 var(--gd-text);
+  timeline-scope: --gd-read;
+  transition: --gd-page 1.4s ease-in-out, --gd-line 1.4s ease-in-out, --gd-ink 1ms 700ms, --gd-soft 1ms 700ms, --gd-leaf 1ms 700ms;
 }
 .gd[data-hour='alba'] {
   --gd-page: #fdebe3;
@@ -64,7 +101,7 @@
 /* Sopra resta posto per la guglia quando i piani si alzano. */
 .gd-window {
   position: absolute;
-  inset: 5.6rem 0 6rem var(--gd-side);
+  inset: 5.6rem 0 6.6rem var(--gd-side);
 }
 /* Quel pixel in più cambia la larghezza: la camera si riposiziona solo se il riquadro cambia misura. */
 .gd[data-exploded='true'] .gd-window {
@@ -77,46 +114,86 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  scroll-timeline: --gd-read block;
   padding: 1.5rem 3.8rem 3rem var(--edge);
   outline: none;
-  transition: color 1.2s, opacity 260ms 240ms, translate 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms;
+  transition: opacity 260ms 240ms, translate 420ms var(--gd-ease) 200ms;
 }
 .gd-page > * {
   max-width: 36rem;
 }
 
-/* La nuvola su cui è scritta la pagina: due strati di cubi, quello dietro lascia vedere il giardino. */
-.gd-cloud,
-.gd-cloud::before,
-.gd-cloud::after {
+/*
+ * La nuvola su cui è scritta la pagina: un corpo pieno, due bordi a gradini e qualche cubo che se n'è staccato.
+ * Leggendo, i bordi scorrono a velocità diverse: ci pensa il CSS, legato allo scorrimento.
+ */
+.gd-cloud {
   position: absolute;
   inset: 0 auto 0 0;
-}
-.gd-cloud {
   width: calc(var(--gd-side) + 1rem);
-  transition: translate 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms;
-}
-.gd-cloud::before,
-.gd-cloud::after {
-  content: '';
-  width: 100%;
-  background: var(--gd-page);
-  mask:
-    linear-gradient(#000 0 0) 0 0 / calc(100% - 89px) 100% no-repeat,
-    var(--gd-edge-front) 100% 0 / 90px 840px repeat-y;
-  transition: background-color 1.4s;
+  transition: translate 520ms var(--gd-ease) 120ms;
 }
 .gd-cloud::before {
-  width: calc(100% + 4.5rem);
+  content: '';
+  position: absolute;
+  inset: 0 89px 0 0;
+  background: var(--gd-page);
+}
+.gd-cloud i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 90px;
+  height: calc(100% + 840px);
+  background: var(--gd-page);
+  /* La riga in più copre la giuntura fra una tessera e l'altra, che a metà pixel lascerebbe un filo. */
+  mask: var(--gd-edge-front) 0 0 / 90px 840px repeat-y, repeating-linear-gradient(#000 0 2px, #0000 2px 840px) 0 -1px / 60px 100% no-repeat;
+}
+.gd-cloud i:first-child {
+  right: -4.5rem;
+  width: 150px;
   opacity: 0.5;
-  mask:
-    linear-gradient(#000 0 0) 0 0 / calc(100% - 149px) 100% no-repeat,
-    var(--gd-edge-back) 100% 0 / 150px 840px repeat-y;
+  mask: var(--gd-edge-back) 0 0 / 150px 840px repeat-y, repeating-linear-gradient(#000 0 2px, #0000 2px 840px) 0 -1px / 90px 100% no-repeat;
+}
+.gd-cloud b {
+  position: absolute;
+  top: var(--y);
+  left: calc(100% + var(--x));
+  width: var(--size);
+  height: var(--size);
+  background: var(--gd-page);
+  opacity: 0.6;
+  transform: translateX(calc(var(--gd-gust, 0) * var(--depth) * 3rem));
+  transition: transform 1.1s var(--gd-ease);
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gd-cloud :is(i, b) {
+      --run: 0 -360px;
+      animation: gd-drift auto linear both;
+      animation-timeline: --gd-read;
+    }
+    .gd-cloud i:first-child {
+      --run: 0 -760px;
+    }
+    .gd-cloud b {
+      --run: 0 calc(var(--depth) * -190px);
+    }
+  }
+}
+@keyframes gd-drift {
+  to {
+    translate: var(--run);
+  }
 }
 .world[data-open='false'] .gd-cloud {
-  /* Quanto lo strato dietro, che è più largo. */
-  translate: calc(-100% - 5rem) 0;
-  transition: translate 240ms ease-in;
+  /* Quanto i cubi staccati, che stanno più in là di tutti. */
+  translate: calc(-100% - 11rem) 0;
+  transition: translate 260ms ease-in;
+}
+/* Entrando, i cubi staccati arrivano per ultimi. */
+.world[data-open='false'] .gd-cloud b {
+  transform: translateX(calc(var(--depth) * -14rem));
 }
 .world[data-open='false'] .gd-page {
   opacity: 0;
@@ -124,100 +201,14 @@
   transition: opacity 120ms, translate 200ms;
 }
 
-/* ------------------------------------------------------------ vetro */
-
-.gd-glass {
-  background: #10121eb0;
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
-  border: 1px solid #ffffff24;
-  color: #fff;
-}
 .gd button {
   min-height: max(2.75rem, 44px);
   cursor: pointer;
 }
-.gd :is(button, a, input):focus-visible {
+.gd :is(button, a, input, .gd-stop, .gd-title):focus-visible {
   outline: 3px solid var(--gd-leaf);
   outline-offset: 2px;
   box-shadow: none;
-}
-.gd-exit {
-  position: absolute;
-  top: 1.35rem;
-  left: var(--edge);
-  z-index: 1;
-  padding: 0 1.5rem;
-  border-radius: 999px;
-  font-weight: 700;
-  transition: opacity 200ms;
-}
-.gd-exit:hover {
-  background: #10121ed9;
-}
-.gd-dock {
-  position: absolute;
-  right: 0;
-  bottom: 1.4rem;
-  left: calc(var(--gd-side) + 5rem);
-  width: fit-content;
-  margin-inline: auto;
-  translate: -1.6rem 0;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.2rem 0.5rem;
-  padding: 0.35rem;
-  border-radius: 22px;
-  transition: opacity 260ms 260ms, translate 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms;
-}
-.world[data-open='false'] :is(.gd-dock, .gd-exit, .gd-tags) {
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.gd-choice {
-  display: flex;
-}
-.gd-choice button {
-  flex: 1 1 auto;
-}
-.gd-choice button::first-letter {
-  text-transform: uppercase;
-}
-.gd-dock button {
-  padding: 0 1rem;
-  border-radius: 999px;
-  color: #fff;
-  font-size: max(1rem, 16px);
-  white-space: nowrap;
-  transition: background-color 160ms, color 160ms;
-}
-.gd-dock button:hover {
-  background: #ffffff26;
-}
-.gd-dock button[aria-pressed='true'] {
-  background: #fff;
-  color: #161821;
-}
-.gd-dock button:focus-visible {
-  outline-color: #fff;
-}
-.gd-hands {
-  grid-area: 1 / 2 / 3 / 3;
-  display: grid;
-  gap: 0.2rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid #ffffff24;
-}
-
-/* I due bottoni del sito diventano di vetro come il resto. */
-.app[data-drawer='open']:has(.gd) .hud-top .btn {
-  --face: #10121eb0;
-  --label: #fff;
-  border: 1px solid #ffffff24;
-  border-radius: 999px;
-  corner-shape: round;
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
 }
 
 /* ------------------------------------------------------------ la pagina */
@@ -232,7 +223,6 @@
   margin-top: 1.1rem;
   color: var(--gd-leaf);
   font-weight: 700;
-  transition: color 1.2s;
 }
 .gd-lede {
   margin-top: 1.5rem;
@@ -242,124 +232,97 @@
   margin-top: 0.9rem;
   color: var(--gd-soft);
 }
-.gd-page h3 {
-  font: 500 2.1rem/1 var(--gd-title);
-  letter-spacing: -0.01em;
-}
-.gd-page :is(section, figure, .gd-facts) {
-  margin-top: 3.2rem;
+/* La data non si spezza. */
+.gd-status span {
+  white-space: nowrap;
 }
 
-/* I sedici giardini: un cielo e un cubo di foglie per ogni coppia. */
-.gd-skies table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 3px;
-  table-layout: fixed;
+/* Ogni tappa ha aria attorno: la camera deve avere il tempo di arrivare e chi legge quello di guardare. */
+.gd-stop {
+  min-height: 62vh;
+  padding-block: 1.2rem 4.6rem;
+  outline: none;
 }
-.gd-skies caption,
-.gd-chart figcaption {
-  text-align: start;
-  margin-bottom: 0.7rem;
-  color: var(--gd-soft);
+.gd-stop[data-shot='isola'] {
+  margin-top: 2.2rem;
 }
-.gd-skies :is(thead td, tbody th) {
-  width: 6.2rem;
+.gd-title {
+  width: fit-content;
+  font: 500 clamp(2.5rem, 3.3vw, 3.4rem) / 1 var(--gd-title);
+  letter-spacing: -0.015em;
 }
-.gd-skies th {
-  font-weight: 500;
-  text-align: start;
+/* I capitoli sono più grandi delle voci che contengono. */
+h3.gd-title {
+  font: italic 400 clamp(3rem, 4.5vw, 4.7rem) / 0.94 var(--gd-title);
 }
-.gd-skies th::first-letter,
-.gd-chart button > span::first-letter {
-  text-transform: uppercase;
+article > h3.gd-title {
+  margin-bottom: 2.6rem;
 }
-.gd-skies button {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 4.2rem;
-  overflow: hidden;
-  background: linear-gradient(var(--top) 4%, var(--low) 78%);
-}
-/* Un cubo visto di tre quarti: tre facce della stessa tinta, più scura di lato. */
-.gd-skies button span {
-  position: absolute;
-  left: 50%;
-  bottom: 0.65rem;
-  width: 1.9rem;
-  height: 2.12rem;
-  translate: -50% 0;
-  background: conic-gradient(from 60deg at 50% 50%, color-mix(in srgb, var(--leaf), #14182c 42%) 0 33.33%, color-mix(in srgb, var(--leaf), #14182c 20%) 0 66.66%, var(--leaf) 0);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  transition: translate 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.gd-skies button:hover span,
-.gd-skies button[aria-pressed='true'] span {
-  translate: -50% -0.55rem;
-}
-.gd-skies button[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--gd-page), 0 0 0 6px var(--gd-ink);
-  z-index: 1;
-}
-
-.gd-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem 2rem;
-}
-.gd-facts div {
-  border-top: 1px solid var(--gd-line);
-  padding-top: 0.7rem;
-}
-.gd-facts dt {
-  color: var(--gd-soft);
-}
-.gd-facts dd {
-  font: 500 1.75rem/1.1 var(--gd-title);
-  font-variant-numeric: lining-nums;
-}
-
-.gd-features dl {
+.gd-title + p {
   margin-top: 1.1rem;
 }
-.gd-features dl > div {
-  display: grid;
-  grid-template-columns: 9.6rem 1fr;
-  gap: 0.3rem 1.4rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--gd-line);
+/* I titoli arrivano a cubi: cinque mucchi di tessere, uno dopo l'altro. */
+.gd-title:not([data-seen]) {
+  opacity: 0;
 }
-.gd-page dt {
-  font-weight: 700;
+.gd-title[data-seen] {
+  animation: gd-compose 440ms step-end;
 }
-.gd-facts dt {
-  font-weight: 500;
-}
-.gd-features dt {
-  line-height: 1.35;
-  padding-top: 0.15rem;
+@keyframes gd-compose {
+  0% {
+    mask-image: var(--gd-cubes-1), var(--gd-cubes-2), var(--gd-cubes-3), var(--gd-cubes-4), var(--gd-cubes-5);
+    mask-size: 108px 48px, 0 0, 0 0, 0 0, 0 0;
+  }
+  22% {
+    mask-image: var(--gd-cubes-1), var(--gd-cubes-2), var(--gd-cubes-3), var(--gd-cubes-4), var(--gd-cubes-5);
+    mask-size: 108px 48px, 108px 48px, 0 0, 0 0, 0 0;
+  }
+  44% {
+    mask-image: var(--gd-cubes-1), var(--gd-cubes-2), var(--gd-cubes-3), var(--gd-cubes-4), var(--gd-cubes-5);
+    mask-size: 108px 48px, 108px 48px, 108px 48px, 0 0, 0 0;
+  }
+  66% {
+    mask-image: var(--gd-cubes-1), var(--gd-cubes-2), var(--gd-cubes-3), var(--gd-cubes-4), var(--gd-cubes-5);
+    mask-size: 108px 48px, 108px 48px, 108px 48px, 108px 48px, 0 0;
+  }
+  88%,
+  100% {
+    mask-image: none;
+  }
 }
 
-.gd-chart button {
-  display: grid;
-  grid-template-columns: 6.2rem 1fr;
-  align-items: center;
-  width: 100%;
-  min-height: 3rem;
-  text-align: start;
+/* Una riga che dice che cosa si può fare: il cubetto davanti la distingue dal racconto. */
+.gd-hint {
+  position: relative;
+  margin-top: 1.4rem;
+  padding-left: 1.4rem;
+  color: var(--gd-soft);
 }
-.gd-chart svg {
-  width: 100%;
-  height: 2.1rem;
-  transition: height 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+.gd-hint::before,
+.gd-end li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--gd-leaf);
 }
-.gd-chart button:hover svg,
-.gd-chart button[aria-pressed='true'] svg {
-  height: 3rem;
-}
-.gd-chart button[aria-pressed='true'] > span {
+.gd-press {
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--gd-ink);
+  border-radius: 999px;
   font-weight: 700;
+  transition: background-color 160ms, color 160ms;
+}
+@media (hover: hover) {
+  .gd-press:hover {
+    background: var(--gd-ink);
+    color: var(--gd-page);
+  }
+}
+.gd-press:active {
+  background: var(--gd-leaf);
 }
 
 .gd-stories p {
@@ -369,34 +332,27 @@
   margin-top: 1.8rem;
   color: var(--gd-leaf);
   font: italic 400 1.75rem/1.2 var(--gd-title);
-  transition: color 1.2s;
+}
+.gd-page dt {
+  font-weight: 700;
 }
 .gd-end dl {
-  margin: 1.1rem 0;
+  margin: 1.4rem 0;
   display: grid;
   gap: 0.9rem;
 }
-.gd-end h3 + ul {
-  margin-top: 1.1rem;
+.gd-end ul {
+  margin-top: 1.4rem;
 }
-.gd-end p + h3 {
-  margin-top: 2.4rem;
+.gd-end p + .gd-title {
+  margin-top: 3.2rem;
 }
 .gd-end li {
   position: relative;
-  padding-left: 1.5rem;
+  padding-left: 1.4rem;
 }
 .gd-end li + li {
   margin-top: 0.6rem;
-}
-.gd-end li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 0.62rem;
-  height: 0.62rem;
-  background: var(--gd-leaf);
 }
 
 .gd .ask {
@@ -445,8 +401,10 @@
 .gd .w-pager button:last-child {
   text-align: end;
 }
-.gd .w-pager button:hover {
-  color: var(--gd-leaf);
+@media (hover: hover) {
+  .gd .w-pager button:hover {
+    color: var(--gd-leaf);
+  }
 }
 .gd .w-pager small {
   display: block;
@@ -454,99 +412,27 @@
   font: 500 max(1rem, 16px) / 1.6 var(--gd-text);
 }
 
-/* ------------------------------------------------------------ pagoda smontata */
-
-.gd-tags {
-  /* I cartellini stanno in colonna, accanto al pezzo che sporge di più: di solito l'isola, così carpe e padiglione restano scoperti. */
-  --column: max(var(--px0, 0), var(--px1, 0), var(--px2, 0), var(--px3, 0), var(--px4, 0), var(--px5, 0));
-  --thread: 1.6rem;
-  /* Si allargano a ventaglio quanto basta per non toccarsi; il filo resta all'altezza del piano. */
-  --fan: 0.45rem;
-  position: absolute;
-  inset: 0;
-  opacity: var(--smontato, 0);
-  pointer-events: none;
-  font-size: max(0.875rem, 14px);
-  line-height: 1.16;
-}
-.gd-tags li {
-  position: absolute;
-  left: calc(var(--column) * 100vw + var(--thread));
-  top: calc(var(--y, 0) * 100vh + var(--row) * var(--fan));
-  translate: 0 -50%;
-  width: min(17rem, calc(100vw - var(--column) * 100vw - 2.4rem));
-  padding: 0.08rem 0.7rem 0.12rem;
-  background: color-mix(in srgb, var(--gd-page) 92%, transparent);
-  transition: background-color 1.4s;
-}
-.gd-tags li::before {
-  content: '';
-  position: absolute;
-  right: 100%;
-  top: calc(50% - var(--row) * var(--fan));
-  width: calc((var(--column) - var(--x, 0)) * 100vw + var(--thread));
-  border-top: 2px solid var(--gd-page);
-}
-.gd-tags strong {
-  display: block;
-}
-.gd-floors {
-  display: none;
-  gap: 0.7rem;
-  margin-top: 1.6rem;
-  padding: 1.1rem 0;
-  border-block: 1px solid var(--gd-line);
-}
-
 @media (max-width: 1180px), (max-aspect-ratio: 1/1) {
   .gd {
     --gd-lean: 0rem;
     font-size: 16px;
   }
-  .gd-dock {
-    grid-template-columns: auto;
-    left: calc(var(--gd-side) + 3rem);
-    translate: -1rem 0;
-  }
-  .gd-dock button {
-    padding: 0 0.8rem;
-  }
-  .gd-hands {
-    grid-area: auto;
-    grid-template-columns: 1fr 1fr;
-    padding: 0.2rem 0 0;
-    border: 0;
-    border-top: 1px solid #ffffff24;
-  }
   .gd-window {
     bottom: 9.4rem;
   }
-  .gd-skies :is(thead td, tbody th) {
-    width: 5.2rem;
+}
+
+/* Telefono coricato. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .gd-head h2 {
+    font-size: 2.6rem;
   }
-  .gd-skies thead {
-    font-size: 14px;
-  }
-  .gd-features dl > div {
-    grid-template-columns: 1fr;
-  }
-  .gd-tags {
-    --thread: 0.9rem;
-    --fan: 0rem;
-  }
-  .gd-tags li {
-    width: auto;
-    padding: 0.1rem 0.55rem 0.15rem;
-  }
-  .gd-tags span {
-    display: none;
-  }
-  .gd-floors {
-    display: grid;
+  .gd-window {
+    inset-block: 3.6rem 5rem;
   }
 }
 
-/* In verticale la nuvola sale dal basso e il giardino sta sopra. */
+/* In verticale la nuvola sale dal basso e il giardino sta sopra: i bordi scorrono di lato. */
 @media (max-aspect-ratio: 1/1) {
   .gd {
     --gd-view: 45vh;
@@ -555,61 +441,53 @@
     --gd-edge-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='840' height='150'%3E%3Cpath d='M0 150L0 60L30 60L30 90L60 90L60 60L90 60L90 30L120 30L120 120L240 120L240 90L270 90L270 30L300 30L300 90L360 90L360 30L480 30L480 90L510 90L510 120L540 120L540 90L600 90L600 120L630 120L630 90L660 90L660 120L720 120L720 30L750 30L750 0L780 0L780 30L840 30L840 150z'/%3E%3C/svg%3E");
   }
   .gd-window {
-    inset: 3.4rem 0 auto;
-    height: calc(var(--gd-view) - 4.6rem);
+    inset: calc(env(safe-area-inset-top) + 3.4rem) 0 auto;
+    height: calc(var(--gd-view) - 4.6rem - env(safe-area-inset-top));
   }
   .gd-cloud {
     inset: calc(var(--gd-view) - 2.2rem) 0 0;
     width: auto;
   }
-  .gd-cloud::before,
-  .gd-cloud::after {
-    inset: 0;
-    width: auto;
-    mask:
-      linear-gradient(#000 0 0) 0 100% / 100% calc(100% - 89px) no-repeat,
-      var(--gd-edge-front) 0 0 / 840px 90px repeat-x;
-  }
   .gd-cloud::before {
-    top: -2.6rem;
-    mask:
-      linear-gradient(#000 0 0) 0 100% / 100% calc(100% - 149px) no-repeat,
-      var(--gd-edge-back) 0 0 / 840px 150px repeat-x;
+    inset: 89px 0 0;
+  }
+  .gd-cloud i {
+    --run: -360px 0;
+    inset: 0 auto auto 0;
+    width: calc(100% + 840px);
+    height: 90px;
+    mask: var(--gd-edge-front) 0 0 / 840px 90px repeat-x, repeating-linear-gradient(90deg, #000 0 2px, #0000 2px 840px) -1px 100% / 100% 60px no-repeat;
+  }
+  .gd-cloud i:first-child {
+    --run: -760px 0;
+    inset: -2.6rem auto auto 0;
+    width: calc(100% + 840px);
+    height: 150px;
+    mask: var(--gd-edge-back) 0 0 / 840px 150px repeat-x, repeating-linear-gradient(90deg, #000 0 2px, #0000 2px 840px) -1px 100% / 100% 90px no-repeat;
+  }
+  .gd-cloud b {
+    --run: calc(var(--depth) * -60px) 0;
+    top: calc(var(--x) * -0.3 - 1.4rem);
+    left: var(--y);
+    scale: 0.7;
+  }
+  /* Bastano i tre più vicini alla cresta: gli altri starebbero sulla ghiaia, dove passa il dito. */
+  .gd-cloud b:nth-of-type(even) {
+    display: none;
   }
   .world[data-open='false'] .gd-cloud {
-    translate: 0 112%;
+    translate: 0 118%;
   }
   .gd-page {
     inset: calc(var(--gd-view) + 6.6rem) 0 0;
     width: auto;
-    padding: 1.4rem var(--edge) 3rem;
+    padding: 1.4rem var(--edge) calc(env(safe-area-inset-bottom) + 3rem);
   }
   .gd-page > * {
     margin-inline: auto;
   }
-  .gd-dock {
-    inset: calc(var(--gd-view) + 0.4rem) 0 auto;
-    translate: none;
-    border-radius: 22px;
-  }
-  .gd-dock button {
-    padding: 0 0.72rem;
-  }
-  .gd-hands {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 0.5rem);
-    left: 0;
-    display: flex;
-    justify-content: center;
-    gap: 0.5rem;
-    border: 0;
-    padding: 0;
-  }
-  .gd-hands button {
-    background: #10121eb0;
-  }
-  .gd-exit {
-    top: 0.8rem;
+  .gd-stop {
+    min-height: 0;
+    padding-bottom: 3.6rem;
   }
 }

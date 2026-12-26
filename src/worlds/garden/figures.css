@@ -1,0 +1,611 @@
+/* GARDEN ABOVE THE CLOUDS: le figure della scheda. Una casella di disegno vale sempre un numero intero di pixel, così i cubi restano quadrati. */
+
+.gd {
+  --dot: 3px;
+}
+.gd-pixels {
+  display: block;
+  width: calc(var(--wide) * var(--dot));
+  height: calc(var(--tall) * var(--dot));
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* ------------------------------------------------------------ i sedici giardini */
+
+.gd-sixteen {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+.gd-sixteen caption,
+.gd-chart figcaption {
+  text-align: start;
+  margin-bottom: 0.7rem;
+  color: var(--gd-soft);
+}
+.gd-sixteen :is(thead td, tbody th) {
+  width: 6.2rem;
+}
+.gd-sixteen th {
+  padding: 0;
+  font-weight: 500;
+  text-align: start;
+}
+.gd-sixteen th::first-letter,
+.gd-chart button > span::first-letter,
+.gd-day button > span::first-letter {
+  text-transform: uppercase;
+}
+.gd-sixteen button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(22 * var(--dot));
+  min-height: 0;
+  overflow: hidden;
+}
+/* Indicando un giardino ci si avvicina: la casella passa da tre pixel a quattro, e resta quadrata. */
+.gd-sixteen .gd-pixels {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  transform-origin: 56% 62%;
+  transition: scale 200ms var(--gd-ease);
+}
+.gd-sixteen button:is(:focus-visible, [aria-pressed='true']) .gd-pixels {
+  scale: 1.33334;
+}
+@media (hover: hover) {
+  .gd-sixteen button:hover .gd-pixels {
+    scale: 1.33334;
+  }
+}
+.gd-sixteen button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--gd-page), 0 0 0 6px var(--gd-ink);
+  z-index: 1;
+}
+/* Arrivano in diagonale, ognuno dal basso, una fila di cubi alla volta. */
+.gd-sixteen:not([data-seen]) button {
+  clip-path: inset(100% 0 0 0);
+}
+.gd-sixteen[data-seen] button {
+  animation: gd-stack 260ms steps(6) calc(var(--i) * 45ms) backwards;
+}
+@keyframes gd-stack {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ------------------------------------------------------------ i numeri */
+
+.gd-numbers {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  align-items: center;
+  gap: 2rem;
+  margin-top: 3.4rem;
+}
+.gd-box {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: square;
+}
+.gd-box-ticks {
+  stroke: var(--gd-line);
+  stroke-width: 1;
+}
+.gd-box-edge {
+  stroke: var(--gd-ink);
+  stroke-width: 2;
+}
+.gd-box text {
+  fill: var(--gd-ink);
+  font: 500 30px/1 var(--gd-title);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* La scatola si traccia uno spigolo dopo l'altro, poi si riempie di righe. */
+.gd-box:not([data-seen]) {
+  opacity: 0;
+}
+.gd-box[data-seen] .gd-box-edge {
+  stroke-dasharray: 1;
+  animation: gd-trace 420ms var(--gd-ease) calc(var(--i) * 90ms) backwards;
+}
+.gd-box[data-seen] :is(.gd-box-ticks, text) {
+  animation: gd-show 260ms 420ms backwards;
+}
+@keyframes gd-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes gd-show {
+  from {
+    opacity: 0;
+  }
+}
+.gd-numbers dl > div {
+  padding-block: 0.55rem 0.65rem;
+  border-top: 1px solid var(--gd-line);
+}
+.gd-numbers dt {
+  color: var(--gd-soft);
+  font-weight: 500;
+}
+.gd-numbers dd {
+  font: 500 1.75rem/1.1 var(--gd-title);
+  font-variant-numeric: lining-nums;
+}
+
+/* ------------------------------------------------------------ la cartella dei cubi */
+
+.gd-chart {
+  margin-top: 2.2rem;
+}
+.gd-chart button {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 3rem;
+  text-align: start;
+}
+.gd-chart svg {
+  width: 100%;
+  height: 2.1rem;
+  transition: height 220ms var(--gd-ease);
+}
+.gd-chart button[aria-pressed='true'] svg {
+  height: 3rem;
+}
+@media (hover: hover) {
+  .gd-chart button:hover svg {
+    height: 3rem;
+  }
+}
+.gd-chart button[aria-pressed='true'] > span {
+  font-weight: 700;
+}
+/* Un tipo di cubo per volta: gli altri si fanno da parte, qui e nel giardino. */
+.gd-chart g {
+  transition: opacity 120ms;
+}
+@media (hover: hover) {
+  .gd-chart svg:has(g:hover) g:not(:hover) {
+    opacity: 0.35;
+  }
+}
+.gd-chart > p {
+  margin-top: 0.5rem;
+  padding-left: 6.2rem;
+  color: var(--gd-soft);
+}
+.gd-chart > p::first-letter {
+  text-transform: uppercase;
+}
+/* Cinquantadue colonne, una dopo l'altra. */
+.gd-chart:not([data-seen]) svg {
+  clip-path: inset(0 100% 0 0);
+}
+.gd-chart[data-seen] svg {
+  animation: gd-unroll 620ms steps(52) backwards;
+}
+@keyframes gd-unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ------------------------------------------------------------ la giornata */
+
+.gd-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 2.2rem;
+  container-type: inline-size;
+}
+.gd-day button {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0;
+  text-align: center;
+}
+.gd-day button > span {
+  position: relative;
+  justify-self: center;
+  padding: 0.2rem 0.5rem;
+}
+.gd-day button > span::after {
+  content: '';
+  position: absolute;
+  inset: auto 0.5rem 0;
+  height: 3px;
+  background: var(--gd-ink);
+  scale: 0 1;
+  transition: scale 200ms var(--gd-ease);
+}
+@media (hover: hover) {
+  .gd-day button:hover > span::after {
+    scale: 0.4 1;
+  }
+}
+.gd-day button[aria-pressed='true'] > span {
+  font-weight: 700;
+}
+.gd-day button[aria-pressed='true'] > span::after {
+  scale: 1 1;
+}
+/* Ogni cielo entra a gradini in quello di prima. */
+.gd-day-sky {
+  position: relative;
+  display: block;
+  height: calc(40 * var(--dot));
+  overflow: hidden;
+}
+.gd-day button + button .gd-day-sky {
+  margin-left: calc(-9 * var(--dot));
+  clip-path: polygon(
+    calc(9 * var(--dot)) 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 calc(27 * var(--dot)),
+    calc(3 * var(--dot)) calc(27 * var(--dot)),
+    calc(3 * var(--dot)) calc(18 * var(--dot)),
+    calc(6 * var(--dot)) calc(18 * var(--dot)),
+    calc(6 * var(--dot)) calc(9 * var(--dot)),
+    calc(9 * var(--dot)) calc(9 * var(--dot))
+  );
+}
+.gd-day .gd-pixels {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.gd-day:not([data-seen]) .gd-pixels {
+  translate: -50% 100%;
+}
+.gd-day[data-seen] .gd-pixels {
+  animation: gd-dawn 420ms steps(10) calc(var(--i) * 80ms) backwards;
+}
+@keyframes gd-dawn {
+  from {
+    translate: -50% 100%;
+  }
+}
+/* L'astro: un quadrato di cubi che attraversa i quattro cieli. */
+.gd-day > i {
+  --side: calc(8 * var(--dot));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--side);
+  height: var(--side);
+  background: #fff1bd;
+  box-shadow: inset calc(-1 * var(--dot)) calc(-1 * var(--dot)) #f2c25f, 0 0 0 calc(2 * var(--dot)) #fff1bd40;
+  translate: calc((var(--at) + 0.5) * 25cqw - 50%) calc(var(--high) * 30 * var(--dot));
+  transition: translate 900ms cubic-bezier(0.45, 0.05, 0.25, 1), background-color 500ms 300ms, box-shadow 500ms 300ms;
+  pointer-events: none;
+}
+.gd-day[data-hour='2'] > i {
+  background: #ffb45e;
+  box-shadow: inset calc(-1 * var(--dot)) calc(-1 * var(--dot)) #ee7a35, 0 0 0 calc(2 * var(--dot)) #ffb45e40;
+}
+.gd-day[data-hour='3'] > i {
+  background:
+    linear-gradient(#aab6dc 0 0) calc(1.5 * var(--dot)) calc(2 * var(--dot)) / calc(2 * var(--dot)) calc(2 * var(--dot)) no-repeat,
+    linear-gradient(#aab6dc 0 0) calc(5 * var(--dot)) calc(4 * var(--dot)) / var(--dot) var(--dot) no-repeat,
+    #e6ecff;
+  box-shadow: inset calc(-1 * var(--dot)) calc(-1 * var(--dot)) #aab6dc, 0 0 0 calc(2 * var(--dot)) #dfe7ff26;
+}
+
+/* ------------------------------------------------------------ i prospetti */
+
+.gd-pagodas,
+.gd-islets {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 2.2rem;
+}
+.gd-pagodas {
+  position: relative;
+  justify-content: space-evenly;
+  height: calc(130 * var(--dot));
+  padding-bottom: calc(4 * var(--dot));
+  /* Il prato è più largo della pagina: si taglia al bordo della colonna. */
+  overflow: hidden;
+}
+.gd-pagodas > .gd-lawn {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.gd-islets {
+  justify-content: space-between;
+  max-width: calc(200 * var(--dot));
+  height: calc(72 * var(--dot));
+}
+.gd-pagodas > div,
+.gd-islets > div {
+  transition: opacity 160ms;
+}
+:is(.gd-pagodas, .gd-islets):has([data-lit]) > div:not([data-lit]) {
+  opacity: 0.35;
+}
+/* La pagoda si costruisce dal basso, gli isolotti salgono dalle nuvole uno dopo l'altro. */
+:is(.gd-pagodas, .gd-islets):not([data-seen]) .gd-pixels {
+  visibility: hidden;
+}
+.gd-pagodas[data-seen] .gd-pixels {
+  animation: gd-stack 680ms steps(21) backwards;
+}
+/* L'isolotto indicato sale di due cubi: si muove il disegno, non la parte che si prende il puntatore. */
+.gd-islets .gd-pixels {
+  transition: transform 240ms var(--gd-ease);
+}
+.gd-islets > [data-lit] .gd-pixels {
+  transform: translateY(calc(-2 * var(--dot)));
+}
+.gd-islets[data-seen] .gd-pixels {
+  animation: gd-rise 620ms var(--gd-ease) calc(var(--i) * 70ms) backwards;
+}
+@keyframes gd-rise {
+  from {
+    translate: 0 3.4rem;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ------------------------------------------------------------ l'isolotto tagliato */
+
+.gd-cut {
+  --dot: 1px;
+  /* Dove la colonna è stretta legenda e cursore vanno sotto, larghi quanto il testo. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.6rem 2.6rem;
+  margin-top: 2.2rem;
+}
+.gd-cut-view {
+  flex: none;
+  /* Lo spazio c'è già prima del disegno: sotto non si sposta niente. */
+  width: calc(43 * 5 * var(--dot));
+  height: calc(71 * 5 * var(--dot));
+}
+.gd-cut > :last-child {
+  flex: 1 1 11rem;
+  max-width: 21rem;
+}
+.gd-cut li {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.gd-cut li + li {
+  margin-top: 0.5rem;
+}
+.gd-cut li::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  background: var(--gd-leaf);
+}
+.gd-cut li + li::before {
+  background: none;
+  border: 2px solid var(--gd-soft);
+}
+.gd-cut label {
+  display: block;
+  margin-top: 2.4rem;
+}
+/* Il cursore è un cubo su una riga di cubi. */
+.gd-cut input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--gd-leaf) 0 0) 0 50% / calc(var(--at) * 100%) 8px no-repeat,
+    repeating-linear-gradient(90deg, var(--gd-line) 0 8px, transparent 8px 12px) 0 50% / 100% 8px no-repeat;
+  cursor: ew-resize;
+}
+.gd-cut input::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  background: var(--gd-ink);
+  transition: scale 140ms var(--gd-ease);
+}
+.gd-cut input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: var(--gd-ink);
+}
+.gd-cut input:active::-webkit-slider-thumb {
+  scale: 1.18;
+}
+@media (hover: hover) {
+  .gd-cut input:hover::-webkit-slider-thumb {
+    scale: 1.18;
+  }
+}
+/* Il contorno del fuoco sta attorno al cubo, non attorno a tutta la riga. */
+.gd .gd-cut input:focus-visible {
+  outline: none;
+}
+.gd-cut input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--gd-leaf);
+  outline-offset: 3px;
+}
+.gd-cut input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--gd-leaf);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ le sei inquadrature */
+
+.gd-views {
+  --dot: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem 1rem;
+  margin-top: 2.2rem;
+}
+.gd-views button {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  text-align: start;
+  line-height: 1.35;
+}
+.gd-view {
+  display: block;
+  width: calc(30 * var(--dot));
+  max-width: 100%;
+  overflow: hidden;
+  outline: 0 solid var(--gd-ink);
+}
+.gd-view .gd-pixels {
+  transition: scale 220ms var(--gd-ease);
+}
+.gd-views button:focus-visible .gd-pixels {
+  scale: 1.2;
+}
+@media (hover: hover) {
+  .gd-views button:hover .gd-pixels {
+    scale: 1.2;
+  }
+  .gd-views button:hover > span {
+    color: var(--gd-leaf);
+  }
+}
+.gd-views:not([data-seen]) .gd-view {
+  clip-path: inset(50%);
+}
+/* Come un otturatore che si apre a scatti. */
+.gd-views[data-seen] .gd-view {
+  animation: gd-shutter 300ms steps(5) calc(var(--i) * 60ms) backwards;
+}
+@keyframes gd-shutter {
+  from {
+    clip-path: inset(50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ------------------------------------------------------------ i cubetti in volo */
+
+.gd-flying {
+  margin-top: 1.2rem;
+}
+.gd-flock {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 1.4rem;
+}
+
+/* Le parole che indicano qualcosa nella scena: nel testo restano parole, ma il dito ci trova un po' di posto in più. */
+.gd .gd-word {
+  position: relative;
+  min-height: 0;
+  text-decoration: underline dotted var(--gd-leaf) 2px;
+  text-underline-offset: 0.24em;
+  white-space: nowrap;
+  transition: background-color 140ms;
+}
+.gd-word::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.2rem;
+}
+.gd-word[data-lit] {
+  background: color-mix(in srgb, var(--gd-leaf) 20%, transparent);
+}
+
+@media (max-width: 1420px), (max-height: 760px) {
+  .gd-pagodas,
+  .gd-islets {
+    --dot: 2px;
+  }
+  .gd-views {
+    --dot: 5px;
+  }
+}
+@media (max-width: 1180px), (max-aspect-ratio: 1/1) {
+  .gd {
+    --dot: 2px;
+  }
+  .gd-sixteen button {
+    height: 46px;
+  }
+  .gd-sixteen button:is(:focus-visible, [aria-pressed='true']) .gd-pixels {
+    scale: 1.5;
+  }
+  @media (hover: hover) {
+    .gd-sixteen button:hover .gd-pixels {
+      scale: 1.5;
+    }
+  }
+  .gd-sixteen :is(thead td, tbody th) {
+    width: 5.2rem;
+  }
+  .gd-sixteen thead {
+    font-size: 14px;
+  }
+  .gd-numbers {
+    grid-template-columns: 9rem 1fr;
+    gap: 1.4rem;
+  }
+  .gd-numbers dd {
+    font-size: 1.5rem;
+  }
+  .gd-chart button {
+    grid-template-columns: 5.2rem 1fr;
+  }
+  .gd-chart > p {
+    padding-left: 5.2rem;
+  }
+  .gd-views {
+    --dot: 3px;
+    gap: 1.2rem 0.8rem;
+  }
+}
+
+/* Sui telefoni «Tramonto» è più largo della sua casella: nomi più piccoli e più posto alle caselle. */
+@media (max-width: 480px), (max-height: 480px) {
+  .gd-sixteen th {
+    font-size: 12.5px;
+  }
+  .gd-sixteen :is(thead td, tbody th) {
+    width: 60px;
+  }
+}
+/* Coricati e piccoli non ci sta comunque: restano le stagioni, e le ore le dicono i colori. */
+@media (max-width: 700px) and (max-height: 480px) {
+  .gd-sixteen thead th {
+    font-size: 0;
+  }
+}

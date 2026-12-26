@@ -1,0 +1,328 @@
+/* Ciò che sta sopra alla scena e non sulla nuvola: la lastra di vetro coi comandi, l'uscita, i cartellini della pagoda smontata. */
+
+.gd-glass {
+  background: #10121eb0;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid #ffffff24;
+  color: #fff;
+}
+.gd-exit {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1.35rem);
+  left: var(--edge);
+  z-index: 1;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: opacity 200ms, background-color 160ms;
+}
+@media (hover: hover) {
+  .gd-exit:hover {
+    background: #10121ed9;
+  }
+}
+.gd-dock {
+  position: absolute;
+  right: 0;
+  bottom: max(1.4rem, env(safe-area-inset-bottom));
+  left: calc(var(--gd-side) + 5rem);
+  width: fit-content;
+  margin-inline: auto;
+  translate: -1.6rem 0;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 0.15rem 0.4rem;
+  padding: 0.3rem;
+  border-radius: 20px;
+  transition: opacity 260ms 260ms, translate 420ms var(--gd-ease) 260ms;
+}
+.world[data-open='false'] :is(.gd-dock, .gd-exit, .gd-tags) {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+/* Senza 3D c'è un tasto solo. */
+.gd-dock.gd-solo {
+  display: block;
+}
+.gd-choice {
+  display: flex;
+}
+.gd-choice button {
+  flex: 1 1 auto;
+}
+.gd-choice button::first-letter {
+  text-transform: uppercase;
+}
+.gd-dock button {
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: max(1rem, 16px);
+  white-space: nowrap;
+  transition: background-color 160ms, color 160ms;
+}
+@media (hover: hover) {
+  .gd-dock button:hover {
+    background: #ffffff26;
+  }
+}
+/* Col mouse la lastra è più bassa: copre meno giardino. */
+@media (hover: hover) and (min-width: 1181px) and (min-height: 481px) {
+  .gd-dock button {
+    min-height: 2.2rem;
+    padding: 0 0.85rem;
+    font-size: max(0.9375rem, 15px);
+  }
+}
+.gd-dock button:active {
+  background: #ffffff40;
+}
+.gd-dock button:is([aria-pressed='true'], [data-on='true']) {
+  background: #fff;
+  color: #161821;
+}
+.gd-dock button:focus-visible {
+  outline-color: #fff;
+}
+.gd-hands {
+  grid-area: 1 / 3 / 3 / 4;
+  display: grid;
+  gap: 0.15rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid #ffffff24;
+}
+/* Ferma o fa ripartire il tempo: due barre o un triangolo, fatti di cubi. */
+.gd-dock .gd-time {
+  position: relative;
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  place-items: center;
+  width: max(3rem, 44px);
+  padding: 0;
+  border-radius: 17px;
+}
+.gd-time svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.gd-time::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 0.9rem);
+  left: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: #10121ee0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms;
+}
+.gd-time:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .gd-time:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Dove ci sta, è una riga sola. */
+@media (min-width: 2080px) and (min-aspect-ratio: 2/1) {
+  .gd-dock {
+    grid-template-columns: repeat(4, auto);
+  }
+  .gd-dock .gd-time {
+    grid-area: 1 / 1;
+  }
+  .gd-hands {
+    grid-area: 1 / 4;
+    grid-auto-flow: column;
+  }
+  .gd-choice + .gd-choice {
+    padding-left: 0.4rem;
+    border-left: 1px solid #ffffff24;
+  }
+}
+
+/* Il nome di ciò che si tocca sta sopra il puntatore: sotto coprirebbe i comandi. */
+.app[data-drawer='open']:has(.gd) .stage-tip {
+  top: calc(-22px - 3rem);
+}
+/* Mentre si rastrella è nascosto ma resta misurabile, e finché è vuoto tiene il posto di un nome medio: vicino al bordo sa già da che parte aprirsi. */
+.app[data-drawer='open']:has(.gd) .stage-tip[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+.app[data-drawer='open']:has(.gd) .stage-tip:empty {
+  min-width: 11rem;
+}
+/* I bottoni del sito diventano di vetro come il resto. */
+.app[data-drawer='open']:has(.gd) .hud-top .btn {
+  --face: #10121eb0;
+  --label: #fff;
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  corner-shape: round;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* ------------------------------------------------------------ pagoda smontata */
+
+/* Le targhette della base qui sono trasparenti, ma sul telefono prenderebbero ancora i tocchi destinati alla guglia. */
+.app[data-drawer='open']:has(.gd) .callouts {
+  visibility: hidden;
+}
+.gd-tags {
+  /* I cartellini stanno in colonna, accanto al pezzo che sporge di più: di solito l'isola, così carpe e padiglione restano scoperti. */
+  --column: max(var(--px0, 0), var(--px1, 0), var(--px2, 0), var(--px3, 0), var(--px4, 0), var(--px5, 0));
+  --thread: 1.6rem;
+  /* Si allargano a ventaglio quanto basta per non toccarsi; il filo resta all'altezza del piano. */
+  --fan: 0.45rem;
+  position: absolute;
+  inset: 0;
+  opacity: var(--smontato, 0);
+  pointer-events: none;
+  font-size: max(0.875rem, 14px);
+  line-height: 1.16;
+}
+.gd-tags li {
+  position: absolute;
+  left: calc(var(--column) * 100vw + var(--thread));
+  top: calc(var(--y, 0) * 100vh + var(--row) * var(--fan));
+  translate: 0 -50%;
+  width: min(17rem, calc(100vw - var(--column) * 100vw - 2.4rem));
+  padding: 0.08rem 0.7rem 0.12rem;
+  background: color-mix(in srgb, var(--gd-page) 92%, transparent);
+  pointer-events: auto;
+  transition: background-color 160ms, color 160ms;
+}
+.gd-tags li::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: calc(50% - var(--row) * var(--fan));
+  width: calc((var(--column) - var(--x, 0)) * 100vw + var(--thread));
+  border-top: 2px solid var(--gd-page);
+}
+/* Di notte la pagina è scura come il cielo: il filo prende il colore del testo. */
+.gd[data-hour='notte'] .gd-tags li::before {
+  border-color: var(--gd-soft);
+}
+.gd-tags [data-lit] {
+  background: var(--gd-ink);
+  color: var(--gd-page);
+}
+.gd .gd-tags [data-lit]::before {
+  border-color: var(--gd-ink);
+}
+.gd-tags [data-lit] .gd-word {
+  background: none;
+  text-decoration-color: currentColor;
+}
+.gd-tags strong {
+  display: block;
+  margin-bottom: 0.12rem;
+}
+.gd-floors {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+  padding: 1.1rem 0;
+  border-block: 1px solid var(--gd-line);
+}
+
+@media (max-width: 1180px), (max-aspect-ratio: 1/1) {
+  .gd-dock {
+    left: calc(var(--gd-side) + 3rem);
+    grid-template-columns: auto auto;
+    translate: -1rem 0;
+  }
+  .gd-dock button {
+    padding: 0 0.8rem;
+  }
+  .gd-hands {
+    grid-area: 3 / 1 / 4 / 3;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.2rem 0 0;
+    border: 0;
+    border-top: 1px solid #ffffff24;
+  }
+  .gd-tags {
+    --thread: 0.9rem;
+    --fan: 0rem;
+  }
+  .gd-tags li {
+    width: auto;
+    padding: 0.1rem 0.55rem 0.15rem;
+    pointer-events: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .gd-dock {
+    inset: calc(var(--gd-view) + 0.4rem) 0 auto;
+    translate: none;
+  }
+  .gd-dock button {
+    padding: 0 0.6rem;
+  }
+  .gd-time::after {
+    content: none;
+  }
+  .gd-hands {
+    grid-area: auto;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 0;
+    padding: 0;
+  }
+  .gd-hands button {
+    background: #10121eb0;
+  }
+  .gd-exit {
+    top: calc(env(safe-area-inset-top) + 0.8rem);
+  }
+}
+
+/* Telefono coricato: in basso resta una riga sola, stagioni e ore si scelgono dalla tabella dei sedici giardini. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .gd-dock {
+    bottom: max(0.8rem, env(safe-area-inset-bottom));
+  }
+  .gd-choice {
+    display: none;
+  }
+  .gd-dock .gd-time {
+    grid-area: 1 / 1;
+  }
+  .gd-hands {
+    grid-area: 1 / 2;
+    padding: 0 0 0 0.4rem;
+    border: 0;
+    border-left: 1px solid #ffffff24;
+  }
+  .gd-exit {
+    top: calc(env(safe-area-inset-top) + 0.8rem);
+  }
+}
+
+/* Telefoni stretti: le quattro stagioni restano su una riga sola, dentro lo schermo. */
+@media (max-width: 380px) and (max-aspect-ratio: 1/1) {
+  .gd-choice button {
+    padding: 0 0.42rem;
+  }
+}
+@media (max-width: 340px) and (max-aspect-ratio: 1/1) {
+  .gd-choice button {
+    padding: 0 0.25rem;
+    font-size: 13.5px;
+  }
+}
