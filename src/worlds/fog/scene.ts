@@ -352,7 +352,7 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       if (!reducedMotion && strength > 0.2) aria.onda.value = 0;
     },
     update(frame) {
-      const { dt, time: now, shot, cue, progress } = frame;
+      const { dt, time: now, shot, cue } = frame;
       if (!reducedMotion) time.value = now;
       segue(aria.rotti, luna.rotti, 2.2, dt);
       altari.update(dt, shot('altari'), reducedMotion);
@@ -450,7 +450,6 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       di('--anelli', luna.rotti / ANELLI);
       di('--taglio', luna.dalTaglio < 0 ? 0 : 1);
       di('--sguardo', luna.sguardo);
-      di('--cera', progress);
       mani.siPorta = shot('impronte') > 0.6;
       nominato = cue;
       isAppena = false;

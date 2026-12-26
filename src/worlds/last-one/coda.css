@@ -30,8 +30,13 @@
     88% calc(100% - 2px), 69% 100%, 52% calc(100% - 3px), 33% 100%, 16% calc(100% - 2px), 0 100%
   );
 }
-.lo-stampe figure:has(img:is(:hover, :focus-visible)) > div::before {
+.lo-stampe figure:has(img:focus-visible) > div::before {
   translate: 0.75rem 0.7rem;
+}
+@media (hover: hover) {
+  .lo-stampe figure:has(img:hover) > div::before {
+    translate: 0.75rem 0.7rem;
+  }
 }
 .lo-stampe figure:has(img:active) > div::before {
   translate: 0 0;

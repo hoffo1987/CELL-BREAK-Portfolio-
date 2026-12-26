@@ -198,7 +198,7 @@
   inset: 0 calc(4 * var(--fg-px)) calc(7 * var(--fg-px));
   overflow: clip;
   /* A texel interi: tra il cero intero e il mozzicone. */
-  --giu: round(down, calc(var(--cera, 0) * (100cqh - 34 * var(--fg-px))), var(--fg-px));
+  --giu: round(down, calc(var(--letto, 0) * (100cqh - 34 * var(--fg-px))), var(--fg-px));
 }
 .fg-candle i::before,
 .fg-candle i::after {
@@ -225,9 +225,11 @@
 .fg-sights img {
   transition: box-shadow 160ms steps(3);
 }
-.fg-sights img:hover {
-  outline-color: var(--fg-crimson);
-  box-shadow: calc(3 * var(--fg-px)) calc(4 * var(--fg-px)) 0 #231e1b59;
+@media (hover: hover) {
+  .fg-sights img:hover {
+    outline-color: var(--fg-crimson);
+    box-shadow: calc(3 * var(--fg-px)) calc(4 * var(--fg-px)) 0 #231e1b59;
+  }
 }
 .fg-sights img:active {
   box-shadow: none;

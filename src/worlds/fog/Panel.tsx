@@ -168,7 +168,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           {ask}
           <Pager project={project} dispatch={dispatch} />
         </div>
-        <div className="fg-candle" aria-hidden="true">
+        <div className="fg-candle" data-letto aria-hidden="true">
           <i />
         </div>
       </div>

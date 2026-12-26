@@ -30,19 +30,32 @@
   box-shadow: inset 0 var(--cut) 0 #c77a3e, inset 0 calc(-1 * var(--cut)) 0 #c77a3e, 0 0.3rem 0.8rem #0c1d1a2e;
   transition: box-shadow 160ms;
 }
-.lightbox[data-world='circuito'] .lb-bar button:is(:hover:not(:disabled), :focus-visible) {
+.lightbox[data-world='circuito'] .lb-bar button:focus-visible {
   --cut: 4px;
   background: var(--lb-face);
   color: var(--lb-ink);
+}
+@media (hover: hover) {
+  .lightbox[data-world='circuito'] .lb-bar button:hover:not(:disabled) {
+    --cut: 4px;
+    background: var(--lb-face);
+    color: var(--lb-ink);
+  }
 }
 .lightbox[data-world='circuito'] .lb-bar button:focus-visible {
   outline: 3px solid var(--lb-focus);
   outline-offset: 3px;
 }
 .lightbox[data-world='circuito'] .lb-bar .lb-close,
-.lightbox[data-world='circuito'] .lb-bar .lb-close:is(:hover, :focus-visible):not(:disabled) {
+.lightbox[data-world='circuito'] .lb-bar .lb-close:focus-visible:not(:disabled) {
   background: linear-gradient(135deg, #0c7f70, #07423d);
   color: #fff;
+}
+@media (hover: hover) {
+  .lightbox[data-world='circuito'] .lb-bar .lb-close:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0c7f70, #07423d);
+    color: #fff;
+  }
 }
 .lightbox[data-world='circuito'] .lb-bar button:disabled {
   opacity: 0.55;

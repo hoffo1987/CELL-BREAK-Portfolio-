@@ -63,9 +63,15 @@
   clip-path: polygon(0 2px, 34% 0, 68% 2px, 100% 0, calc(100% - 2px) 45%, 100% 100%, 61% calc(100% - 2px), 28% 100%, 0 calc(100% - 1px), 2px 52%);
   transition: background-color 120ms;
 }
-.lightbox[data-world='last-one'] .lb-bar button:is(:hover, :focus-visible):not(:disabled) {
+.lightbox[data-world='last-one'] .lb-bar button:focus-visible:not(:disabled) {
   background: var(--lo-tinta);
   color: #0a0a0c;
+}
+@media (hover: hover) {
+  .lightbox[data-world='last-one'] .lb-bar button:hover:not(:disabled) {
+    background: var(--lo-tinta);
+    color: #0a0a0c;
+  }
 }
 .lightbox[data-world='last-one'] .lb-bar button:focus-visible {
   outline: 3px solid currentcolor;

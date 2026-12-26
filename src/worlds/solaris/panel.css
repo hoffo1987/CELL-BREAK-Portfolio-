@@ -59,6 +59,10 @@
 
 /* ------------------------------------------------------------ dove stanno le cose */
 
+/* Fuori dalla tacca del telefono. */
+.world[data-world='solaris'] {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 .sf-window {
   position: absolute;
   inset: 0.6rem 0 calc(var(--sf-commands) + var(--sf-gap)) calc(var(--sf-width) + var(--sf-gap) * 1.5);
@@ -217,14 +221,10 @@ button.sf-cue > span {
   padding-bottom: 0.1em;
   background: linear-gradient(90deg, var(--sf-oro) 50%, transparent 0) 0 100% / calc(2 * var(--px)) calc(var(--px) * 0.67) repeat-x;
 }
-button.sf-cue:focus-visible > span {
+/* Col dito il segno resta, come resta accesa sul ponte la cosa che indica. */
+button.sf-cue:is(:hover, :focus-visible) > span,
+.sf-parts [data-cue]:hover button.sf-cue > span {
   background: linear-gradient(var(--sf-oro) 0 0) 0 100% / 100% calc(var(--px) * 0.67) no-repeat, rgb(220 185 78 / 0.16);
-}
-@media (hover: hover) {
-  button.sf-cue:hover > span,
-  .sf-parts [data-cue]:hover button.sf-cue > span {
-    background: linear-gradient(var(--sf-oro) 0 0) 0 100% / 100% calc(var(--px) * 0.67) no-repeat, rgb(220 185 78 / 0.16);
-  }
 }
 
 /* La scheda del personaggio: nome, puntini, valore. */

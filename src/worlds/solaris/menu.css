@@ -355,9 +355,15 @@
   box-shadow: none;
   transform: none;
 }
-.app[data-drawer='open'][data-artifact='solaris'] .hud-top .btn:is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+.app[data-drawer='open'][data-artifact='solaris'] .hud-top .btn:is(:focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
   --label: #f3e08e;
   border-image-source: url('./sprite/cornice-oro.png');
+}
+@media (hover: hover) {
+  .app[data-drawer='open'][data-artifact='solaris'] .hud-top .btn:hover {
+    --label: #f3e08e;
+    border-image-source: url('./sprite/cornice-oro.png');
+  }
 }
 /* Su uno schermo denso con una scheda lenta il canvas è più piccolo dello schermo: ingrandito, il pixel deve restare netto. */
 .app[data-drawer='open'][data-artifact='solaris'] .stage canvas:not(.slash-canvas) {
@@ -452,8 +458,8 @@
 @media (max-aspect-ratio: 1/1) {
   .world[data-world='solaris'] .sf-exit {
     position: fixed;
-    left: var(--sf-gap);
-    top: var(--sf-gap);
+    left: calc(env(safe-area-inset-left) + var(--sf-gap));
+    top: calc(env(safe-area-inset-top) + var(--sf-gap));
     height: 48px;
     padding: 0 0.8rem;
   }

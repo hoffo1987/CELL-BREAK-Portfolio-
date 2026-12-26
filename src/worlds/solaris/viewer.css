@@ -59,13 +59,25 @@
   background: url('./sprite/rombo.png') 0 0 / 100% 100%;
   opacity: 0;
 }
-.lightbox[data-world='solaris'] .lb-bar button:is(:hover, :focus-visible):not(:disabled) {
+.lightbox[data-world='solaris'] .lb-bar button:focus-visible:not(:disabled) {
   color: var(--sf-chiaro);
   background: rgb(220 185 78 / 0.16);
   outline: none;
 }
-.lightbox[data-world='solaris'] .lb-bar button:is(:hover, :focus-visible):not(:disabled)::before {
+@media (hover: hover) {
+  .lightbox[data-world='solaris'] .lb-bar button:hover:not(:disabled) {
+    color: var(--sf-chiaro);
+    background: rgb(220 185 78 / 0.16);
+    outline: none;
+  }
+}
+.lightbox[data-world='solaris'] .lb-bar button:focus-visible:not(:disabled)::before {
   opacity: 1;
+}
+@media (hover: hover) {
+  .lightbox[data-world='solaris'] .lb-bar button:hover:not(:disabled)::before {
+    opacity: 1;
+  }
 }
 .lightbox[data-world='solaris'] .lb-bar button:focus-visible {
   border-color: var(--sf-oro);

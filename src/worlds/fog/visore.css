@@ -26,9 +26,15 @@
   font: 700 1.05rem/1 'Redaction', serif;
   image-rendering: pixelated;
 }
-.lightbox[data-world='fog'] .lb-bar button:is(:hover, :focus-visible, [aria-pressed='true']) {
+.lightbox[data-world='fog'] .lb-bar button:is(:focus-visible, [aria-pressed='true']) {
   color: var(--lb-ink);
   background: none;
+}
+@media (hover: hover) {
+  .lightbox[data-world='fog'] .lb-bar button:hover {
+    color: var(--lb-ink);
+    background: none;
+  }
 }
 .lightbox[data-world='fog'] .lb-bar button:is(:focus-visible, [aria-pressed='true']) {
   color: #ffb4b0;

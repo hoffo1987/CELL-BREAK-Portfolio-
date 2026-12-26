@@ -58,15 +58,10 @@ h3[data-reveal]:not([data-seen])::before {
   box-decoration-break: clone;
   transition: background-size 220ms cubic-bezier(0.3, 0, 0.2, 1), text-decoration-color 120ms;
 }
-.vx-cue:focus-visible > span {
+/* Col dito il segno resta, come resta accesa nella sala la cosa che indica. */
+.vx-cue:is(:hover, :focus-visible) > span {
   text-decoration-color: var(--vx-crayon);
   background-size: 100% 78%;
-}
-@media (hover: hover) {
-  .vx-cue:hover > span {
-    text-decoration-color: var(--vx-crayon);
-    background-size: 100% 78%;
-  }
 }
 
 /* ------------------------------------------------------------ tavole */
@@ -142,18 +137,16 @@ h3[data-reveal]:not([data-seen])::before {
 .vx-cells + div {
   margin-top: 0.7rem;
 }
-@media (hover: hover) {
-  .vx-drawing [data-cue]:hover path,
-  [data-cue]:hover > .vx-drawing path {
-    stroke-width: 2.1;
-  }
-  .vx-drawing [data-cue]:hover .vx-red,
-  [data-cue]:hover > .vx-drawing .vx-red {
-    stroke-width: 3;
-  }
-  .vx-cells [data-cue]:hover b {
-    transform: scale(1.14) rotate(-2deg);
-  }
+.vx-drawing [data-cue]:hover path,
+[data-cue]:hover > .vx-drawing path {
+  stroke-width: 2.1;
+}
+.vx-drawing [data-cue]:hover .vx-red,
+[data-cue]:hover > .vx-drawing .vx-red {
+  stroke-width: 3;
+}
+.vx-cells [data-cue]:hover b {
+  transform: scale(1.14) rotate(-2deg);
 }
 .vx-reel {
   transform-origin: 70px 48px;
@@ -162,10 +155,8 @@ h3[data-reveal]:not([data-seen])::before {
 [data-reveal]:not([data-seen]) .vx-reel {
   rotate: -200deg;
 }
-@media (hover: hover) {
-  [data-cue]:hover > .vx-reel {
-    rotate: 144deg;
-  }
+[data-cue]:hover > .vx-reel {
+  rotate: 144deg;
 }
 
 /* Provini a contatto: un pezzo di pellicola che attraversa il foglio da un bordo all'altro. */
@@ -217,10 +208,8 @@ h3[data-reveal]:not([data-seen])::before {
 .vx-proofs [data-on] .vx-wave {
   stroke: #ffd28a;
 }
-@media (hover: hover) {
-  .vx-proofs [data-cue]:hover svg {
-    background: #46362a;
-  }
+.vx-proofs [data-cue]:hover svg {
+  background: #46362a;
 }
 .vx-proofs b {
   position: absolute;

@@ -83,11 +83,16 @@ export function WorldPanel({ open, isMute, project, controls, isFlat, isExploded
     const scroller = element.querySelector<HTMLElement>('[data-scroll]');
     if (scroller) {
       const onScroll = (): void => void (reading.current = scroller.scrollTop);
+      /** Ciò che cambia man mano che si legge: riceve `--letto`, da 0 a 1, anche senza 3D. */
+      const gauge = element.querySelector<HTMLElement>('[data-letto]');
       onScroll();
       scroller.addEventListener('scroll', onScroll, { passive: true });
       stops.push(
         () => scroller.removeEventListener('scroll', onScroll),
-        followReading(scroller, (marks, progress) => latest.current.onRead(marks, progress)),
+        followReading(scroller, (marks, progress) => {
+          gauge?.style.setProperty('--letto', progress.toFixed(3));
+          latest.current.onRead(marks, progress);
+        }),
         followReveals(scroller, detectCapabilities().reducedMotion),
       );
     }

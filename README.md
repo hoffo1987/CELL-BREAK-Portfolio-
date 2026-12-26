@@ -47,7 +47,7 @@ Nei mondi alcune parole del testo sono pulsanti: passandoci sopra, toccandole o 
 
 - **Testi, colori e dati dei progetti:** solo `src/data/projects.json`. Da lì li prendono il sito, l'elenco per chi non ha JavaScript e l'anteprima dei link.
 - **Suoni:** registrazioni vere in `public/audio/`, con autori e fonti in [`CREDITI.md`](public/audio/CREDITI.md). Le due musiche sono montate con quelle stesse registrazioni; partono solo se qualcuno le accende. Formati, nomi e istruzioni in [`public/audio/README.md`](public/audio/README.md).
-- **Indirizzo pubblico:** l'anteprima di chi condivide il link ha bisogno dell'indirizzo completo. Su Vercel si trova da sé; altrove: `SITE_URL=https://… npm run build`. In una sottocartella: `npm run build -- --base=/cartella/`.
+- **Indirizzo pubblico:** l'anteprima di chi condivide il link ha bisogno dell'indirizzo completo. Su Vercel si trova da sé; altrove: `SITE_URL=https://… npm run build`. In una sottocartella: `SITE_URL=https://…/cartella npm run build -- --base=/cartella/`.
 
 ### Un progetto nuovo
 

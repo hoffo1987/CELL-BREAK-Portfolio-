@@ -120,13 +120,8 @@
 .vx-parts .vx-cue > span {
   background: none;
 }
-.vx-parts dl div:has(:focus-visible) {
+.vx-parts dl div:is(:hover, :has(:focus-visible)) {
   background-size: 100% 100%;
-}
-@media (hover: hover) {
-  .vx-parts dl div:hover {
-    background-size: 100% 100%;
-  }
 }
 .vx-parts dl div + div {
   border-top: 1px solid #1c191540;

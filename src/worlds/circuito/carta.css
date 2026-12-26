@@ -182,9 +182,11 @@
   box-shadow: inset -2px 0 0 var(--ci-copper);
   transition: background-color 200ms, box-shadow 200ms;
 }
-.ci-shots button:hover::after {
-  background-color: #0000;
-  box-shadow: inset -4px 0 0 var(--ci-copper);
+@media (hover: hover) {
+  .ci-shots button:hover::after {
+    background-color: #0000;
+    box-shadow: inset -4px 0 0 var(--ci-copper);
+  }
 }
 .ci-shots button[data-aperta='true'] {
   flex-grow: 10;

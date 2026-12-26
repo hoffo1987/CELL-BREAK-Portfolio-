@@ -49,7 +49,8 @@
 }
 .ci {
   position: absolute;
-  inset: 0;
+  /* Ai lati ci pensa `--edge`: il nastro stampato deve arrivare al bordo dello schermo. */
+  inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   color: var(--ci-ink);
   transition: --ci-paper 420ms, --ci-low 420ms, --ci-ink 420ms, --ci-mute 420ms, --ci-copper 420ms, --ci-green 420ms;
 }
@@ -121,8 +122,10 @@
   box-shadow: inset 0 var(--cut) 0 var(--ci-copper), inset 0 calc(-1 * var(--cut)) 0 var(--ci-copper), 0 0.5rem 1.1rem #0c1d1a33;
   transition: box-shadow 160ms;
 }
-.ci :is(.ci-exit, .w-key, .ci-tab, .w-links a, .w-pager button):hover {
-  --cut: 4px;
+@media (hover: hover) {
+  .ci :is(.ci-exit, .w-key, .ci-tab, .w-links a, .w-pager button):hover {
+    --cut: 4px;
+  }
 }
 .ci :is(.ci-exit, .w-key, .ci-tab, .w-links a, .w-pager button):active {
   box-shadow: inset 0 var(--cut) 0 var(--ci-copper), inset 0 calc(-1 * var(--cut)) 0 var(--ci-copper), inset 0 0.5rem 0.8rem #0c1d1a2e, 0 0.05rem 0.2rem #0c1d1a59;
@@ -174,8 +177,10 @@
   box-shadow: inset 0 var(--cut, 2px) 0 var(--ci-copper), inset 0 calc(-1 * var(--cut, 2px)) 0 var(--ci-copper), 0 0.3rem 0.8rem #0c1d1a40;
   transition: box-shadow 160ms;
 }
-.ci button:hover > .ci-tag {
-  --cut: 3.5px;
+@media (hover: hover) {
+  .ci button:hover > .ci-tag {
+    --cut: 3.5px;
+  }
 }
 
 /* ------------------------------------------------------------ telescrivente */

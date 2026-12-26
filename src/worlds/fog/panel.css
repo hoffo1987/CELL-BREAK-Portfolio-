@@ -18,6 +18,8 @@
 
 .world[data-world='fog'] {
   --fg-split: 45%;
+  /* Fuori dalla tacca del telefono. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 /* Il riquadro della Luna comincia dove la sua cima non arriva più alla fila di vertebre sotto la barra. */
 .fg-window {
@@ -402,9 +404,11 @@
 .world[data-world='fog'] .w-pager button:last-child {
   text-align: right;
 }
-.world[data-world='fog'] .w-pager button:hover {
-  color: var(--fg-crimson);
-  text-decoration-color: currentcolor;
+@media (hover: hover) {
+  .world[data-world='fog'] .w-pager button:hover {
+    color: var(--fg-crimson);
+    text-decoration-color: currentcolor;
+  }
 }
 .world[data-world='fog'] .w-pager small {
   display: block;
@@ -437,9 +441,11 @@
   text-decoration: underline var(--fg-stain) 2px;
   text-underline-offset: 0.25em;
 }
-.world[data-world='fog'] .ask-ideas button:hover {
-  background: none;
-  color: var(--fg-crimson);
+@media (hover: hover) {
+  .world[data-world='fog'] .ask-ideas button:hover {
+    background: none;
+    color: var(--fg-crimson);
+  }
 }
 .world[data-world='fog'] .ask input {
   background: none;

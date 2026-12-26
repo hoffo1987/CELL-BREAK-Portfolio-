@@ -97,8 +97,12 @@ function plainPagePlugin(): Plugin {
         return `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(kind)}. ${escapeHtml(tagline)}${more && ` ${more}.`}</p></li>`;
       })
       .join('');
+  let base = '/';
   return {
     name: 'cell-break:plain-page',
+    configResolved(config) {
+      base = config.base;
+    },
     transformIndexHtml(html) {
       // Letto a ogni pagina e non importato: una modifica ai testi non deve far ripartire il server di sviluppo.
       const { projects } = JSON.parse(readFileSync(PROJECTS, 'utf8')) as { projects: ProjectEntry[] };
@@ -110,7 +114,7 @@ function plainPagePlugin(): Plugin {
         ['og:site_name', 'CELL-BREAK'],
         ['og:title', 'CELL-BREAK'],
         ['og:description', description],
-        ['og:image', `${site}/social.jpg`],
+        ['og:image', site ? `${site}/social.jpg` : `${base}social.jpg`],
         ['og:image:width', '1200'],
         ['og:image:height', '630'],
         ['og:image:alt', 'La tavola con i quattordici progetti, stampata come una pagina di manga'],
