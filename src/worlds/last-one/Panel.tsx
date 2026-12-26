@@ -1,29 +1,19 @@
 import './panel.css';
-import { type CSSProperties, useSyncExternalStore } from 'react';
+import './coda.css';
+import './voci.css';
+import './molo.css';
+import './visore.css';
+import './stretti.css';
+import type { CSSProperties } from 'react';
+import { detectCapabilities } from '../../capabilities/detectCapabilities';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
-import { ARENE, PRIMA_ARENA } from './arene';
-
-/**
- * Il bordo tra il foglio e la stampa: non una linea, i colpi di sgorbia che hanno pulito la lastra.
- * In un riquadro 100 x 1000 il foglio sta a sinistra e ogni colpo entra nella stampa a punta.
- */
-const SGORBIE = (() => {
-  const caso = (n: number): number => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
-  let bordo = 'M0 0';
-  let schegge = '';
-  for (let i = 0, y = 0; y < 1000; i++) {
-    const alto = 9 + caso(i) * 15;
-    const lungo = 14 + caso(i + 0.3) ** 1.7 * 78;
-    const mezzo = y + alto * (0.35 + caso(i + 0.6) * 0.3);
-    bordo += `L${caso(i + 0.1) * 15} ${y}Q${lungo * 0.6} ${y} ${lungo} ${mezzo}Q${lungo * 0.55} ${y + alto} ${caso(i + 0.2) * 15} ${y + alto - 2}`;
-    // Qualche colpo più in là, staccato dagli altri.
-    if (i % 4 === 1) schegge += `M${lungo + 4} ${mezzo}Q${lungo + 12} ${mezzo - 5} ${lungo + 24} ${mezzo + 1}Q${lungo + 12} ${mezzo + 5} ${lungo + 4} ${mezzo}Z`;
-    y += alto;
-  }
-  return `${bordo}L0 1000Z${schegge}`;
-})();
+import { ARENE } from './arene';
+import { usePartita } from './partita';
+import { NUMERI } from './regia';
+import { Cifre, Crocino, DENTI, Due, SGORBIE } from './stampati';
+import { Voci } from './voci';
 
 /** LAST ONE STANDING: un manifesto a due inchiostri. Il testo è stampato sullo stesso foglio della scena, in basso c'è il contatore della partita. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
@@ -35,7 +25,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
   const isUltimo = inPiedi === 1;
   const comandi = controls.map((control) => (control.id === 'spegni' && isUltimo ? { ...control, label: 'Riaccendi tutti' } : control));
   return (
-    <div className="lo" data-ferma={isFerma} data-notte={isUltimo} data-viola={ARENE[arena]?.tinta === 275}>
+    <div className="lo" data-ferma={isFerma} data-notte={isUltimo} data-viola={ARENE[arena]?.tinta === 275} style={{ '--lo-denti': DENTI } as CSSProperties}>
       <div className="lo-finestra" data-window />
       {/* I nomi stanno già nella scheda, con la spiegazione. */}
       <ul className="lo-linguette" aria-hidden="true">
@@ -46,9 +36,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         ))}
       </ul>
       <div className="lo-carta" aria-hidden="true">
-        <svg viewBox="0 0 100 1000" preserveAspectRatio="none">
+        <svg className="lo-sgorbie" viewBox="0 0 100 1000" preserveAspectRatio="none">
           <path d={SGORBIE} />
         </svg>
+        <Crocino />
       </div>
       <ExitButton dispatch={dispatch} className="lo-esci">
         Esci
@@ -56,59 +47,63 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       <div className="lo-rotolo" data-scroll tabIndex={-1}>
         <article className="lo-foglio">
-          <h2 aria-label={project.title}>
-            {righe.map((riga) => (
-              <span key={riga} aria-hidden="true">
-                {riga}
-              </span>
-            ))}
-          </h2>
-          <p className="lo-genere">{project.kind}</p>
-          <p className="lo-testo">{project.summary}</p>
-          <p className="lo-stato">
-            {project.status}. {project.period}.
-          </p>
+          <header className="lo-testata">
+            <h2 aria-label={project.title}>
+              {righe.map((riga) => (
+                <span key={riga} className="lo-riga" aria-hidden="true">
+                  <Due>{riga}</Due>
+                </span>
+              ))}
+            </h2>
+            <Crocino />
+            <p className="lo-genere">{project.kind}</p>
+            <p className="lo-testo">{project.summary}</p>
+            <p className="lo-stato">
+              {project.status}. {project.period}.
+            </p>
+          </header>
 
           <dl className="lo-conti">
-            {project.facts.map((fact) => (
-              <div key={fact.label}>
+            {project.facts.map((fact, i) => (
+              <div key={fact.label} data-cue={NUMERI[i]}>
                 <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
+                <dd>
+                  <Cifre>{fact.value}</Cifre>
+                </dd>
               </div>
             ))}
           </dl>
 
-          <section className="lo-voci" aria-label="Cosa c'è dentro">
-            {project.features.map((feature, i) => (
-              <details key={feature.title} name="lo-voci" open={i === 0}>
-                <summary>{feature.title}</summary>
-                <p>{feature.text}</p>
-              </details>
-            ))}
-          </section>
+          <Voci voci={project.features} aperte={isFerma || detectCapabilities().reducedMotion} />
 
-          <section className="lo-stampe" aria-label="Schermate dal gioco">
+          <section className="lo-stampe" data-shot="largo" aria-label="Schermate dal gioco">
             {project.shots.map((shot, i) => (
-              <figure key={shot.src}>
-                <ShotImage shots={project.shots} index={i} />
+              <figure key={shot.src} data-reveal>
+                <div>
+                  <ShotImage shots={project.shots} index={i} />
+                </div>
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}
           </section>
 
-          <section className="lo-storie">
+          <section className="lo-storie" data-shot="controluce" data-reveal>
             <h3>Come è andata</h3>
             {project.stories.map((story) => (
               <p key={story}>{story}</p>
             ))}
           </section>
-          <p className="lo-regola">{project.aside}</p>
+          <p className="lo-regola" data-reveal>
+            {project.aside}
+          </p>
 
-          <section className="lo-cast lo-pezzi">
-            <h3>Pezzo per pezzo</h3>
+          <section className="lo-cast lo-pezzi" data-shot="pezzi" data-reveal>
+            <h3>
+              <Due>Pezzo per pezzo</Due>
+            </h3>
             <dl>
-              {project.explodedCallouts.map((pezzo) => (
-                <div key={pezzo.partId}>
+              {project.explodedCallouts.map((pezzo, i) => (
+                <div key={pezzo.partId} data-cue={pezzo.partId} style={{ '--i': i } as CSSProperties}>
                   <dt>{pezzo.label}</dt>
                   <dd>{pezzo.detail}</dd>
                 </div>
@@ -116,8 +111,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             </dl>
           </section>
 
-          <section className="lo-cast">
-            <h3>Chi ha fatto cosa</h3>
+          <section className="lo-cast" data-shot="sotto" data-reveal>
+            <h3>
+              <Due>Chi ha fatto cosa</Due>
+            </h3>
             <dl>
               {project.credits.map((credit) => (
                 <div key={credit.who}>
@@ -129,15 +126,28 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p>Fatto con {project.stack.join(', ')}.</p>
           </section>
 
-          <section className="lo-manca">
-            <h3>Cosa manca</h3>
+          <section className="lo-manca" data-reveal>
+            <h3>
+              <Due>Cosa manca</Due>
+            </h3>
             {project.limits.map((limit) => (
               <p key={limit}>{limit}</p>
             ))}
           </section>
-          <Links project={project} />
-          {ask}
-          <Pager project={project} dispatch={dispatch} />
+          {/* In fondo si torna dov'era tutto cominciato. */}
+          <div className="lo-fine" data-shot="">
+            <Links project={project} />
+            {ask}
+            <Pager project={project} dispatch={dispatch} />
+            <div className="lo-colophon" aria-hidden="true">
+              <Crocino />
+              <i />
+              <i />
+              <i />
+              <i />
+              <Crocino />
+            </div>
+          </div>
         </article>
       </div>
 
@@ -163,27 +173,4 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       )}
     </div>
   );
-}
-
-const cornice = (): HTMLElement | null => document.getElementById('scheda');
-
-/** Il conto vero della partita: il mondo lo scrive come variabile CSS sulla cornice, qui diventa testo. */
-function usePartita(isFerma: boolean): { inPiedi: number; arena: number } {
-  const stato = useSyncExternalStore(segui, isFerma ? () => `24 ${PRIMA_ARENA}` : leggi);
-  const [vivi, arena] = stato.split(' ').map(Number) as [number, number];
-  return { inPiedi: vivi, arena };
-}
-
-function leggi(): string {
-  const stile = cornice()?.style;
-  const numero = (nome: string, scala: number, riserva: number): number => Math.round(Number(stile?.getPropertyValue(nome) || riserva) * scala);
-  return `${numero('--vivi', 24, 1)} ${numero('--arena', 100, PRIMA_ARENA / 100)}`;
-}
-
-function segui(avvisa: () => void): () => void {
-  const elemento = cornice();
-  if (!elemento) return () => undefined;
-  const osserva = new MutationObserver(avvisa);
-  osserva.observe(elemento, { attributes: true, attributeFilter: ['style'] });
-  return () => osserva.disconnect();
 }

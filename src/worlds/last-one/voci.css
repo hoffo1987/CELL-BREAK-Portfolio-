@@ -1,0 +1,191 @@
+/* Le voci: il menu del gioco. L'elenco si ferma sotto gli occhi e la lettura gira una lastra alla volta.
+   È sempre girata una sola lastra, quindi l'elenco non cambia mai altezza: si sposta soltanto il titolo che tocca, e solo con `translate`. */
+
+.lo-voci {
+  --riga: max(2.75rem, min(8.7vh, 4.9rem));
+  /* Il testo più lungo sta in tre righe. */
+  --corpo: calc(var(--lo-corpo) * 4.86 + 1.9rem);
+  --lista: calc(var(--riga) * var(--quante) + var(--corpo));
+  --vista: min(var(--lista), var(--lo-alto) - 2rem);
+  --sosta: calc((var(--lo-alto) - var(--vista)) / 2);
+  --passo: calc(var(--lo-alto) * 0.42);
+  position: relative;
+  height: calc(var(--vista) + (var(--quante) - 1) * var(--passo));
+  margin: 2rem calc(-1 * var(--lo-margine)) 0;
+}
+/* Dove la camera deve essere arrivata: `reading.ts` misura questi segni, che non si muovono mai. */
+.lo-voci > i {
+  position: absolute;
+  top: calc(var(--lo-alto) * 0.4 - var(--sosta) + var(--i) * var(--passo));
+  width: 1px;
+  height: 1px;
+}
+.lo-voci ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lo-voci:not([data-aperte]) ol {
+  position: sticky;
+  top: var(--sosta);
+  height: var(--vista);
+  perspective: 1100px;
+}
+.lo-voce {
+  --lo-sotto: var(--lo-tinta);
+}
+.lo-voci:not([data-aperte]) .lo-voce {
+  position: absolute;
+  inset: 0 0.9vw auto 0;
+  height: var(--riga);
+  /* Se non ci stanno tutte, l'elenco sale un poco a ogni voce. */
+  translate: 0 calc(var(--i) * var(--riga) - var(--quale) / (var(--quante) - 1) * (var(--lista) - var(--vista)));
+  transition: translate 380ms var(--lo-fuori);
+}
+.lo-voci:not([data-aperte]) .lo-voce[data-dopo='true'] {
+  translate: 0 calc(var(--i) * var(--riga) + var(--corpo) - var(--quale) / (var(--quante) - 1) * (var(--lista) - var(--vista)));
+}
+/* Il filetto sopra ogni voce. */
+.lo-voce::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--lo-margine) - 0.9vw) auto var(--lo-margine);
+  height: 3px;
+  background: var(--lo-nero);
+}
+.lo-voci h3 {
+  height: 100%;
+  font-size: calc(var(--riga) * 0.7);
+  line-height: 1;
+}
+.lo-voci h3 button {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.09em calc(var(--lo-margine) + 1em) 0 var(--lo-margine);
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.lo-voci h3 button:focus-visible {
+  outline: 4px solid var(--lo-nero);
+  outline-offset: -5px;
+  box-shadow: none;
+}
+/* La banda di tinta dietro al titolo girato: prima passa il rullo, poi la lastra gira. Chiudendo, prima si alza la lastra. */
+.lo-voci h3 button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -1px;
+  background: var(--lo-tinta);
+  clip-path: var(--lo-asciutto);
+  mask: var(--lo-inchiostro-orli);
+  transition: clip-path 180ms var(--lo-rullo) 70ms;
+}
+.lo-voce[data-girata='true'] {
+  /* Lettere scavate nella tinta: dove il nero non arriva resta la carta. */
+  --lo-sotto: var(--lo-carta);
+  z-index: 1;
+  color: var(--lo-su);
+}
+.lo-voce[data-girata='true'] h3 button::before {
+  clip-path: var(--lo-rozzo);
+  transition: clip-path 170ms var(--lo-rullo);
+}
+/* Due colpi di sgorbia in croce; girata la lastra ne resta uno. */
+.lo-voci h3::before,
+.lo-voci h3::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--lo-margine) - 0.9vw + 0.1rem);
+  top: calc(var(--riga) / 2 - 0.09em);
+  width: 0.66em;
+  height: 0.155em;
+  background: currentcolor;
+  clip-path: polygon(0 40%, 12% 5%, 70% 0, 100% 45%, 90% 95%, 20% 100%);
+  transition: rotate 320ms var(--lo-colpo);
+  pointer-events: none;
+}
+.lo-voce:not([data-girata='true']) h3::after {
+  rotate: 90deg;
+}
+.lo-voci h3 button:hover .lo-due::before {
+  translate: 0.085em 0.07em;
+}
+.lo-voci h3 button:active .lo-due::before {
+  translate: 0 0;
+  transition-duration: 50ms;
+}
+
+/* La lastra: gira sul bordo alto, prima di taglio e poi in piano. Tornando su sparisce dietro al titolo che arriva. */
+.lo-lastra {
+  position: absolute;
+  z-index: -1;
+  inset: calc(100% - 2px) 0 auto;
+  height: calc(var(--corpo) + 1px);
+  padding: 0.45rem calc(var(--lo-margine) + 0.5rem) 0 var(--lo-margine);
+  background: none;
+  visibility: hidden;
+  transform: rotateX(-96deg);
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  transition: transform 140ms cubic-bezier(0.5, 0, 0.9, 0.4), visibility 0s 140ms;
+}
+.lo-lastra::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--lo-tinta);
+  clip-path: polygon(
+    0 0, 100% 0, calc(100% - 2px) 40%, 100% 74%, calc(100% - 3px) 100%, 81% calc(100% - 3px), 62% 100%, 40% calc(100% - 2px), 19% 100%, 0 calc(100% - 3px), 2px 52%
+  );
+  mask: var(--lo-inchiostro-orli);
+}
+.lo-voce[data-girata='true'] .lo-lastra {
+  visibility: visible;
+  transform: none;
+  transition: transform 380ms var(--lo-colpo) 120ms, visibility 0s;
+}
+.lo-lastra p {
+  font-size: 1.08em;
+  max-width: calc(var(--lo-corpo) * 36);
+  opacity: 0;
+  /* Il testo se ne va prima della lastra: il titolo che sale non gli passa mai sopra. */
+  transition: opacity 50ms;
+}
+.lo-voce[data-girata='true'] .lo-lastra p {
+  opacity: 1;
+  transition: opacity 90ms 180ms;
+}
+
+/* Senza scena da visitare: tutte girate, una sotto l'altra. */
+.lo-voci[data-aperte] {
+  --quante: 7;
+  height: auto;
+}
+.lo-voci[data-aperte] .lo-voce {
+  position: relative;
+  padding: 1rem var(--lo-margine) 1.3rem;
+}
+.lo-voci[data-aperte] h3 {
+  height: auto;
+  font-size: 2.7rem;
+}
+.lo-voci[data-aperte] h3::before,
+.lo-voci[data-aperte] h3::after {
+  content: none;
+}
+.lo-voci[data-aperte] p {
+  margin-top: 0.5rem;
+  max-width: calc(var(--lo-corpo) * 34);
+}

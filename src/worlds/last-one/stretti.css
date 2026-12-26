@@ -1,0 +1,308 @@
+/* Schermi stretti, telefono e movimento ridotto. Va caricato per ultimo. */
+
+@media (max-width: 1180px) {
+  .lo-conti dd {
+    font-size: 4.9rem;
+  }
+  .lo-voci {
+    --corpo: calc(var(--lo-corpo) * 6.5 + 1.4rem);
+  }
+  .lo-molo {
+    gap: 0.8rem;
+    padding-right: 1.4vw;
+  }
+  .lo .w-key {
+    padding: 0 0.7rem;
+    font-size: 1.2rem;
+  }
+  .lo-conto span,
+  .lo-arena {
+    font-size: 1.3rem;
+  }
+}
+/* Verso il quadrato conta la larghezza: il riquadro si stringe perché gli scogli stiano dentro. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .lo-finestra {
+    inset-inline: 50vw 5vw;
+  }
+  .app[data-artifact='last-one'] .world-still {
+    background-position: 74% 50%;
+  }
+}
+
+/* Telefono di traverso: la banda si fa bassa, il contatore su una riga e sotto i quattro comandi in fila. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .world[data-world='last-one'] {
+    --lo-foglio: 44vw;
+    --lo-corpo: 1rem;
+  }
+  .lo-finestra {
+    inset: 4vh 1vw 7.2rem 46vw;
+  }
+  .lo-molo {
+    display: block;
+    padding: 0.8rem 0.5rem calc(env(safe-area-inset-bottom) + 0.5rem) 5.5vw;
+  }
+  .lo-conto {
+    grid-template-columns: auto auto 1fr;
+    grid-template-rows: auto auto;
+    gap: 0 0.45rem;
+    margin-bottom: 0.5rem;
+  }
+  .lo-conto b {
+    height: 2.2rem;
+    font-size: 2.5rem;
+    line-height: 2.25rem;
+  }
+  .lo-conto span,
+  .lo-arena {
+    font-size: 1.08rem;
+    line-height: 1.05rem;
+  }
+  .lo-tacche {
+    grid-area: 1 / 3 / 3 / 4;
+    place-self: center stretch;
+    justify-content: space-between;
+    margin: 0 0.5rem 0 0.6rem;
+  }
+  .lo .w-controls {
+    grid-template-columns: repeat(4, auto);
+    gap: 0.5rem;
+  }
+  .lo .w-key {
+    min-height: 2.75rem;
+    padding: 0 0.1rem;
+    font-size: 1.05rem;
+    word-spacing: 0.02em;
+  }
+  /* La linguetta dell'anello scende sotto i tasti del sito, e quella della figura le fa posto. */
+  .lo-linguette {
+    font-size: 1.1rem;
+  }
+  .lo-linguette li:not([data-pezzo='lumi'], [data-pezzo='sciarpa']) {
+    left: min(var(--x, 0) * 100vw, 100vw - 9rem);
+  }
+  .lo-linguette li[data-pezzo='anello'] {
+    top: max(var(--y, 0) * 100vh, 5.2rem);
+  }
+  .lo-linguette li[data-pezzo='figura'] {
+    top: max(var(--y, 0) * 100vh, 7.6rem);
+  }
+  .lo-cast dl div {
+    grid-template-columns: 5rem 1fr;
+  }
+  .lo-pezzi dl div {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
+/* Più il foglio è stretto più righe servono alla voce aperta: cinque, poi sei. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) and (max-width: 839px) {
+  .lo-voci {
+    --corpo: calc(var(--lo-corpo) * 8.1 + 1.4rem);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) and (max-width: 659px) {
+  .lo-voci {
+    --corpo: calc(var(--lo-corpo) * 9.72 + 1.4rem);
+  }
+}
+
+/* In verticale: la stampa sopra, il foglio sale da sotto, i comandi restano a portata di pollice. */
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='last-one'] {
+    --lo-foglio: 100vw;
+    --lo-testa: 45.5vh;
+    --lo-alto: 54.5vh;
+    --lo-margine: 1.3rem;
+  }
+  .lo-finestra {
+    inset: 6.9rem 0 57.5vh 0;
+  }
+  .lo-carta {
+    inset: var(--lo-testa) 0 0;
+  }
+  /* Gli stessi colpi di sgorbia, girati verso l'alto. */
+  .lo-carta .lo-sgorbie {
+    left: 0;
+    width: 2.6rem;
+    height: 100vw;
+    transform: rotate(-90deg);
+    transform-origin: 0 0;
+  }
+  .lo-rotolo {
+    width: 100%;
+    mask: none;
+  }
+  .lo-foglio {
+    padding-block: 0.6rem 7rem;
+  }
+  .lo-foglio h2 {
+    font-size: 25.2vw;
+  }
+  .lo-carta .lo-crocino {
+    display: none;
+  }
+  .lo-testata > .lo-crocino {
+    display: block;
+    float: right;
+    margin: 1.1rem 0 0 1rem;
+  }
+  .lo-riga + .lo-riga {
+    min-width: 100vw;
+  }
+  .lo-conti {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 1rem;
+  }
+  .lo-conti dd {
+    font-size: 8.4rem;
+  }
+  /* Il molo copre il fondo del foglio: l'elenco si ferma sopra di lui. */
+  .lo-voci {
+    --riga: 2.8rem;
+    --corpo: calc(var(--lo-corpo) * 6.5 + 0.8rem);
+    --vista: min(var(--lista), var(--lo-alto) - 5.1rem);
+    --sosta: 0.4rem;
+    --passo: calc(var(--lo-alto) * 0.62);
+  }
+  .lo-voci h3 {
+    font-size: 2.1rem;
+  }
+  .lo-voci:not([data-aperte]) .lo-voce {
+    right: 0;
+  }
+  .lo-storie,
+  .lo-regola {
+    width: calc(100vw - 0.6rem);
+  }
+  /* I nomi dei pezzi sono lunghi: di fianco lascerebbero alla spiegazione mezza riga. */
+  .lo-cast dl div {
+    grid-template-columns: 5rem 1fr;
+  }
+  .lo-pezzi dl div {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .lo-molo {
+    z-index: 1;
+    inset: auto 0 0;
+    display: block;
+    padding: 0.75rem 0.5rem calc(env(safe-area-inset-bottom) + 0.6rem);
+  }
+  .lo .w-controls {
+    grid-template-columns: repeat(4, auto);
+    gap: 0.5rem;
+  }
+  .lo .w-key {
+    padding: 0 0.2rem;
+    font-size: 1.1rem;
+    word-spacing: 0.02em;
+  }
+  .lo .lo-esci {
+    --faccia: var(--lo-carta);
+    --scritta: var(--lo-nero);
+    top: calc(env(safe-area-inset-top) + 0.8rem);
+  }
+  /* In testa una banda di nero come quella dei comandi: «Esci», il contatore, i tasti del sito, e sotto i lumi in fila da un bordo all'altro. */
+  .lo-conto {
+    position: fixed;
+    inset: 0 0 auto;
+    grid-template-columns: calc(var(--edge) + 4.4rem) auto 1fr calc(var(--edge) + 7.2rem);
+    grid-template-rows: auto auto auto;
+    gap: 0 0.35rem;
+    padding: calc(env(safe-area-inset-top) + 0.8rem) 0 0.6rem;
+    background: var(--lo-nero);
+    clip-path: polygon(
+      0 0, 100% 0, 100% calc(100% - 3px), 88% calc(100% - 1px), 71% calc(100% - 4px), 55% 100%, 41% calc(100% - 3px), 26% calc(100% - 1px), 12% calc(100% - 4px), 0 100%
+    );
+    transition: translate 460ms var(--lo-fuori) 200ms;
+  }
+  /* Di notte la banda è di carta: i tasti che ci stanno sopra diventano neri. */
+  .app[data-drawer='open']:has(.lo[data-notte='true']) .hud-top .btn {
+    --face: #0a0a0c;
+    --label: #f7f5f0;
+  }
+  .lo-conto b {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 3rem;
+    font-size: 3.1rem;
+    line-height: 3.05rem;
+  }
+  .lo-conto span {
+    grid-area: 1 / 3;
+  }
+  .lo-conto span,
+  .lo-arena {
+    font-size: 1.08rem;
+    line-height: 1rem;
+  }
+  /* Un nome lungo va a capo: tra il numero e i tasti del sito c'è una mano di spazio. */
+  .lo-arena {
+    grid-area: 2 / 3;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .lo-tacche {
+    justify-self: stretch;
+    justify-content: space-between;
+    margin-top: 0.55rem;
+    padding-inline: var(--edge);
+  }
+  .lo-tacche i {
+    height: 12px;
+  }
+  .lo-linguette {
+    font-size: 1.15rem;
+  }
+  /* Qui la sciarpa passa dietro la banda: la sua linguetta si appende lì sotto. */
+  .lo-linguette li[data-pezzo='sciarpa'] {
+    left: 0.4rem;
+    top: max(var(--y, 0) * 100vh, 6.4rem);
+    translate: 0 -50%;
+  }
+  .lo-linguette li:not([data-pezzo='lumi'], [data-pezzo='sciarpa']) {
+    left: min(var(--x, 0) * 100vw, 100vw - 9.2rem);
+  }
+  .lo-linguette li[data-pezzo='anello'] {
+    margin-top: -0.7rem;
+  }
+  .lo-arena {
+    animation: none;
+  }
+  .world[data-open='false'] :is(.lo-carta, .lo-rotolo) {
+    translate: 0 62vh;
+  }
+  /* Il contatore è fissato in alto: se si spostasse il molo intero salterebbe con lui. Ognuno esce dal suo bordo. */
+  .lo-molo::before,
+  .lo .w-controls {
+    transition: translate 460ms var(--lo-fuori) 200ms;
+  }
+  .world[data-open='false'] .lo-molo {
+    translate: none;
+  }
+  .world[data-open='false'] :is(.lo-molo::before, .lo-molo .w-controls) {
+    translate: 0 9rem;
+  }
+  .world[data-open='false'] .lo-conto {
+    translate: 0 -8rem;
+  }
+  .world[data-open='true'] .lo-conti b {
+    animation-delay: calc(40ms + (var(--prima) + var(--n)) * 34ms);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 420px) {
+  .lo .lo-esci {
+    padding: 0 0.9rem;
+    font-size: 1.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo *,
+  .lo *::before,
+  .lo *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

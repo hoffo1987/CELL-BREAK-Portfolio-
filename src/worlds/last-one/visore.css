@@ -1,0 +1,77 @@
+/* Il visore: la schermata è un foglio di stampa sul banco tinto, con i crocini di registro agli angoli e la striscia dei due inchiostri. */
+
+.lightbox[data-world='last-one'] {
+  --lo-tinta: hsl(calc(var(--tinta, 0.1056) * 360) 92% 54%);
+  --lb-back: var(--lo-tinta);
+  --lb-ink: #f7f5f0;
+  --lb-face: transparent;
+  --lb-line: #f7f5f0;
+  --lb-font: 400 1.125rem/1.45 Figtree, 'Segoe UI', sans-serif;
+  --lb-radius: 0px;
+  --lb-edge: none;
+  --margine: clamp(1.5rem, 3.4vw, 3.4rem);
+  --accent: var(--lo-tinta);
+  --on-accent: #0a0a0c;
+}
+.lightbox[data-world='last-one']::backdrop {
+  background: url('/models/last-one/carta.webp') 0 0 / 320px, var(--lb-back);
+  background-blend-mode: multiply;
+}
+/* Il margine del foglio è il bordo dell'immagine stessa: così ci sta attorno anche mentre la si trascina e la si ingrandisce. */
+.lightbox[data-world='last-one'] .lb-slide img {
+  --crocino: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28' fill='none' stroke='%230a0a0c' stroke-width='1.2'%3E%3Cpath d='M12 0V24M0 12H24M12 6A6 6 0 1 1 12 18A6 6 0 1 1 12 6'/%3E%3C/svg%3E");
+  --lato: calc(var(--margine) * 0.56);
+  --qui: calc(var(--margine) * 0.22);
+  box-sizing: border-box;
+  padding: var(--margine);
+  background:
+    var(--crocino) var(--qui) var(--qui) / var(--lato) var(--lato),
+    var(--crocino) calc(100% - var(--qui)) var(--qui) / var(--lato) var(--lato),
+    var(--crocino) var(--qui) calc(100% - var(--qui)) / var(--lato) var(--lato),
+    var(--crocino) calc(100% - var(--qui)) calc(100% - var(--qui)) / var(--lato) var(--lato),
+    linear-gradient(90deg, var(--lo-tinta) 0 33%, #0a0a0c 0 66%, #0000 0) 50% calc(100% - var(--margine) * 0.36) / calc(var(--margine) * 3) calc(var(--margine) * 0.26),
+    url('/models/last-one/carta.webp') 0 0 / 320px,
+    #f7f5f0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-origin: border-box;
+  box-shadow: 0.9rem 0.85rem 0 #0a0a0c;
+}
+.lightbox[data-world='last-one'] .lb-bar {
+  background: none;
+  padding-top: 1.5rem;
+}
+.lightbox[data-world='last-one'] .lb-bar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #0a0a0c;
+  clip-path: polygon(0 5px, 7% 2px, 15% 6px, 27% 3px, 38% 0, 49% 4px, 63% 1px, 74% 5px, 88% 2px, 100% 4px, 100% 100%, 0 100%);
+}
+/* Cinque voci in fila anche su 320 pixel: se la barra sborda si allarga tutto il visore, e la stampa esce dallo schermo. */
+.lightbox[data-world='last-one'] .lb-bar :is(button, span) {
+  min-width: 0;
+  font: italic 900 clamp(1.05rem, 4.9vw, 1.4rem)/1 Archivo, 'Arial Narrow', sans-serif;
+  font-stretch: 62%;
+}
+.lightbox[data-world='last-one'] .lb-bar button {
+  min-height: 3rem;
+  padding: 0 clamp(0.5rem, 2.6vw, 1.1rem);
+  background: #f7f5f0;
+  color: #0a0a0c;
+  border: 0;
+  clip-path: polygon(0 2px, 34% 0, 68% 2px, 100% 0, calc(100% - 2px) 45%, 100% 100%, 61% calc(100% - 2px), 28% 100%, 0 calc(100% - 1px), 2px 52%);
+  transition: background-color 120ms;
+}
+.lightbox[data-world='last-one'] .lb-bar button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--lo-tinta);
+  color: #0a0a0c;
+}
+.lightbox[data-world='last-one'] .lb-bar button:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: max(-8px, -1.4vw);
+}
+.lightbox[data-world='last-one'] .lb-bar button:active:not(:disabled) {
+  background: #f7f5f0;
+  transition-duration: 40ms;
+}

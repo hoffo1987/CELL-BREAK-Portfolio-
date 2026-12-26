@@ -20,7 +20,7 @@ export const S = 0.177;
 const PIANTA = 0.74;
 const pianta = (p: readonly (readonly number[])[]): number[][] => p.map((q) => q.map((v, i) => (i < 2 ? v * PIANTA : v)));
 
-const ORLO = pianta([[-3, -3.3], [2.6, -3.6], [6.6, -2.4], [10.6, 0.4], [12.8, 4.2], [10.2, 8], [6.2, 10.6], [1, 12.2], [-4.6, 11], [-9.2, 8.8], [-12.9, 4.6], [-11, 0.4], [-7, -2.5]]);
+export const ORLO = pianta([[-3, -3.3], [2.6, -3.6], [6.6, -2.4], [10.6, 0.4], [12.8, 4.2], [10.2, 8], [6.2, 10.6], [1, 12.2], [-4.6, 11], [-9.2, 8.8], [-12.9, 4.6], [-11, 0.4], [-7, -2.5]]);
 /** I dodici blocchi: x, z, quota. */
 const SEMI = pianta([[0.5, -0.5, 2.3], [-4.8, 0, 1.3], [5.6, 0.4, 0.9], [-2.3, 4.3, 1.5], [3.4, 4.5, 1.1], [-9.3, 2.6, 0.5], [-7.6, 6.6, -0.5], [-3.4, 9, 0.6], [1.6, 9.2, -0.2], [6.2, 7.6, 0.4], [9.8, 4, -0.7], [9.2, 0.2, 0.2]]);
 const CENTRO = [0, 4.2 * PIANTA] as const;
@@ -104,7 +104,7 @@ export function prisma(n: number, sotto: number, sopra: number, h: number, y = 0
 const area = (p: readonly number[][]): number => p.reduce((s, q, i) => s + q[0]! * p[(i + 1) % p.length]![1]! - p[(i + 1) % p.length]![0]! * q[1]!, 0);
 
 /** Un blocco è una cella di Voronoi: l'orlo tagliato dalle mezzerie con gli altri semi. */
-function cella(i: number): number[][] {
+export function cella(i: number): number[][] {
   let p = ORLO;
   const a = SEMI[i]!;
   SEMI.forEach((b, j) => {
@@ -124,7 +124,8 @@ function cella(i: number): number[][] {
   return area(p) > 0 ? [...p].reverse() : p;
 }
 
-const bloccoDi = (x: number, z: number): number => {
+/** Il blocco sotto un punto. */
+export const bloccoDi = (x: number, z: number): number => {
   let vicino = 0;
   SEMI.forEach((s, i) => {
     if (hypot(s[0]! - x, s[1]! - z) < hypot(SEMI[vicino]![0]! - x, SEMI[vicino]![1]! - z)) vicino = i;
@@ -176,6 +177,16 @@ export function blocchi(): Blocco[] {
     return { perno: [cx, h, cz], roccia };
   });
 }
+
+/** Il punto sta sull'isola, o sotto c'è il vuoto? */
+export const sullIsola = (x: number, z: number): boolean => {
+  let dentro = false;
+  ORLO.forEach(([ax, az], i) => {
+    const [bx, bz] = ORLO[(i + 1) % ORLO.length]!;
+    if (az! > z !== bz! > z && x < ((bx! - ax!) * (z - az!)) / (bz! - az!) + ax!) dentro = !dentro;
+  });
+  return dentro;
+};
 
 /** La quota della cima sotto un punto. */
 export const quota = (x: number, z: number): number => SEMI[bloccoDi(x, z)]![2]!;
