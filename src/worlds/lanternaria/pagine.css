@@ -319,8 +319,9 @@
 .lan-bottega h3 {
   color: #283b31;
 }
+/* Due file di vasetti, se ognuna ha posto per il suo nome. */
 .lan-bottega ul {
-  columns: 2;
+  columns: 8.2rem 2;
   column-gap: 1.4rem;
 }
 .lan-bottega li {

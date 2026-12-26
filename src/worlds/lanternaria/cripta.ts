@@ -229,10 +229,11 @@ export function buildCrypt(time: FloatNode): Crypt {
   veil.colorNode = vec4(mix(Vec('#0B3A9A'), Vec('#9FE0FF'), swirl.mul(core).mul(1.5).clamp(0, 1)).mul(mix(0.7, 2.6, core.mul(swirl))).mul(portalPower), 1);
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.62), veil);
   gate.position.set(0, LOWER + 0.29, -1.42);
+  gate.frustumCulled = false;
 
   const flames = buildFlames(TORCHES, time, grown as unknown as FloatNode);
+  // Nasce visibile, e niente si scarta perché fuori campo: gli shader si compilano col mondo e non mentre la camera scende. Poi decide `update`.
   group.add(stones, furniture, gate, flames.sprite);
-  group.visible = false;
 
   return {
     group,

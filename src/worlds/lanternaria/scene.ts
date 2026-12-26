@@ -65,6 +65,11 @@ const WELCOME = 1.1;
 /** Chi porta una miniatura la tiene alla luce: nel bosco, se no, sarebbe una sagoma nera. */
 const HAND_LIGHT = new THREE.Color('#FFD9A8');
 
+/** A tavolo smontato, il pezzo che la scheda nomina: quanto si alza, quanta luce prende rispetto a quello sotto al puntatore, quanto si apre l'obiettivo. */
+const RISE = 0.2;
+const BEAM = { pointed: 0.08, named: 0.34 } as const;
+const WIDE = 0.05;
+
 /** Le parole della scheda che indicano una miniatura, nell'ordine di `PARTY`. */
 const CREDITS = ['io', 'claude', 'codex'];
 /** Dove va il lume di casa quando la scheda nomina un mobile. Coordinate mondo. */
@@ -181,7 +186,9 @@ function createWorld(context: WorldContext, model: Model): World {
   const line = float(1.18).sub(gone.mul(1.45));
   solid.maskNode = gone.lessThan(0.001).or(from.lessThan(line)) as unknown as THREE.Node<'bool'>;
   const singe = smoothstep(0.09, 0, line.sub(from)).mul(step(0.001, gone)).mul(smoothstep(1, 0.9, gone));
-  const pointed = mix(slots.color, paint, painted).mul(slots.hover).mul(0.08);
+  /** Quanto splende ciò che è acceso: un velo sotto al puntatore, di più quando è la scheda a nominarlo. */
+  const beam = uniform(BEAM.pointed);
+  const pointed = mix(slots.color, paint, painted).mul(slots.hover).mul(beam);
   solid.emissiveNode = fire.mul(glowing).mul(mix(3.2, 2.6, isPane)).add(pointed).add(Vec('#FF8A32').mul(singe).mul(2.4)) as unknown as Vec3Node;
 
   const meshes = meshesOf(rig.root);
@@ -254,7 +261,8 @@ function createWorld(context: WorldContext, model: Model): World {
       radius: 0.085,
       isOn: () => view.isTable || view.isLow,
       tap() {
-        figure.whirl = 1;
+        // Se sta già girando finisce il giro: ripartire da capo sarebbe uno scatto.
+        if (figure.whirl === 0) figure.whirl = 1;
         emit({ type: 'sfx', id: 'dial_click' });
       },
       get figure() {
@@ -304,7 +312,9 @@ function createWorld(context: WorldContext, model: Model): World {
   /** 0 = la radura come la vede un giocatore, 1 = come la vede il master. */
   let mask = 0;
   /** Messa a fuoco spostata su chi la scheda nomina: distanza e quanto. */
-  const pull = { depth: 0, amount: 0 };
+  const pull = { depth: 0, amount: 0, wide: 0 };
+  /** I pezzi dell'oggetto: `rise` è quanto si è alzato quello nominato, 0-1. */
+  const pieces = rig.parts.map(({ id, object, anchor }) => ({ id, object, anchor, meshes: meshesOf(object), rise: 0, isLit: false }));
   /** Il lume di casa si sposta sul mobile nominato. */
   const lume = new THREE.Vector3().fromArray(ROOM_SPOTS.focolare!);
   const restWeight = (weight: (name: string) => number): number => {
@@ -356,13 +366,25 @@ function createWorld(context: WorldContext, model: Model): World {
       tray.reset();
       owl.reset();
       opened.fill(0);
-      poke = mask = pull.amount = 0;
+      // Il raggio attraversa i tetti aperti anche nella base, dove invece sono chiusi.
+      for (const mesh of lids.flat()) mesh.userData.gone = 0;
+      poke = mask = pull.amount = pull.wide = 0;
       intesa.isMaster = false;
       signal('--luce', 0);
       signal('--tiro', 0);
       signal('--scosta', 0);
       signal('--vicino', 0);
       shown = rolled = aside = close = -1;
+    },
+    /** Il pezzo nominato si spegne: alla base la luce la decide solo il puntatore. */
+    release() {
+      hold.release();
+      marker.scale.setScalar(1);
+      for (const item of pieces) {
+        if (item.isLit) for (const mesh of item.meshes) mesh.userData.hover = 0;
+        item.rise = 0;
+        item.isLit = false;
+      }
     },
     onImpact: (origin) => air.spark(origin),
     update(frame) {
@@ -373,13 +395,25 @@ function createWorld(context: WorldContext, model: Model): World {
       // Chi è nominato viene a fuoco, come quando chi filma gira la ghiera.
       const named = shot('gruppo') > 0.5 && cue ? CREDITS.indexOf(cue) : -1;
       const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
-      if (pull.amount < 0.01) pull.depth = crew.lens.focus;
-      if (named >= 0) {
-        point.copy(company.figures[named]!.at).setY(0.1).applyMatrix4(ground.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-        pull.depth += (-point.z - pull.depth) * ease;
+      // A tavolo smontato la scheda nomina i pezzi: quello si alza e prende luce, e va a fuoco anche lui.
+      const piece = explode > 0.5 ? pieces.find(({ id }) => id === cue) : undefined;
+      for (const item of pieces) {
+        item.rise += ((item === piece ? 1 : 0) - item.rise) * ease;
+        if (item.rise < 0.002) item.rise = 0;
+        item.object.position.y += item.rise * RISE;
+        if (item.rise > 0 || item.isLit) for (const mesh of item.meshes) mesh.userData.hover = item.rise;
+        item.isLit = item.rise > 0;
       }
-      pull.amount += ((named >= 0 ? 1 : 0) - pull.amount) * ease;
-      lens.set(crew.lens.aperture, crew.lens.focus + (pull.depth - crew.lens.focus) * pull.amount);
+      if (pull.amount < 0.01) pull.depth = crew.lens.focus;
+      if (named >= 0) point.copy(company.figures[named]!.at).setY(0.1).applyMatrix4(ground.matrixWorld);
+      else if (piece) piece.object.localToWorld(point.copy(piece.anchor));
+      const isNamed = named >= 0 || piece !== undefined;
+      if (isNamed) pull.depth += (-point.applyMatrix4(camera.matrixWorldInverse).z - pull.depth) * ease;
+      pull.amount += ((isNamed ? 1 : 0) - pull.amount) * ease;
+      pull.wide += ((piece ? WIDE : 0) - pull.wide) * ease;
+      beam.value += ((piece ? BEAM.named : BEAM.pointed) - beam.value) * ease;
+      // Sotto al decimo di pixel l'obiettivo è già chiuso: la copia sfocata non serve più.
+      lens.set(crew.lens.aperture + (pull.wide > 0.001 ? pull.wide : 0), crew.lens.focus + (pull.depth - crew.lens.focus) * pull.amount);
       // Da master si guarda a piombo: braccio e lanterna si tolgono di mezzo.
       const map = shot('master');
       if (map > 0) {
@@ -492,7 +526,6 @@ function createWorld(context: WorldContext, model: Model): World {
       }
     },
     dispose() {
-      marker.scale.setScalar(1);
       for (const thing of disposables) thing.dispose();
     },
   };

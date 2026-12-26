@@ -33,7 +33,7 @@
     display: none;
   }
 }
-/* Telefono in orizzontale: le sette linguette si dividono l'altezza che c'è. Se non basta, la colonna scorre. */
+/* Telefono in orizzontale: le sette linguette si dividono l'altezza che c'è, così si vedono tutte. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .world[data-world='lanternaria'] {
     --lan-bar: 3rem;
@@ -54,10 +54,10 @@
     scrollbar-width: none;
     pointer-events: auto;
   }
-  /* Un po' più di 44 px: dove la colonna scorre, l'ultima voce resta tagliata a metà e si capisce che ce n'è altre. */
   .lan-tools button {
     gap: 0.1rem;
-    min-height: 2.9rem;
+    min-height: 0;
+    padding-block: 0.1rem;
   }
   .lan-tools .lan-icon {
     width: 1.25rem;
@@ -98,6 +98,28 @@
     top: calc(50% - 0.7rem);
     width: 1.4rem;
     height: 1.4rem;
+  }
+  /* Nella colonna più stretta ogni mobile è largo quanto il suo nome, o l'ultimo uscirebbe dal bordo. */
+  .lan-rooms {
+    grid-template-columns: repeat(3, auto);
+    gap: 0.3rem;
+  }
+  .lan-rooms button {
+    padding-inline: 0.25rem;
+  }
+  .lan-rooms svg {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+/* Schermo ancora più basso: alle linguette restano le parole. */
+@media (max-height: 350px) and (min-aspect-ratio: 1/1) {
+  .lan-tools .lan-icon {
+    display: none;
+  }
+  .lan-rooms button {
+    padding-inline: 0;
+    font-size: 0.85rem;
   }
 }
 /* Scheda stretta: l'etichetta sale sopra ai dadi, che così restano in fila con le loro parole; i cartellini vanno a due a due. */
@@ -177,7 +199,7 @@
      * Dove finisce la scena e cominciano i comandi. Con le barre del browser aperte un telefono è alto un quarto di meno:
      * alla scheda restano comunque nove righe, e a cedere è la scena, che si ricompone in qualunque fascia.
      */
-    --lan-split: clamp(36%, calc(100% - 24rem), 47.5%);
+    --lan-split: clamp(36%, calc(100% - 24rem), 41%);
   }
   .lan-notes {
     display: block;

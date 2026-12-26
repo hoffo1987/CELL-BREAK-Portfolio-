@@ -173,7 +173,10 @@ export function buildCompany(root: THREE.Object3D, material: THREE.Material): Co
           at.set(start.x + (to.x - start.x) * u, start.y + (to.y - start.y) * u + Math.sin(u * Math.PI) * (0.03 + long * 0.22), start.z + (to.z - start.z) * u);
           turn = facing - seat.rotation.y;
           turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * (from < 0 ? Math.min(1, u * 2) : 1);
-        } else if (moved.y < 0.004) at.y += bridgeHeight(at.x, at.z);
+        } else {
+          // Alto com'è in mano, una miniatura sta già sopra il ponte: la quota delle assi arriva man mano che scende.
+          at.y += bridgeHeight(at.x, at.z) * (1 - smooth(at.y / 0.17));
+        }
         if (figure.whirl > 0) {
           figure.whirl = Math.max(0, figure.whirl - dt / 0.95);
           turn += figure.whirl ** 2 * (3 - 2 * figure.whirl) * Math.PI * 2;

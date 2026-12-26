@@ -63,8 +63,8 @@ export function buildGlade(time: FloatNode): Glade {
   const veils = new THREE.Sprite(material);
   veils.count = VEILS.length;
   veils.frustumCulled = false;
+  // Nasce visibile, così lo shader si compila col mondo e non mentre la camera scende. Poi decide `update`.
   group.add(veils);
-  group.visible = false;
 
   return {
     group,

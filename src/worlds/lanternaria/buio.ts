@@ -66,7 +66,8 @@ export function buildDark(time: FloatNode, lit: FloatNode, lampAt: Vec3Node): Da
   // ---------------------------------------------------------------- la volpe: compare a macchie, come quando gli occhi si abituano
   const fur = keep(paintedMaterial(float(2) as unknown as FloatNode));
   const near = reach(positionWorld as unknown as Vec3Node, 1.12, 1.3);
-  fur.maskNode = hash(positionLocal.mul(900).floor().dot(vec3(1, 57, 113))).mul(0.97).add(0.02).lessThan(near.mul(1.15)) as unknown as THREE.Node<'bool'>;
+  // Il seme di `hash` è un intero senza segno: sotto zero sarebbe lo stesso per tutti, e mezza volpe comparirebbe insieme.
+  fur.maskNode = hash(positionLocal.add(1).mul(900).floor().dot(vec3(1, 57, 113))).mul(0.97).add(0.02).lessThan(near.mul(1.15)) as unknown as THREE.Node<'bool'>;
   const fox = new THREE.Mesh(keep(foxShape()), fur);
   // Fra la prima casa e il bordo: è l'unico tratto di riva che da lontano nessuno copre.
   fox.position.set(-1.49, 0, 0.47);

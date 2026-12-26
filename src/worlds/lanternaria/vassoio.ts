@@ -128,9 +128,10 @@ export function buildTray(model: Model): Tray {
         return piece.goal === 1;
       },
       touch() {
-        if (piece.goal === 1) piece.whirl = 1;
+        // Giro e salto già cominciati si finiscono: ripartire da capo sarebbe uno scatto.
+        if (piece.goal === 1 && piece.whirl === 0) piece.whirl = 1;
         piece.goal = 1;
-        piece.hop = 1;
+        if (piece.hop === 0) piece.hop = 1;
       },
     })),
     update(dt, shown, isCalm) {
@@ -151,8 +152,9 @@ export function buildTray(model: Model): Tray {
         piece.hop = Math.max(0, piece.hop - dt / 0.42);
         mesh.position.y = -0.071 + (isCalm ? 0 : Math.sin(piece.hop * Math.PI) * 0.035);
         mesh.rotation.x = lean;
+        // Il giro resta anche con meno movimento: è ciò che si è chiesto, e senza il tocco non farebbe niente.
         piece.whirl = Math.max(0, piece.whirl - dt / 0.95);
-        mesh.rotation.y = piece.turn + (isCalm ? 0 : piece.whirl ** 2 * (3 - 2 * piece.whirl) * Math.PI * 2);
+        mesh.rotation.y = piece.turn + piece.whirl ** 2 * (3 - 2 * piece.whirl) * Math.PI * 2;
         mesh.getWorldPosition(piece.at);
         piece.at.y += 0.09;
       }

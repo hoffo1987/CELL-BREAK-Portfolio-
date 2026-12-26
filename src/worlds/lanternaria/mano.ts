@@ -5,7 +5,7 @@ import type { Company, Figure } from './compagnia';
 import { smooth } from './materia';
 import { CRYPT, DIE, HOUSES, HOUSE_TURN } from './pianta';
 import { buildMarks } from './segni';
-import { coveredCells } from './villaggio';
+import { bridgeHeight, coveredCells } from './villaggio';
 
 /**
  * La mano sul tavolo. Le miniature si prendono, si portano e si posano; altre cose si toccano e basta.
@@ -36,6 +36,8 @@ export interface TableHand {
   update(frame: WorldFrame, demo: number): void;
   enter(): void;
   leave(): void;
+  /** Pedina e anello si fanno trovare dove saranno nella base. */
+  release(): void;
   dispose(): void;
 }
 
@@ -61,6 +63,16 @@ const ABOVE_FINGER = 40;
 const ABOVE = new THREE.Vector3(0.05, 0.3, 0.2);
 /** La cella che la scheda indica quando parla del percorso. */
 const DEMO_CELL = cellAt(0.17, 1.5);
+
+/** Quanto dura la caduta di una miniatura posata, e quanto salta quella toccata. */
+const FALL = 0.17;
+const HOP = 0.05;
+
+/** La quota su cui si vede stare una miniatura: sul ponte, le assi. */
+const standOn = (cell: number): number => {
+  const { x, y, z } = cellCenter(cell);
+  return y + bridgeHeight(x, z);
+};
 
 /** Le celle sotto il dado, con lo stesso conto dell'oggetto. */
 const underDie = new Set([-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => cellAt(DIE.x + a * CELL, DIE.z + b * CELL))));
@@ -145,12 +157,18 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
   let path: number[] | null = null;
   /** Una miniatura posata mentre il dado rotola: l'oggetto lo saprà quando il dado si ferma. */
   let owed = -1;
-  /** Si sta mostrando il percorso di cui parla la scheda. */
-  let isShowing = false;
+  /** La cella da cui parte il percorso di cui parla la scheda, -1 = non si vede. */
+  let shownFrom = -1;
   let last: WorldFrame | null = null;
+  /** Il riquadro d'arrivo dell'oggetto: si vede solo finché la miniatura di turno cammina. */
+  const goal = rig.root.getObjectByName('meta')!;
   const cage = rig.root.getObjectByName('appesa')!;
+  const boom = rig.root.getObjectByName('braccio')!;
   const cageAt = new THREE.Vector3();
   const cageTurn = new THREE.Euler();
+  /** Di lei, ciò che si vede nella base. */
+  const pawn = rig.root.getObjectByName('guerriera-semplice')!;
+  const ring = rig.root.getObjectByName('segnalino')!;
   const lean = { amount: 0, x: 0, y: 0 };
   const lume = { power: 0, at: new THREE.Vector3() };
   let reach = LIFT;
@@ -251,15 +269,27 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
     const c = cellCenter(to);
     before.copy(warrior.seat.position);
     aim.set(c.x, c.y, c.z);
-    // Il passo a vuoto fermerebbe il dondolio della lanterna per un fotogramma: si rimette com'era.
+    // Il passo a vuoto riporterebbe braccio e lanterna dove li tiene l'oggetto, che da «Master» stanno da parte: si rimettono com'erano.
     cageAt.copy(cage.position);
     cageTurn.copy(cage.rotation);
-    rig.onPartClick('borgo', aim);
-    rig.update({ ...last, dt: 0, reducedMotion: true });
+    const boomTurn = boom.rotation.y;
+    const still = { ...last, dt: 0, reducedMotion: true };
+    // L'oggetto conta la strada da dove è partita: se sta camminando prima arriva, e se andava proprio lì è già a posto.
+    if (goal.visible) rig.update(still);
+    if (cellAt(warrior.seat.position.x, warrior.seat.position.z) !== to) rig.onPartClick('borgo', aim);
+    rig.update(still);
     cage.position.copy(cageAt);
     cage.rotation.copy(cageTurn);
+    boom.rotation.y = boomTurn;
     warrior.moved.add(before).sub(warrior.seat.position);
   };
+  /** La cella dove lei si trova, o dove sta andando. */
+  const stop = (): number => {
+    const { x, z } = (goal.visible ? goal : warrior.seat).position;
+    return cellAt(x, z);
+  };
+  /** Nella base le case sono piene e le altre sono al loro posto: se lei sta lì, o ci sta andando, torna al suo. */
+  const goesHome = (): boolean => roomAt(stop()) >= 0 || born.indexOf(stop()) > 0;
   const isRolling = (): boolean => die.position.lengthSq() > 1e-6;
   /** La miniatura di turno ha toccato terra su una cella nuova: l'oggetto deve saperlo. */
   const report = (): boolean => {
@@ -270,6 +300,14 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
     }
     tell(cells[0]!);
     return true;
+  };
+  /** Il colpo sul legno. Quello della miniatura di turno su una cella nuova lo dà già l'oggetto. */
+  const knock = (isBack: boolean): void => {
+    if (!report()) emit({ type: 'sfx', id: 'wood_block', rate: isBack ? 0.85 : 1.1, gain: 0.8 });
+  };
+  /** Restano aperte solo le case in cui c'è qualcuno. */
+  const openRooms = (): void => {
+    for (let i = 0; i < 4; i++) wantsOpen[i] = cells.some((at) => roomAt(at) === i);
   };
 
   const drop = (): void => {
@@ -286,13 +324,12 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
     clock = 0;
     const c = cellCenter(cells[index]!);
     want.set(c.x, c.y, c.z);
+    floor = standOn(cells[index]!);
     if (isBack && target !== cells[index]) emit({ type: 'sfx', id: 'part_tap', rate: 0.7 });
     marks.unaim();
-    wantsOpen.forEach((_, i) => {
-      wantsOpen[i] = cells.some((at) => roomAt(at) === i);
-    });
+    openRooms();
     if (reducedMotion) {
-      report();
+      knock(isBack);
       land();
     }
   };
@@ -309,27 +346,32 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
         target.tap();
         return true;
       }
-      // Una alla volta: quella che sta ancora scendendo arriva subito.
-      if (held) land();
+      // Una alla volta: quella che sta ancora scendendo arriva subito. Se è la stessa, si riprende da dov'è.
+      if (held && held !== target.figure) {
+        report();
+        land();
+      }
       held = target.figure;
       index = figures.indexOf(held);
       phase = 'presa';
       clock = 0;
       cell = cells[index]!;
-      floor = cellCenter(cell).y;
+      floor = standOn(cell);
       path = null;
       from.copy(held.seat.position).add(held.moved);
       want.copy(from);
       travel.set(0, 0);
       above = 0;
       // Il percorso di prova lascia il posto a quello vero.
-      isShowing = false;
+      shownFrom = -1;
       marks.clear();
       return true;
     },
     move(ray, dx, dy) {
       if (!held || (phase !== 'presa' && phase !== 'in mano')) return;
       if (phase === 'presa') {
+        // Presa mentre cammina, per l'oggetto è già arrivata: se no il colpo dell'arrivo si sentirebbe con lei per aria.
+        if (index === 0 && goal.visible && !isRolling()) tell(stop());
         phase = 'in mano';
         emit({ type: 'sfx', id: 'wood_block', rate: 1.7, gain: 0.35 });
         cell = -2;
@@ -346,7 +388,7 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
       path = isHome || cell < 0 ? null : route(index, cell);
       marks.trace(path);
       const c = cell < 0 ? null : cellCenter(cell);
-      floor = c?.y ?? 0;
+      floor = c ? standOn(cell) : 0;
       marks.aim(c?.x ?? aim.x, floor, c?.z ?? aim.z, isHome || path !== null);
       const room = roomAt(cell);
       wantsOpen.forEach((_, i) => {
@@ -361,14 +403,20 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
         path = null;
         marks.trace(null);
         marks.unaim();
+        openRooms();
         phase = 'scende';
-        clock = 0;
         from.copy(held.seat.position).add(held.moved);
-        from.y += reducedMotion ? 0 : 0.05;
         const c = cellCenter(cell);
-        floor = c.y;
+        floor = standOn(cell);
         want.set(c.x, c.y, c.z);
-        if (reducedMotion) land();
+        // Sale prima di cadere: finché non è in cima l'orologio è sotto zero, e parte da dove lei si trova.
+        const top = Math.max(from.y, c.y + HOP);
+        clock = -FALL * Math.sqrt((top - from.y) / (top - c.y));
+        from.y = top;
+        if (reducedMotion) {
+          knock(false);
+          land();
+        }
         return;
       }
       drop();
@@ -395,7 +443,7 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
         const at = cellAt(warrior.seat.position.x, warrior.seat.position.z);
         if (at !== cells[0]) {
           cells[0] = at;
-          for (let i = 0; i < 4; i++) wantsOpen[i] = cells.some((c) => roomAt(c) === i);
+          openRooms();
         }
       }
       if (held) {
@@ -414,10 +462,10 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
           tilt.y += (Math.max(-0.5, Math.min(0.5, dx * 2.6)) - tilt.y) * slack;
         } else if (phase === 'scende' || phase === 'torna') {
           const isBack = phase === 'torna';
-          const time = isBack ? 0.42 : 0.17;
+          const time = isBack ? 0.42 : FALL;
           const t = Math.min(1, clock / time);
           const far = Math.hypot(want.x - from.x, want.z - from.z);
-          const slide = isBack ? 1 - (1 - t) ** 3 : Math.min(1, t * 1.6);
+          const slide = isBack ? 1 - (1 - t) ** 3 : Math.min(1, Math.max(0, t) * 1.6);
           const x = from.x + (want.x - from.x) * slide;
           const z = from.z + (want.z - from.z) * slide;
           // Prima cade, poi fa un saltello e dondola sul piedistallo.
@@ -429,9 +477,8 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
           tilt.x *= t < 1 ? 0.86 : 0;
           tilt.y = t < 1 ? tilt.y * 0.86 : rock;
           if (t === 1 && clock - dt < time) {
-            // Il colpo sul legno della miniatura di turno lo dà già l'oggetto.
-            if (!report()) emit({ type: 'sfx', id: 'wood_block', rate: isBack ? 0.85 : 1.1, gain: 0.8 });
-            marks.puff(want.x, want.y, want.z);
+            knock(isBack);
+            marks.puff(want.x, floor, want.z);
           }
           if (after > 0.55) {
             tilt.set(0, 0);
@@ -446,11 +493,11 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
       const isLeaning = !reducedMotion && phase === 'in mano';
       lean.amount += ((isLeaning ? 1 : 0) - lean.amount) * (1 - Math.exp(-dt * (isLeaning ? 5 : 3.5)));
       if (lean.amount < 0.001) lean.amount = 0;
-      // La scheda parla del percorso: qui se ne vede uno vero, dalla guerriera a una cella.
-      const isTold = demo > 0.6 && !held && cells[0] !== DEMO_CELL;
-      if (isTold !== isShowing) {
-        isShowing = isTold;
-        path = isTold ? route(0, DEMO_CELL) : null;
+      // La scheda parla del percorso: qui se ne vede uno vero, dalla guerriera a una cella. Se lei cammina, riparte da dove arriva.
+      const start = demo > 0.6 && !held && !goal.visible && cells[0] !== DEMO_CELL ? cells[0]! : -1;
+      if (start !== shownFrom) {
+        shownFrom = start;
+        path = start < 0 ? null : route(0, DEMO_CELL);
         marks.trace(path);
         const c = cellCenter(DEMO_CELL);
         if (path) marks.aim(c.x, c.y, c.z, true);
@@ -464,15 +511,15 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
       board.walls = coveredCells();
       cells[0] = cellAt(warrior.seat.position.x, warrior.seat.position.z);
       occupy(0);
-      // Se nella base si era fermata dove adesso c'è l'acqua o un muro, la si sposta sulla cella buona più vicina.
-      if (board.walls.has(cells[0]!)) {
-        const here = cellCenter(cells[0]!);
+      // Nella base l'acqua e i muri di qui non ci sono: se era ferma lì va sulla cella buona più vicina, e se cammina la strada si rifà.
+      if (goal.visible || board.walls.has(cells[0]!)) {
+        const here = cellCenter(stop());
         let best = born[0]!;
         let gap = Infinity;
         for (let i = 0; i < 28 * 28; i++) {
           const c = cellCenter(i);
           const d = Math.hypot(c.x - here.x, c.z - here.z);
-          if (d < gap && route(0, i)) {
+          if (d < gap && (route(0, i) || (i === cells[0] && !board.walls.has(i)))) {
             gap = d;
             best = i;
           }
@@ -482,6 +529,12 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
       }
     },
     leave() {
+      born.forEach((at, i) => {
+        if (i > 0) cells[i] = at;
+      });
+      occupy(0);
+      // Finché le porte ci sono.
+      if (goesHome()) tell(born[0]!);
       isOpen = false;
       board.isOpen = false;
       board.walls.clear();
@@ -491,13 +544,20 @@ export function buildHand({ context: { rig, camera, renderer, emit, reducedMotio
       phase = 'ferma';
       owed = -1;
       lean.amount = lume.power = 0;
-      isShowing = false;
-      born.forEach((at, i) => {
-        if (i > 0) cells[i] = at;
-      });
+      shownFrom = -1;
       wantsOpen.fill(false);
       marks.clear();
       company.reset();
+    },
+    release() {
+      // La foto della base si scatta prima che lei torni al suo posto: la pedina ci si fa trovare già.
+      pawn.position.set(0, 0, 0);
+      if (goesHome()) {
+        const { x, y, z } = cellCenter(born[0]!);
+        warrior.seat.updateMatrix();
+        pawn.position.set(x, y, z).applyMatrix4(inverse.copy(warrior.seat.matrix).invert());
+      }
+      ring.position.set(pawn.position.x, ring.position.y, pawn.position.z);
     },
     dispose() {
       meshes.forEach((mesh, i) => {

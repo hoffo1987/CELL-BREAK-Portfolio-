@@ -118,6 +118,16 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         {hint}
       </div>
 
+      {/* Prima della scheda: con la tastiera si sceglie la pagina senza attraversarla tutta. */}
+      <nav className="lan-tools" aria-label="Pagine della scheda" ref={tools}>
+        {PAGES.map(({ id, label }, i) => (
+          <button key={id} type="button" aria-current={current === id} data-ember={i <= reached} style={{ '--at': i } as CSSProperties} onClick={() => open(id)}>
+            <Glyph d={ICONS[id]} />
+            {label}
+          </button>
+        ))}
+      </nav>
+
       <div className="lan-inspector">
         <div className="lan-scroll" data-scroll tabIndex={-1} ref={scroller}>
           {isExploded && (
@@ -125,8 +135,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <h3>Pezzi sul tavolo</h3>
               <dl>
                 {project.explodedCallouts.map((part) => (
-                  <div key={part.partId}>
-                    <dt>{part.label}</dt>
+                  <div key={part.partId} data-cue={part.partId}>
+                    <dt>
+                      <CueWord className="lan-cue">{part.label}</CueWord>
+                    </dt>
                     <dd>{part.detail}</dd>
                   </div>
                 ))}
@@ -227,17 +239,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         </div>
       </div>
 
-      <nav className="lan-tools" aria-label="Pagine della scheda" ref={tools}>
-        {PAGES.map(({ id, label }, i) => (
-          <button key={id} type="button" aria-current={current === id} data-ember={i <= reached} style={{ '--at': i } as CSSProperties} onClick={() => open(id)}>
-            <Glyph d={ICONS[id]} />
-            {label}
-          </button>
-        ))}
-      </nav>
-
       <div className="lan-actions">
-        <Die />
+        {/* Senza 3D non c'è niente da tirare. */}
+        {isLive && <Die />}
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
       </div>
     </>

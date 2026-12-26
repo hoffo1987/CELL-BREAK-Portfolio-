@@ -362,7 +362,9 @@ function createLanternaria({ kit, live, interactSfx, emit }: ArtifactContext, mo
   const active = party[0]!;
   /** Il segnalino che nel gioco sta sopra chi è di turno. */
   const marker = active.mini.moving('segnalino', [0, 0.3, 0]);
-  marker.add(torus(0.052, 0.009, Math.PI * 2, 24), 'secondary', { rot: [Math.PI / 2, 0, 0], glow: 0.6 });
+  // Nella base il contorno d'inchiostro coprirebbe un anello così sottile: lì è più grosso.
+  marker.moving('segnalino-semplice').onlyIn('hub').add(torus(0.085, 0.026, Math.PI * 2, 24), 'secondary', { rot: [Math.PI / 2, 0, 0], glow: 0.6 });
+  marker.moving('segnalino-vero').onlyIn('world').add(torus(0.052, 0.009, Math.PI * 2, 24), 'secondary', { rot: [Math.PI / 2, 0, 0], glow: 0.6 });
   /** La cella d'arrivo. */
   const goal = village.moving('meta');
   for (let i = 0; i < 4; i++) goal.add(box(CELL * 0.94, 0.008, 0.012, 0), 'secondary', { at: [Math.sin((i * Math.PI) / 2) * CELL * 0.47, 0, Math.cos((i * Math.PI) / 2) * CELL * 0.47], rot: [0, (i * Math.PI) / 2, 0], glow: 0.6 });
@@ -578,14 +580,17 @@ function createLanternaria({ kit, live, interactSfx, emit }: ArtifactContext, mo
   );
 
   const walk = (cell: number): void => {
-    const found = findPath(active.cell, cell, new Set([...blocked, ...party.slice(1).map((p) => p.cell)]));
+    // Se sta già camminando finisce il passo che ha cominciato, e la strada nuova parte da lì.
+    const step = path ? Math.min(Math.floor(walked), path.length - 2) : -1;
+    const from = step < 0 ? active.cell : path![step + 1]!;
+    const found = step >= 0 && from === cell ? [cell] : findPath(from, cell, new Set([...blocked, ...party.slice(1).map((p) => p.cell)]));
     if (!found) {
-      refuse = 0.5;
+      if (!path) refuse = 0.5;
       emit({ type: 'sfx', id: 'part_tap', rate: 0.7 });
       return;
     }
-    path = found;
-    walked = 0;
+    path = step < 0 ? found : [path![step]!, ...found];
+    walked = step < 0 ? 0 : walked - step;
     const end = cellCenter(cell);
     goal.group.position.set(end.x, end.y + 0.012, end.z);
     goal.group.visible = true;

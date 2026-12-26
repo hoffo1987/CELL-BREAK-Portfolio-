@@ -18,10 +18,10 @@ const SOIL = '#4A3423';
 
 const on = ({ x, z, turn }: Plot): { at: [number, number, number]; rot: [number, number, number] } => ({ at: [x, 0, z], rot: [0, turn, 0] });
 
-/** Quota del ponte in un punto: chi ci cammina sale e scende con lui. */
+/** Quota del ponte in un punto: chi ci cammina sale e scende con lui. Ai due capi si parte da terra, se no sarebbe uno scatto. */
 export function bridgeHeight(x: number, z: number): number {
   const [across, along] = within(BRIDGE, x, z);
-  return Math.abs(across) > 1.1 || Math.abs(along) > 1 ? 0 : (1 - along * along) * BRIDGE.rise + 0.012;
+  return Math.abs(across) > 1.1 || Math.abs(along) > 1 ? 0 : (1 - along * along) * BRIDGE.rise + 0.012 * Math.min(1, (1 - Math.abs(along)) / 0.3);
 }
 
 /** Un tavolino in ogni casa di legno, in un angolo che il modello lascia libero: tetto rosso, paglia a sinistra, paglia a destra. */

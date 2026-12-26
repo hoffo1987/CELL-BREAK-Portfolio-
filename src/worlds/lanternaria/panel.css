@@ -112,6 +112,10 @@
   /* Sparisce un po' prima che la camera arrivi: gli ultimi momenti lascerebbero un'ombra di testo sulla scena. */
   opacity: calc(1 - var(--scosta, 0) * 1.2);
 }
+/* Senza 3D la scena non scrive più: il titolo resterebbe come l'ha lasciato lei. */
+.app[data-flat='true'] .lan-heading {
+  --scosta: 0;
+}
 .lan-heading h2 {
   font: 400 clamp(2.6rem, 3.9vw, 4rem)/0.98 var(--lan-serif);
   letter-spacing: -0.035em;
@@ -254,7 +258,8 @@
   width: 3rem;
   height: 3rem;
   flex: none;
-  counter-reset: tiro calc(var(--tiro, 1) * 20);
+  /* Zero non è un tiro: la scena non ha ancora detto niente, e si mostra il venti, la faccia da cui parte il dado. */
+  counter-reset: tiro calc(var(--tiro, 1) * 20 + max(0, 1 - var(--tiro, 1) * 20) * 20);
 }
 .lan-die svg {
   position: absolute;

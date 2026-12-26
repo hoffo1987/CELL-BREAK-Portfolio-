@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import type { FloatNode } from '../../engine/worlds/types';
 import { CELL, cellCenter } from './borgo';
 import { Vec } from './forest';
+import { bridgeHeight } from './villaggio';
 
 /** I segni sul prato mentre si porta una miniatura: cella d'arrivo, percorso a puntini, ombra, e la polvere di quando tocca terra. */
 export interface Marks {
@@ -95,7 +96,8 @@ export function buildMarks(): Marks {
       const a = cellCenter(steps![Math.floor(at)]!);
       const b = cellCenter(steps![Math.floor(at) + 1]!);
       const t = at % 1;
-      dots.setMatrixAt(i, place.makeTranslation(a.x + (b.x - a.x) * t, a.y + 0.011, a.z + (b.z - a.z) * t));
+      const [x, z] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t];
+      dots.setMatrixAt(i, place.makeTranslation(x, a.y + bridgeHeight(x, z) + 0.011, z));
     }
     dots.count = count;
     dots.instanceMatrix.needsUpdate = true;

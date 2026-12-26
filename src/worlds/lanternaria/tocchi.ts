@@ -21,17 +21,18 @@ export interface Touches {
 }
 
 /** `lids[casa]` sono i pezzi che si accendono; `isLit()` dice se la lanterna è accesa. */
-export function buildTouches(lids: readonly (readonly THREE.Mesh[])[], material: THREE.Material, { emit, reducedMotion }: WorldContext, isLit: () => boolean): Touches {
+export function buildTouches(lids: readonly (readonly THREE.Mesh[])[], material: THREE.Material, { rig, emit, reducedMotion }: WorldContext, isLit: () => boolean): Touches {
   const group = new THREE.Group();
   let isOn = false;
 
   // ---------------------------------------------------------------- finestre
   const windows = lids.map((meshes, house) => {
     const panes = meshes.filter((mesh) => /^vetri(-nord)?\d/.test(mesh.name));
+    const lid = rig.root.getObjectByName(`tetto${house}`)!;
     const state = { wanted: -1, value: -1 };
     const isBright = (): boolean => (state.wanted < 0 ? isLit() : state.wanted > 0);
     // Un bersaglio per finestra, un interruttore per casa.
-    const spots = centresOf(panes).map((centre, i) => ({
+    const spots = centresOf(panes, lid).map((centre, i) => ({
       centre,
       target: {
         id: `finestra${house}-${i}`,
@@ -49,7 +50,7 @@ export function buildTouches(lids: readonly (readonly THREE.Mesh[])[], material:
         },
       } satisfies Target,
     }));
-    return { panes, spots, state };
+    return { lid, panes, spots, state };
   });
 
   // ---------------------------------------------------------------- pozzo: una moneta, un guizzo in fondo
@@ -88,8 +89,8 @@ export function buildTouches(lids: readonly (readonly THREE.Mesh[])[], material:
     targets: [...windows.flatMap(({ spots }) => spots.map(({ target }) => target)), well],
     update(dt, ground, on) {
       isOn = on;
-      for (const { panes, spots, state } of windows) {
-        for (const { centre, target } of spots) target.at.copy(centre).applyMatrix4(ground.matrixWorld);
+      for (const { lid, panes, spots, state } of windows) {
+        for (const { centre, target } of spots) target.at.copy(centre).applyMatrix4(lid.matrixWorld);
         if (state.value === state.wanted) continue;
         const step = reducedMotion ? 1 : dt / 0.28;
         state.value = state.wanted > state.value ? Math.min(state.wanted, state.value + step) : Math.max(state.wanted, state.value - step);
@@ -127,15 +128,13 @@ export function buildTouches(lids: readonly (readonly THREE.Mesh[])[], material:
   };
 }
 
-/** Il centro di ogni finestra, nel sistema del borgo: i vetri di una casa sono una geometria sola. */
-function centresOf(panes: readonly THREE.Mesh[]): THREE.Vector3[] {
+/** Il centro di ogni finestra, nel sistema del suo tetto, che si alza: i vetri di una casa sono una geometria sola. */
+function centresOf(panes: readonly THREE.Mesh[], lid: THREE.Object3D): THREE.Vector3[] {
   const groups: { sum: THREE.Vector3; first: THREE.Vector3; count: number }[] = [];
   const local = new THREE.Matrix4();
   for (const mesh of panes) {
     mesh.updateWorldMatrix(true, false);
-    let root: THREE.Object3D = mesh.parent!;
-    while (root.parent && root.name !== 'tetti') root = root.parent;
-    local.copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
+    local.copy(lid.matrixWorld).invert().multiply(mesh.matrixWorld);
     const position = mesh.geometry.getAttribute('position');
     for (let i = 0; i < position.count; i++) {
       const p = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(local);
