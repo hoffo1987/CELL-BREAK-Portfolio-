@@ -1,16 +1,21 @@
 /*
  * TODAY SAVER: petrolio e menta dell'icona sul bianco della pagina dell'app.
- * `--registro` va da 0 a 1: a 1 i fogli sono uno solo, e anche la stampa dell'etichetta va a registro.
+ * `--registro` va da 0 a 1: a 1 i fogli sono uno solo, e anche la stampa della scheda va a registro.
+ * `--luce` è quella del banco: la scheda ci sta sopra, e quando si abbassa anche la carta scende verso il petrolio.
  */
 
 .world[data-world='today-saver'] {
   --ts-petrol: #173d52;
   --ts-mint: #79e5c1;
-  --ts-page: #f2f7f8;
   --ts-line: #173d5259;
   --ts-soft: #41606f;
   --ts-sans: 'Libre Franklin', 'Franklin Gothic Medium', Arial, sans-serif;
   --ts-mono: 'Fragment Mono', Consolas, monospace;
+  --ts-amber: #fe895a;
+  --ts-paper: color-mix(in srgb, #fff calc(var(--luce, 1) * 100%), #d0dfe5);
+  --ts-scacchi: conic-gradient(#173d5224 25%, #0000 0 50%, #173d5224 0 75%, #0000 0);
+  /** Una curva che frena: tutto qui scivola su un vetro. */
+  --ts-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /** Di quanto la lastra menta è fuori posto. */
   --ts-off: calc((1 - var(--registro, 0)) * 1px);
   color: var(--ts-petrol);
@@ -22,7 +27,7 @@
 
 .ts-window {
   position: absolute;
-  inset: 4rem 48% 6rem 0;
+  inset: 4rem 48% 6rem 4.4%;
 }
 .ts-bar {
   position: absolute;
@@ -35,15 +40,6 @@
   opacity: 0;
   transition-delay: 0ms;
 }
-.ts-bar p {
-  display: grid;
-  align-items: center;
-  margin-left: -2px;
-  padding: 0 1rem;
-  border: 2px solid var(--ts-petrol);
-  background: #ffffffd9;
-  font: 400 1rem/1.3 var(--ts-mono);
-}
 .ts-desk {
   position: absolute;
   inset: 0 0 0 52%;
@@ -53,12 +49,28 @@
   scrollbar-color: #173d5273 transparent;
   padding: 5.6rem var(--edge) 2.4rem 1.6rem;
   outline: none;
-  /* L'etichetta sfuma prima dei bottoni in alto, che devono restare liberi. */
-  mask: linear-gradient(#0000 4.2rem, #000 5.4rem);
-  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 160ms, opacity 200ms 160ms;
+  /* Il foglio scorre sotto un bordo fermo: il testo si taglia netto lì, e i bottoni in alto restano liberi. */
+  --cima: 5.6rem;
+  mask: linear-gradient(#0000 var(--cima), #000 0);
+  scroll-padding-top: calc(var(--cima) + 1rem);
+  transition: transform 480ms var(--ts-ease) 160ms, opacity 160ms 160ms;
+  /* Le figure si dispongono secondo la larghezza del foglio, non della finestra. */
+  container: foglio / inline-size;
 }
+.ts-desk::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: block;
+  max-width: 44rem;
+  height: 2px;
+  margin: 0 auto -2px;
+  background: var(--ts-petrol);
+}
+/* Arriva di lato, come una pellicola che si posa sul banco. */
 .world[data-open='false'] .ts-desk {
-  transform: translateY(3rem);
+  transform: translateX(5rem);
   opacity: 0;
   transition: transform 200ms, opacity 140ms;
 }
@@ -73,17 +85,17 @@
   transition-delay: 0ms;
 }
 
-/* ------------------------------------------------------------ l'etichetta */
+/* ------------------------------------------------------------ il foglio */
 
 .ts-label {
   position: relative;
   max-width: 44rem;
   margin: 0 auto;
-  padding: 1.9rem 2.1rem 2.1rem;
-  background: #fff;
+  padding: 1.7rem 2.1rem 2.1rem;
+  background: var(--ts-paper);
   border: 2px solid var(--ts-petrol);
 }
-/* La lastra menta dell'etichetta: sporge finché i fogli sono fuori registro. */
+/* La lastra menta: sporge finché i fogli sono fuori registro. */
 .ts-label::before {
   content: '';
   position: absolute;
@@ -91,27 +103,56 @@
   z-index: -1;
   background: var(--ts-mint);
   transform: translate(calc(var(--ts-off) * 9), calc(var(--ts-off) * 8));
+  transition: translate 520ms var(--ts-ease) 300ms;
+}
+.world[data-open='false'] .ts-label::before {
+  translate: 5rem 2rem;
+}
+/* Il millimetro lungo il bordo, col filo che segna dove cade l'occhio: lì il banco cambia posto. */
+.ts-riga {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.62rem;
+  background:
+    repeating-linear-gradient(var(--ts-petrol) 0 1px, #0000 0 10mm),
+    repeating-linear-gradient(var(--ts-petrol) 0 1px, #0000 0 5mm) 0 0 / 65% 100% no-repeat,
+    repeating-linear-gradient(var(--ts-petrol) 0 1px, #0000 0 1mm) 0 0 / 38% 100% no-repeat;
+  opacity: 0.75;
+}
+.ts-riga::before {
+  content: '';
+  position: sticky;
+  top: 40%;
+  display: block;
+  width: 1.1rem;
+  height: 0.8rem;
+  background: var(--ts-petrol);
+  clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%);
 }
 .ts-label h3 {
-  margin: 2.4rem 0 0.7rem;
-  font: 800 1.45rem/1.1 var(--ts-sans);
-  letter-spacing: -0.015em;
+  margin: 3.4rem 0 0;
+  padding-bottom: 0.7rem;
+  border-bottom: 2px solid var(--ts-petrol);
+  font: 800 1.7rem/1.1 var(--ts-sans);
+  letter-spacing: -0.02em;
 }
 .ts-label h4 {
-  font: 700 1.05rem/1.35 var(--ts-sans);
+  font: 750 1.05rem/1.4 var(--ts-sans);
 }
 
+/* Il titolo prende tutta la giustezza del foglio. */
 .ts-head {
   display: grid;
   gap: 0.7rem;
-  padding-bottom: 1.3rem;
+  padding-bottom: 1.1rem;
+  container-type: inline-size;
 }
 .ts-head h2 {
   position: relative;
   isolation: isolate;
-  font: 900 4.7rem/0.88 var(--ts-sans);
+  font: 900 14.4cqi/0.86 var(--ts-sans);
   letter-spacing: -0.045em;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 .ts-head h2::after {
   content: attr(data-text);
@@ -120,27 +161,13 @@
   inset: 0;
   z-index: -1;
   color: var(--ts-mint);
-  transform: translate(calc(var(--ts-off) * 5), calc(var(--ts-off) * 4));
+  transform: translate(calc(var(--ts-off) * 6), calc(var(--ts-off) * 5));
 }
 .ts-head p {
   font: 400 1.05rem/1.3 var(--ts-mono);
 }
-.ts-proof path {
-  fill: var(--ts-mint);
-  stroke: var(--ts-petrol);
-  stroke-width: 0.5;
-}
-.ts-proof .ts-film {
-  fill: #e4f7f1b3;
-}
-.ts-proof g:first-child path {
-  fill: var(--ts-petrol);
-}
 
-/* Il modulo: caselle con il filetto, voce a sinistra e valore a destra. */
-.ts-form {
-  border-top: 2px solid var(--ts-petrol);
-}
+/* Il modulo: caselle col filetto, voce a sinistra e valore a destra. */
 .ts-form div {
   display: grid;
   grid-template-columns: 11.5rem 1fr;
@@ -157,63 +184,189 @@
   border-left: 1px solid var(--ts-line);
   font-weight: 650;
 }
-.ts-people dt {
-  color: inherit;
-  font-weight: 700;
+.ts-dati {
+  border-top: 2px solid var(--ts-petrol);
 }
-.ts-people dd {
-  font-weight: 400;
+.ts-dati dd {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  text-wrap: balance;
+}
+
+/* Lo stesso numero contato: un trattino per unità. Le colonne si riempiono una dopo l'altra. */
+.ts-tratti {
+  --passo: 5px;
+  flex: none;
+  width: calc(var(--col) * var(--passo));
+  height: calc(var(--row) * var(--passo) * 1.6);
+  background: conic-gradient(from 90deg at 2px calc(var(--passo) * 1.2), #0000 50%, var(--ts-petrol) 0 75%, #0000 0) 0 0 / var(--passo) calc(var(--passo) * 1.6);
+  /* A metà della prima riga di testo, se sono pochi. */
+  margin: max(0px, 0.79rem - var(--row) * var(--passo) * 0.8) calc((51 - var(--col)) * var(--passo)) 0 0;
+  transition: clip-path 640ms steps(51) 120ms;
+  clip-path: inset(0);
+}
+.ts-tratti[data-empty] {
+  --col: 51;
+  --row: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--ts-line) 0 6px, #0000 0 10px);
+}
+.ts-dati[data-reveal]:not([data-seen]) .ts-tratti {
+  clip-path: inset(0 100% 0 0);
+}
+.ts-scala {
+  margin-top: 0.5rem;
+  color: var(--ts-soft);
+  font: 400 0.86rem/1.4 var(--ts-mono);
+  text-align: right;
 }
 .ts-lede {
-  margin-top: 1.5rem;
+  margin-top: 1.3rem;
   font-size: 1.16rem;
   line-height: 1.5;
 }
 
-.ts-proof {
-  margin-top: 1.7rem;
-}
-.ts-proof svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: conic-gradient(#dfe9ec 25%, #fff 0 50%, #dfe9ec 0 75%, #fff 0) 0 0 / 1.1rem 1.1rem;
-  border: 1px solid var(--ts-line);
-}
-.ts-proof figcaption {
-  margin-top: 0.6rem;
-  color: var(--ts-soft);
-}
-.ts-jobs {
-  border-top: 2px solid var(--ts-petrol);
-}
+/* ------------------------------------------------------------ lavorazioni e note */
+
 .ts-jobs li {
   display: grid;
   grid-template-columns: 11.5rem 1fr;
   gap: 0 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--ts-line);
+  padding: 1rem 0 4.2rem;
 }
-.ts-notes {
-  border-top: 2px solid var(--ts-petrol);
+.ts-jobs li + li {
+  border-top: 1px solid var(--ts-line);
 }
 .ts-notes p {
-  padding: 0.8rem 0;
-  border-bottom: 1px solid var(--ts-line);
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1.6rem;
+  padding: 1.5rem 0;
 }
+.ts-notes p + p {
+  border-top: 1px solid var(--ts-line);
+}
+.ts-notes q {
+  display: block;
+  margin-top: 0.7rem;
+  padding: 0.8rem 1rem;
+  background: var(--ts-petrol);
+  color: #fff;
+  font: 400 1rem/1.5 var(--ts-mono);
+  quotes: '«' '»';
+}
+.ts-segno {
+  width: 4.5rem;
+  fill: none;
+  stroke: var(--ts-petrol);
+  stroke-width: 1.6;
+}
+.ts-segno .ts-pieno {
+  fill: var(--ts-mint);
+}
+.ts-segno .ts-guasto {
+  fill: var(--ts-amber);
+}
+.ts-segno .ts-fermo {
+  stroke: var(--ts-amber);
+  stroke-width: 5;
+}
+.ts-segno .ts-fitto {
+  stroke-width: 1;
+}
+.ts-segno .ts-tratto {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 480ms var(--ts-ease) 120ms;
+}
+.ts-segno :is(.ts-pieno, .ts-guasto, .ts-fermo, .ts-fitto) {
+  transition: opacity 160ms 460ms;
+}
+.ts-notes [data-reveal]:not([data-seen]) .ts-tratto {
+  stroke-dashoffset: 1;
+}
+.ts-notes [data-reveal]:not([data-seen]) :is(.ts-pieno, .ts-guasto, .ts-fermo, .ts-fitto) {
+  opacity: 0;
+}
+
+/* Due lastre: la menta arriva a registro sotto le parole. */
 .ts-aside {
-  margin-top: 2rem;
-  padding: 1.1rem 1.3rem;
+  position: relative;
+  isolation: isolate;
+  margin-top: 2.6rem;
+  padding: 1.5rem 1.5rem 1.6rem;
+  border: 2px solid var(--ts-petrol);
+  font: 750 1.5rem/1.32 var(--ts-sans);
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.ts-aside::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
   background: var(--ts-mint);
-  font: 700 1.3rem/1.35 var(--ts-sans);
-  letter-spacing: -0.01em;
+  transition: transform 560ms var(--ts-ease) 100ms;
 }
-.ts-limits {
-  border-top: 2px solid var(--ts-petrol);
+.ts-aside:not([data-seen])::before {
+  transform: translate(1.6rem, 1.1rem);
 }
+
+.ts-people > div {
+  transition: background-color 180ms;
+}
+.ts-people dt {
+  position: relative;
+  padding-left: 1.7rem;
+  color: inherit;
+  font-weight: 700;
+}
+/* Di che lastra è ognuno: la stessa tinta che si muove sul banco. */
+.ts-people [data-cue] dt::before {
+  content: '';
+  position: absolute;
+  left: 0.1rem;
+  top: 0.82rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: var(--ts-petrol);
+}
+.ts-people [data-cue='android'] dt::before {
+  background: var(--ts-mint);
+  box-shadow: inset 0 0 0 1.5px var(--ts-petrol);
+}
+.ts-people dd {
+  font-weight: 400;
+}
+.ts-people [data-cue]:is(:hover, :has(:focus-visible)) {
+  background: #79e5c14d;
+}
+/* Un nome che indica qualcosa sul banco è quotato, come le misure della figura: un filo sotto, chiuso da due tacche. */
+.ts-cue > span {
+  padding-bottom: 0.3em;
+  background:
+    linear-gradient(currentcolor 0 0) 0 100% / 1px 0.45em no-repeat,
+    linear-gradient(currentcolor 0 0) 100% 100% / 1px 0.45em no-repeat,
+    linear-gradient(currentcolor 0 0) 0 calc(100% - 0.2em) / 100% 1px no-repeat;
+}
+.ts-cue:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+.ts-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+  clip-path: inset(0);
+  transition: clip-path 560ms steps(2) 80ms;
+}
+.ts-tools:not([data-seen]) {
+  clip-path: inset(0 100% 0 0);
+}
+
 .ts-limits li {
   position: relative;
-  padding: 0.6rem 0 0.6rem 2rem;
+  padding: 0.7rem 0 0.7rem 2.2rem;
   border-bottom: 1px solid var(--ts-line);
 }
 /* Il segno di chi controlla: la casella resta vuota. */
@@ -221,81 +374,49 @@
   content: '';
   position: absolute;
   left: 0.15rem;
-  top: 0.92rem;
+  top: 1.02rem;
   width: 0.95rem;
   height: 0.95rem;
   border: 2px solid var(--ts-petrol);
 }
-/* Scaletta di controllo a dodici tacche, come quella sul tavolo. */
+
+/* In fondo: la scaletta di controllo a dodici tacche, come quella sul banco, e il segno della pressa. */
+.ts-foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1.6rem;
+  margin-top: 2.6rem;
+}
 .ts-wedge {
   height: 1.3rem;
-  margin-top: 2.2rem;
-  background: linear-gradient(90deg, #fff 2px, #0000 0) 0 0 / calc(100% / 12) 100%, linear-gradient(90deg, #d9f6ec 0 16.6%, #a9edd6 0 33.3%, #79e5c1 0 50%, #58b3a5 0 66.6%, #37788b 0 83.3%, #173d52 0);
+  background:
+    linear-gradient(90deg, var(--ts-paper) 2px, #0000 0) 0 0 / calc(100% / 12) 100%,
+    linear-gradient(90deg, #d9f6ec 0 16.6%, #a9edd6 0 33.3%, #79e5c1 0 50%, #58b3a5 0 66.6%, #37788b 0 83.3%, #173d52 0);
 }
-
-/* ------------------------------------------------------------ bottoni */
-
-.world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button) {
-  min-height: 3rem;
-  padding: 0.5rem 1.1rem;
-  border: 2px solid var(--ts-petrol);
-  background: #fff;
-  color: var(--ts-petrol);
-  font: 700 1.02rem/1.15 var(--ts-sans);
-  cursor: pointer;
-}
-.ts-keys .w-controls {
-  display: flex;
-}
-/* Un pezzo solo, diviso da filetti: i bottoni dell'app stanno tutti uno accanto all'altro. */
-.ts-keys .w-key {
-  flex: 1 1 auto;
-  min-height: 3.4rem;
-  margin-left: -2px;
-}
-.ts-keys .w-key:first-child {
-  flex-grow: 2.2;
-  margin-left: 0;
-  background: var(--ts-petrol);
-  color: var(--ts-mint);
-  font-size: 1.2rem;
-}
-@media (hover: hover) {
-  .world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button):hover {
-    background: var(--ts-mint);
-    color: var(--ts-petrol);
-  }
-}
-.world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button):active,
-.ts-keys .w-key[aria-pressed='true'] {
-  background: var(--ts-petrol);
-  color: #fff;
-}
-.world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button):focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid var(--ts-petrol);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px #fff;
-}
-.ts-desk .w-pager {
-  max-width: 44rem;
-  margin: 1.8rem auto 0;
+.ts-timbro {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  width: 8.6rem;
+  color: var(--ts-petrol);
+  rotate: -4deg;
+  text-align: center;
+  font: 400 0.88rem/1.2 var(--ts-mono);
 }
-.ts-desk .w-pager button {
-  min-height: 4rem;
-  text-align: start;
+.ts-timbro svg {
+  fill: currentColor;
 }
-.ts-desk .w-pager button:last-child {
-  margin-left: -2px;
-  text-align: end;
+.ts-timbro[data-struck='false'] {
+  visibility: hidden;
 }
-.ts-desk .w-pager small {
-  display: block;
-  margin-bottom: 0.15rem;
-  font: 400 0.9rem/1.2 var(--ts-mono);
+.ts-timbro[data-struck='true'] {
+  animation: ts-batti 160ms cubic-bezier(0.3, 0, 0.9, 0.6);
+}
+@keyframes ts-batti {
+  from {
+    scale: 1.22;
+    opacity: 0;
+  }
 }
 
 /* ------------------------------------------------------------ distinta dei pezzi, con la pressa smontata */
@@ -331,98 +452,60 @@
 .ts-parts dl div + div {
   border-top: 1px solid #ffffff3d;
 }
+.ts-parts dl div:is(:hover, :has(:focus-visible)) {
+  background: #ffffff1f;
+}
 .ts-parts dt {
   color: var(--ts-mint);
   font-weight: 700;
 }
 
-/* ------------------------------------------------------------ il resto del sito, qui dentro */
+/* ------------------------------------------------------------ finestre strette */
 
-.world[data-world='today-saver'] .ask {
-  max-width: 44rem;
-  margin: 1.8rem auto 0;
-  background: var(--ts-petrol);
-  --accent: var(--ts-mint);
-  --on-accent: var(--ts-petrol);
-  --ink: var(--ts-petrol);
-}
-/* Se il modello del browser non è già pronto, qui il riquadro non si propone: le note di costruzione bastano. */
-.world[data-world='today-saver'] .ask:has(> .btn) {
-  display: none;
-}
-.app[data-drawer='open']:has(.world[data-world='today-saver'][data-open='true']) .hud-top .btn {
-  --face: #fff;
-  --label: #173d52;
-  border: 2px solid #173d52;
-  border-radius: 0;
-}
-
-/* ------------------------------------------------------------ schermi stretti */
-
-@media (max-width: 1350px) and (min-aspect-ratio: 1/1) {
-  .ts-keys .w-key {
-    padding-inline: 0.7rem;
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) and (min-height: 30rem) {
+  .ts-window {
+    bottom: 9rem;
   }
+}
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+  .ts-window {
+    inset: 3.4rem 48% 4.8rem 4.4%;
+  }
+  .ts-keys {
+    inset: auto calc(48% + 1rem) max(0.7rem, env(safe-area-inset-bottom)) var(--edge);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .ts-window {
+    inset: calc(env(safe-area-inset-top) + 3.6rem) 0 57% 0;
+  }
+  .ts-bar {
+    inset: calc(env(safe-area-inset-top) + 0.9rem) 9.5rem auto 0.9rem;
+  }
+  .ts-desk {
+    inset: 43% 0 calc(env(safe-area-inset-bottom) + 3.6rem);
+    padding: 1.2rem 1.2rem 2rem 0.8rem;
+    --cima: 1.2rem;
+  }
+  .ts-keys {
+    inset: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+  }
+}
+
+/* ------------------------------------------------------------ foglio stretto */
+
+@container foglio (max-width: 42rem) {
   .ts-label {
     padding: 1.6rem 1.6rem 1.8rem;
-  }
-  .ts-head h2 {
-    font-size: 3.2rem;
   }
   :is(.ts-form div, .ts-jobs li) {
     grid-template-columns: 9.5rem 1fr;
   }
 }
-@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
-  .ts-keys .w-controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-  }
-  .ts-keys .w-key {
-    margin-bottom: -2px;
-  }
-  .ts-keys .w-key:nth-child(odd) {
-    margin-left: 0;
-  }
-  .ts-window {
-    bottom: 9rem;
-  }
-  .ts-jobs li {
-    grid-template-columns: 1fr;
-  }
-  .ts-bar p {
-    font-size: 0.9rem;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .ts-window {
-    inset: 3.6rem 0 57% 0;
-  }
-  .ts-bar {
-    inset: 0.9rem 9.5rem auto 0.9rem;
-  }
-  .ts-bar p {
-    max-width: 11.5rem;
-    padding: 0 0.6rem;
-    font-size: 0.94rem;
-    line-height: 1.2;
-  }
-  .ts-desk {
-    inset: 43% 0 3.6rem;
-    padding: 1.2rem 1.2rem 2rem 0.8rem;
-    mask: linear-gradient(#0000, #000 1rem);
-  }
-  .ts-label {
-    padding: 1.2rem 1.1rem 1.5rem;
-  }
-  .ts-head h2 {
-    font-size: 2.9rem;
-  }
-  .ts-form div {
-    grid-template-columns: 8.6rem 1fr;
-  }
-  .ts-people div,
+@container foglio (max-width: 35rem) {
+  .ts-people > div,
   .ts-jobs li {
     grid-template-columns: 1fr;
   }
@@ -433,20 +516,28 @@
   .ts-people dt {
     padding-bottom: 0.1rem;
   }
-  .ts-keys {
-    inset: auto 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    background: #fff;
+  .ts-dati dd {
+    display: block;
   }
-  .ts-keys .w-key {
-    flex: 1 1 0;
-    min-height: 3.6rem;
-    padding: 0.3rem 0.5rem;
-    font-size: 1rem;
-    text-wrap: balance;
+  .ts-tratti {
+    --passo: 3px;
+    display: block;
+    margin: 0.35rem 0 0.2rem;
   }
-  .ts-keys .w-key:first-child {
-    flex-grow: 1;
+}
+@container foglio (max-width: 25rem) {
+  .ts-label {
+    padding: 1.2rem 1.1rem 1.5rem;
+  }
+  .ts-dati div {
+    grid-template-columns: 8.6rem 1fr;
+  }
+  .ts-notes p {
+    grid-template-columns: 3.4rem 1fr;
+    gap: 1rem;
+  }
+  .ts-segno {
+    width: 3.4rem;
   }
   .ts-parts {
     padding: 0.7rem 1rem 0.8rem;
@@ -463,12 +554,22 @@
     content: ': ';
   }
 }
+@container foglio (max-width: 20rem) {
+  .ts-dati div {
+    grid-template-columns: 6.4rem 1fr;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ts-desk,
   .ts-keys {
     transition: none;
   }
-  .ts-parts {
-    animation: none;
+  .ts-parts,
+  .ts-timbro {
+    animation: none !important;
+  }
+  .ts-timbro {
+    visibility: visible !important;
   }
 }
+

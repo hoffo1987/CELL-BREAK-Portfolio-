@@ -1,0 +1,236 @@
+/*
+ * TODAY SAVER: le figure del foglio tecnico. Ognuna ha un gesto solo, e parte quando la sua metà è entrata nella parte che si legge.
+ * `.ts-eye` è il punto che aspetta: finché non l'ha visto nessuno, le figure stanno nella posa di partenza.
+ */
+
+.ts-fig {
+  position: relative;
+  grid-column: 1 / -1;
+  margin-top: 2rem;
+}
+.ts-eye {
+  position: absolute;
+  top: 55%;
+  height: 1px;
+  width: 1px;
+}
+:is(.ts-fig, .ts-esplosa) figcaption {
+  margin-top: 0.8rem;
+  color: var(--ts-soft);
+}
+.ts-fig svg {
+  display: block;
+}
+.ts-fig :is(.ts-fondo, .ts-base) {
+  fill: var(--ts-petrol);
+}
+.ts-fig .ts-menta {
+  fill: var(--ts-mint);
+}
+
+/* ------------------------------------------------------------ la pila esplosa */
+
+.ts-esplosa {
+  margin-top: 1.6rem;
+  view-timeline: --ts-esplosa block;
+}
+.ts-esplosa svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.ts-forma {
+  fill: var(--ts-mint);
+  stroke: var(--ts-petrol);
+  stroke-width: 0.4;
+}
+.ts-film:first-of-type .ts-forma {
+  fill: var(--ts-petrol);
+}
+.ts-acetato {
+  fill: #cfe3e8b3;
+  stroke: var(--ts-petrol);
+  stroke-width: 0.45;
+}
+.ts-quota {
+  fill: none;
+  stroke: var(--ts-petrol);
+  stroke-width: 0.28;
+}
+.ts-quota path[pathLength] {
+  stroke-dasharray: 1;
+}
+.ts-quota text {
+  fill: var(--ts-petrol);
+  stroke-width: 0.13;
+  font: 400 4.8px var(--ts-mono);
+  text-anchor: middle;
+}
+#ts-punta path {
+  fill: var(--ts-petrol);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .ts-film {
+      animation: ts-apri linear both;
+      animation-timeline: --ts-esplosa;
+      animation-range: cover 12% cover 40%;
+    }
+    .ts-quota path[pathLength] {
+      animation: ts-traccia linear both;
+      animation-timeline: --ts-esplosa;
+      animation-range: cover 40% cover 52%;
+    }
+    .ts-quota {
+      animation: ts-appare linear both;
+      animation-timeline: --ts-esplosa;
+      animation-range: cover 38% cover 42%;
+    }
+  }
+}
+@keyframes ts-apri {
+  from {
+    transform: translateX(calc((1.5 - var(--i)) * 27px));
+  }
+}
+@keyframes ts-traccia {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes ts-appare {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ i byte */
+
+.ts-byte table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ts-petrol);
+  font: 400 1.1rem/1 var(--ts-mono);
+  text-align: center;
+}
+.ts-byte :is(th, td) {
+  height: 3rem;
+  padding: 0;
+  border-bottom: 1px solid var(--ts-line);
+}
+/* Il modulo è già stampato, vuoto: le caselle si riempiono una colonna alla volta. */
+.ts-byte td {
+  border-left: 1px solid var(--ts-line);
+  transition: color 70ms, background-color 70ms;
+  transition-delay: calc(var(--i) * 52ms + 60ms);
+}
+.ts-byte th {
+  width: 4.6rem;
+  font-weight: 400;
+  text-align: left;
+}
+.ts-byte tr:first-child td {
+  height: 4rem;
+  font: 900 1.9rem/1 var(--ts-sans);
+}
+.ts-byte tr:last-child :is(td, th) {
+  border-bottom: 2px solid var(--ts-petrol);
+}
+.ts-byte tr:last-child td {
+  background-color: var(--ts-mint);
+}
+.ts-byte:has(> .ts-eye:not([data-seen])) td {
+  color: transparent;
+  background-color: transparent;
+}
+
+/* ------------------------------------------------------------ i punti */
+
+.ts-punti div {
+  position: relative;
+  background: var(--ts-scacchi) 0 0 / calc(200% / var(--col)) calc(200% / var(--row));
+  border: 2px solid var(--ts-petrol);
+  overflow: clip;
+}
+.ts-punti canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  clip-path: inset(0);
+  transition: clip-path 680ms steps(36);
+}
+/* L'asta che converte passa una volta sola, e dietro di sé lascia i punti. */
+.ts-punti i {
+  position: absolute;
+  inset: 0;
+  transform: translateX(101%);
+  transition: transform 680ms steps(36);
+}
+.ts-punti i::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.8rem;
+  background: var(--ts-petrol);
+}
+.ts-punti:has(> .ts-eye:not([data-seen])) {
+  canvas {
+    clip-path: inset(0 100% 0 0);
+  }
+  i {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ i fogli stampati */
+
+.ts-fogli svg {
+  width: 100%;
+  overflow: visible;
+}
+.ts-fogli g[style] {
+  transform: translateX(calc(var(--i) * 217px));
+  transition: transform 640ms cubic-bezier(0.3, 0, 0.15, 1) 160ms;
+}
+.ts-fogli:has(> .ts-eye:not([data-seen])) g[style] {
+  transform: none;
+}
+.ts-carta {
+  fill: #fff;
+  stroke: var(--ts-petrol);
+  stroke-width: 2;
+}
+.ts-testo {
+  fill: none;
+  stroke: var(--ts-petrol);
+  stroke-width: 3;
+}
+.ts-taglio {
+  stroke: var(--ts-petrol);
+  stroke-width: 1;
+  stroke-dasharray: 10 5;
+}
+
+/* ------------------------------------------------------------ foglio stretto */
+
+@container foglio (max-width: 35rem) {
+  .ts-quota {
+    stroke-width: 0.5;
+  }
+  .ts-quota text {
+    font-size: 7px;
+  }
+}
+@container foglio (max-width: 25rem) {
+  .ts-byte table {
+    font-size: 0.82rem;
+  }
+  .ts-byte th {
+    width: 2.7rem;
+  }
+  .ts-byte tr:first-child td {
+    font-size: 1.15rem;
+    height: 2.8rem;
+  }
+}

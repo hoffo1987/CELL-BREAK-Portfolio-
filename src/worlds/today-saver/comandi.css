@@ -1,0 +1,173 @@
+/*
+ * TODAY SAVER: i comandi, e le parti del sito che si vedono anche da qui. Un tasto è una casella col filetto, e non si sposta quando lo si tocca.
+ */
+
+/* ------------------------------------------------------------ bottoni */
+
+.world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button) {
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--ts-petrol);
+  background: #fff;
+  color: var(--ts-petrol);
+  font: 700 1.02rem/1.15 var(--ts-sans);
+  cursor: pointer;
+}
+.ts-keys .w-controls {
+  display: flex;
+}
+/* Un pezzo solo, diviso da filetti: i bottoni dell'app stanno tutti uno accanto all'altro. */
+.ts-keys .w-key {
+  flex: 1 1 auto;
+  min-height: 3.4rem;
+  margin-left: -2px;
+}
+.ts-keys .w-key:first-child {
+  flex-grow: 2.2;
+  margin-left: 0;
+  background: var(--ts-petrol);
+  color: var(--ts-mint);
+  font-size: 1.2rem;
+}
+@media (hover: hover) {
+  .world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button):hover {
+    background: var(--ts-mint);
+    color: var(--ts-petrol);
+  }
+}
+.world[data-world='today-saver'] :where(.w-key, .ts-exit, .w-pager button):active,
+.ts-keys .w-key:is([aria-pressed='true'], [data-on='true']) {
+  background: var(--ts-petrol);
+  color: #fff;
+}
+.world[data-world='today-saver'] :is(.w-key, .ts-exit, .w-pager button, .ask button, .ask input):focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--ts-petrol);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.ts-desk .w-pager {
+  max-width: 44rem;
+  margin: 1.8rem auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.ts-desk .w-pager button {
+  min-height: 4rem;
+  text-align: start;
+}
+.ts-desk .w-pager button:last-child {
+  margin-left: -2px;
+  text-align: end;
+}
+.ts-desk .w-pager small {
+  display: block;
+  margin-bottom: 0.15rem;
+  font: 400 0.9rem/1.2 var(--ts-mono);
+}
+
+/* ------------------------------------------------------------ il resto del sito, qui dentro */
+
+/* Le domande al modello del browser: un altro foglio sotto al primo, coi tasti e il campo della scheda. */
+.world[data-world='today-saver'] .ask {
+  --accent: var(--ts-mint);
+  --on-accent: var(--ts-petrol);
+  max-width: 44rem;
+  margin: 1.8rem auto 0;
+  padding: 1.5rem 2.1rem 1.8rem;
+  border: 2px solid var(--ts-petrol);
+  background: var(--ts-paper);
+  color: inherit;
+  color-scheme: light;
+}
+.world[data-world='today-saver'] .ask h3 {
+  margin-bottom: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 2px solid;
+  font: 800 1.7rem/1.1 var(--ts-sans);
+  letter-spacing: -0.02em;
+}
+.world[data-world='today-saver'] .ask :is(button, input) {
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--ts-petrol);
+  border-radius: 0;
+  background: #fff;
+  color: inherit;
+  font: 700 1.02rem/1.15 var(--ts-sans);
+}
+.world[data-world='today-saver'] .ask input {
+  font: 400 1.05rem/1.3 var(--ts-mono);
+}
+.world[data-world='today-saver'] .ask input::placeholder {
+  color: var(--ts-soft);
+}
+.world[data-world='today-saver'] .ask .btn {
+  background: var(--ts-petrol);
+  color: var(--ts-mint);
+  transform: none;
+}
+@media (hover: hover) {
+  .world[data-world='today-saver'] .ask button:hover {
+    background: var(--ts-mint);
+    color: var(--ts-petrol);
+    box-shadow: none;
+  }
+}
+.world[data-world='today-saver'] .ask button:active {
+  background: #0e2a3a;
+  color: #fff;
+}
+.app[data-drawer='open']:has(.world[data-world='today-saver'][data-open='true']) .hud-top .btn {
+  --face: #fff;
+  --label: #173d52;
+  border: 2px solid #173d52;
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------ finestre strette */
+
+@media (max-width: 1350px) and (min-aspect-ratio: 1/1) {
+  .ts-keys .w-key {
+    padding-inline: 0.7rem;
+  }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) and (min-height: 30rem) {
+  .ts-keys .w-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .ts-keys .w-key {
+    margin-bottom: -2px;
+  }
+  .ts-keys .w-key:nth-child(odd) {
+    margin-left: 0;
+  }
+}
+/* Il telefono, nei due versi: tutti su una riga. */
+@media (max-aspect-ratio: 1/1), (max-height: 30rem) {
+  .ts-keys .w-key {
+    flex: 1 1 0;
+    min-height: 3.6rem;
+    padding: 0.3rem 0.2rem;
+    font-size: 1rem;
+    text-wrap: balance;
+  }
+  .ts-keys .w-key:first-child {
+    flex-grow: 1;
+  }
+}
+/* Su un telefono piccolo di traverso ogni tasto è largo quanto la sua scritta: a parti uguali la più lunga andrebbe su tre righe. */
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  .ts-keys .w-key,
+  .ts-keys .w-key:first-child {
+    flex: 1 1 auto;
+  }
+}
+@container foglio (max-width: 25rem) {
+  .world[data-world='today-saver'] .ask {
+    padding: 1.2rem 1.1rem 1.4rem;
+  }
+}

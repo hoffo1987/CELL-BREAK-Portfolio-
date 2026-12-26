@@ -1,0 +1,511 @@
+/*
+ * TODAY SAVER: le figure del foglio tecnico che si possono muovere. Quello che si fa qui succede anche sul banco.
+ */
+
+/* I tasti che muovono il banco: petrolio pieno, come il primo dei comandi in basso. */
+.ts-fig button {
+  min-height: 3rem;
+  padding: 0.4rem 1.1rem;
+  border: 2px solid var(--ts-petrol);
+  background: var(--ts-petrol);
+  color: var(--ts-mint);
+  font: 700 1.1rem/1.15 var(--ts-sans);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+@media (hover: hover) {
+  .ts-fig button:hover {
+    background: var(--ts-mint);
+    color: var(--ts-petrol);
+  }
+}
+.ts-fig button:active {
+  background: #0e2a3a;
+  color: #fff;
+}
+.ts-fig button[aria-disabled='true'] {
+  border-color: var(--ts-line);
+  background: none;
+  color: var(--ts-soft);
+  cursor: default;
+}
+.ts-fig :is(button, input):focus-visible {
+  outline: 3px solid var(--ts-petrol);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+/* ------------------------------------------------------------ i livelli */
+
+.ts-livelli {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 12rem;
+  gap: 1.4rem;
+  align-items: end;
+}
+.ts-livelli fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--ts-petrol);
+}
+.ts-posti {
+  display: block;
+  height: 3.6rem;
+  color: var(--ts-soft);
+  font: 400 0.9rem/1 var(--ts-mono);
+  background: repeating-linear-gradient(90deg, #0000 0 5px, var(--ts-paper) 0 9px), repeating-linear-gradient(var(--ts-petrol) 0 1px, #0000 0 0.6rem);
+  background-position: 2.2rem 0;
+  background-repeat: no-repeat;
+}
+.ts-livelli label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.2rem 2.7rem 1fr;
+  gap: 0 0.8rem;
+  align-items: center;
+  height: 2.8rem;
+  border-top: 1px solid var(--ts-petrol);
+  background: var(--ts-paper);
+  cursor: pointer;
+}
+.ts-livelli label::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 5.7rem;
+  background: var(--ts-mint);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.ts-livelli label > * {
+  position: relative;
+}
+@media (hover: hover) {
+  .ts-livelli label:hover::before {
+    opacity: 0.35;
+  }
+}
+.ts-livelli label:has(:checked)::before {
+  opacity: 1;
+}
+.ts-livelli label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ts-petrol);
+  outline-offset: 2px;
+}
+.ts-livelli input {
+  position: absolute;
+  opacity: 0;
+}
+.ts-livelli b {
+  font: 400 1.1rem/1 var(--ts-mono);
+}
+/* In fila sono spezzoni di acetato, a filo uno dell'altro. */
+.ts-livelli label .ts-lastra {
+  height: 100%;
+  outline: 0;
+  background: #cfe3e8;
+}
+.ts-lastra {
+  background: var(--ts-scacchi) 0 0 / 0.55rem 0.55rem, #fff;
+  outline: 1px solid var(--ts-line);
+}
+.ts-lastra .ts-fondo {
+  fill: var(--ts-petrol);
+}
+.ts-lastra :is(.ts-vassoio, .ts-asta, .ts-punta) {
+  fill: var(--ts-mint);
+}
+.ts-lastra .ts-griglia {
+  fill: none;
+  stroke: #5fb8a3;
+  stroke-width: 0.5;
+}
+.ts-lastra .ts-crocini {
+  fill: none;
+  stroke: var(--ts-petrol);
+  stroke-width: 0.6;
+}
+/* Piccole così, le forme menta si vedono solo col loro filetto. */
+.ts-livelli label .ts-lastra path {
+  stroke: var(--ts-petrol);
+  stroke-width: 2.4;
+}
+.ts-frecce {
+  display: grid;
+  gap: 0.6rem;
+  align-self: center;
+}
+.ts-frecce button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ts-frecce svg {
+  width: 1.3rem;
+  fill: currentColor;
+}
+.ts-frecce button:last-child svg {
+  rotate: 180deg;
+}
+.ts-esito {
+  display: grid;
+  gap: 0.5rem;
+  font: 400 1rem/1 var(--ts-mono);
+}
+.ts-esito .ts-lastra {
+  outline: 2px solid var(--ts-petrol);
+  background-size: 1.1rem 1.1rem, auto;
+}
+
+/* ------------------------------------------------------------ il campo e il bottone */
+
+.ts-url {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  height: 4rem;
+  margin-bottom: 1.6rem;
+  padding: 0 1.2rem;
+  border: 2px solid var(--ts-petrol);
+  font: 400 1.6rem/1 var(--ts-mono);
+}
+.ts-url i {
+  width: 22%;
+  height: 0.45rem;
+  background: var(--ts-petrol);
+}
+.ts-url i + i {
+  width: 15%;
+}
+/* Dal campo il filo scende al bottone. */
+.ts-url::after {
+  content: '';
+  position: absolute;
+  left: 4.4rem;
+  top: calc(100% + 2px);
+  width: 2px;
+  height: 1.6rem;
+  background: var(--ts-petrol);
+}
+.ts-circuito {
+  --lato: 7rem;
+  display: flex;
+  align-items: start;
+}
+.ts-circuito button {
+  width: 8.8rem;
+  min-height: var(--lato);
+  font-size: 1.6rem;
+}
+.ts-vassoio-pieno {
+  width: var(--lato);
+  fill: #5f7f8e;
+}
+.ts-vassoio-pieno[data-on='true'] {
+  fill: var(--ts-mint);
+  animation: ts-riempie 1.75s step-end;
+}
+@keyframes ts-riempie {
+  from {
+    fill: #5f7f8e;
+  }
+}
+.ts-filo {
+  position: relative;
+  flex: 1;
+  height: 3rem;
+  margin-top: calc(var(--lato) / 2 - 2.25rem);
+}
+.ts-filo::before,
+.ts-filo i {
+  content: '';
+  position: absolute;
+  left: 4rem;
+  right: 0;
+  top: calc(75% - 1px);
+  height: 2px;
+  background: var(--ts-petrol);
+}
+/* La luce: un filo più spesso sopra l'altro, con il file in testa. */
+.ts-filo i {
+  top: calc(75% - 3px);
+  left: 0;
+  height: 6px;
+  background: var(--ts-mint);
+  box-shadow: 0 0 0 1px var(--ts-petrol);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.ts-filo b {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-3rem);
+  opacity: 0;
+}
+.ts-filo b::before {
+  content: '';
+  position: absolute;
+  left: -0.8rem;
+  top: calc(75% - 0.8rem);
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--ts-petrol);
+  background: var(--ts-mint);
+}
+.ts-filo svg {
+  position: relative;
+  width: 4.5rem;
+  height: 3rem;
+  fill: var(--ts-paper);
+  stroke: var(--ts-petrol);
+  stroke-width: 2;
+}
+.ts-filo[data-on='true'] :is(.ts-leva, circle) {
+  fill: var(--ts-mint);
+}
+.ts-filo .ts-arco {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.ts-leva {
+  transform-origin: 12px 36px;
+  transform: rotate(-29deg);
+}
+.ts-filo[data-on='true'] .ts-leva {
+  transform: none;
+  animation: ts-chiudi 110ms ease-in;
+}
+@keyframes ts-chiudi {
+  from {
+    transform: rotate(-29deg);
+    fill: var(--ts-paper);
+  }
+}
+.ts-filo[data-on='true'] .ts-arco {
+  opacity: 0;
+}
+.ts-filo[data-on='true'] i {
+  transform: none;
+  animation: ts-corre 1.45s cubic-bezier(0.45, 0, 0.55, 1) 0.12s backwards;
+}
+.ts-filo[data-on='true'] b {
+  animation: ts-porta 1.45s cubic-bezier(0.45, 0, 0.55, 1) 0.12s;
+}
+@keyframes ts-corre {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ts-porta {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ la pellicola */
+
+.ts-pellicola {
+  display: grid;
+  gap: 0.7rem;
+}
+/* Le due versioni che si lasciano: più basse, a grana più grossa, e barrate. */
+.ts-scarto {
+  position: relative;
+  height: 1.1rem;
+  background: radial-gradient(circle, var(--ts-petrol) 34%, #0000 38%) 0 0 / 0.55rem 0.55rem;
+}
+.ts-scarto + .ts-scarto {
+  height: 1.7rem;
+  background: radial-gradient(circle, var(--ts-petrol) 40%, #0000 46%) 0 0 / 0.34rem 0.34rem;
+}
+.ts-scarto::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+  background: var(--ts-amber);
+  transform-origin: 0 50%;
+  transition: transform 420ms var(--ts-ease);
+}
+.ts-scarto + .ts-scarto::after {
+  transition-delay: 90ms;
+}
+.ts-spezzoni {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  container-type: inline-size;
+}
+.ts-spezzoni > svg {
+  width: 100%;
+  fill: var(--ts-mint);
+  transition: transform 340ms var(--ts-ease) calc(260ms + var(--i) * 80ms);
+}
+.ts-spezzoni .ts-quadro {
+  fill: #2c5a70;
+}
+.ts-fori {
+  stroke: var(--ts-paper);
+  stroke-width: 3;
+  stroke-dasharray: 4.2 5.8;
+  stroke-dashoffset: -2.9;
+}
+.ts-suono {
+  transition: transform 300ms var(--ts-ease) 640ms;
+}
+.ts-suono path:last-child {
+  stroke: var(--ts-mint);
+  stroke-width: 1.1;
+}
+.ts-pellicola:has(> .ts-eye:not([data-seen])) {
+  .ts-scarto::after {
+    transform: scaleX(0);
+  }
+  .ts-spezzoni > svg {
+    transform: translate(calc((var(--i) - 1.5) * 8px), calc((var(--i) - 1.5) * (var(--i) - 0.4) * 5px)) rotate(calc((1.5 - var(--i)) * 1.6deg));
+  }
+  .ts-suono {
+    transform: translateY(8px);
+  }
+}
+/* Il mirino: un cursore vero, largo un fotogramma. */
+.ts-spezzoni input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: ew-resize;
+}
+.ts-spezzoni input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.ts-spezzoni input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100cqi / 12);
+  height: 100%;
+  border: 3px solid var(--ts-amber);
+  background: none;
+  box-shadow: 0 0 0 1.5px var(--ts-petrol);
+}
+.ts-spezzoni input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: calc(100cqi / 12);
+  height: 100%;
+  border: 3px solid var(--ts-amber);
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 0 0 1.5px var(--ts-petrol);
+}
+
+/* ------------------------------------------------------------ la notifica */
+
+.ts-notifica {
+  max-width: 27rem;
+  margin-inline: auto;
+  padding: 2.6rem 1.1rem 0;
+  border: 2px solid var(--ts-petrol);
+  border-bottom: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+}
+.ts-notifica > div {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem;
+  background: #fff;
+  border: 2px solid var(--ts-petrol);
+}
+.ts-notifica b {
+  font-weight: 800;
+}
+.ts-stato {
+  font: 400 1.05rem/1 var(--ts-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ts-barra {
+  grid-column: 1 / -1;
+  height: 0.9rem;
+  border: 2px solid var(--ts-petrol);
+  overflow: clip;
+}
+.ts-barra i {
+  display: block;
+  height: 100%;
+  background: var(--ts-mint);
+  transform-origin: 0 50%;
+}
+/* Fermandolo la luce già entrata se ne va, come sul banco. */
+.ts-notifica [data-state='fermo'] .ts-barra i {
+  background: var(--ts-amber);
+  transition: transform 420ms cubic-bezier(0.5, 0, 0.8, 0.4) 500ms;
+}
+.ts-notifica button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-width: 9rem;
+}
+/* Non più forte della regola comune: passandoci sopra e premendolo risponde come gli altri tasti. */
+.ts-notifica :where([data-state='corre']) button {
+  background: var(--ts-amber);
+  color: #14232c;
+}
+.ts-strappo {
+  width: calc(100% + 2.2rem + 4px);
+  height: 1.5rem;
+  margin: 2.4rem calc(-1.1rem - 2px) 0;
+  fill: none;
+  stroke: var(--ts-petrol);
+  stroke-width: 2;
+}
+.ts-strappo path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* ------------------------------------------------------------ foglio stretto */
+
+@container foglio (max-width: 42rem) {
+  .ts-livelli {
+    grid-template-columns: minmax(0, 1fr) auto 10rem;
+  }
+}
+@container foglio (max-width: 35rem) {
+  .ts-livelli {
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    gap: 1rem;
+  }
+  .ts-livelli fieldset {
+    grid-row: 1;
+  }
+  .ts-esito {
+    grid-area: 1 / 2;
+  }
+  .ts-frecce {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ts-circuito {
+    --lato: 4.8rem;
+  }
+  .ts-circuito button {
+    width: 6.4rem;
+    font-size: 1.3rem;
+  }
+  .ts-url {
+    font-size: 1.3rem;
+  }
+  .ts-url::after {
+    left: 3.2rem;
+  }
+}
