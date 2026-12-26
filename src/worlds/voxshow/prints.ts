@@ -126,9 +126,8 @@ export function paintMeter(): THREE.CanvasTexture {
 
 // ------------------------------------------------------------------ sala montaggio
 
-/** Riquadri del foglio del montaggio. Le due strisce sono una dopo l'altra: insieme fanno un giro di 2048 pixel. */
+/** Riquadri del foglio del montaggio, sotto le due strisce: quelle sono una dopo l'altra e insieme fanno un giro di 2048 pixel. */
 export const TRACKS = {
-  strip: [0, 0, 1024, 470],
   chip: [160, 948, 300, 66],
   claude: [470, 946, 190, 74],
 } as const;

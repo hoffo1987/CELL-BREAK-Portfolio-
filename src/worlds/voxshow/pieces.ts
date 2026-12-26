@@ -39,7 +39,8 @@ export class Pieces {
     }
   }
 
+  /** Nessun pezzo avanti, subito. La luce è scritta sull'oggetto, che uscendo torna alla base: va spenta anche lì. */
   reset(): void {
-    for (const { lift } of this.all) lift.snap(0);
+    this.update(0, null, 0, true);
   }
 }

@@ -451,7 +451,7 @@ export class Telo {
       const left = onLoop(TO_GAP - scroll.value + LOOP / 2) - LOOP / 2;
       scroll.value = onLoop(scroll.value + left * soon);
       isThere = Math.abs(left) < 30;
-    } else if (!reducedMotion) scroll.value = onLoop(scroll.value + dt * (96 + this.push));
+    } else scroll.value = onLoop(scroll.value + dt * ((reducedMotion ? 0 : 96) + this.push));
     // Il cartellino manca finché il suo posto non è entrato in quadro.
     const isNear = isThere && onLoop(GAP.x - scroll.value) < 860;
     carry.value = reducedMotion ? 1 : isNear ? Math.min(1, carry.value + dt / 1.7) : 0;
@@ -461,7 +461,7 @@ export class Telo {
     band.value.z += ((this.word && ROWS[this.word] ? 1 : 0) - band.value.z) * soon;
     // I livelli seguono le onde sotto la testina: due voci che si alternano.
     const at = onLoop(scroll.value + PLAYHEAD * LANES.span) / LOOP;
-    const beat = Math.abs(Math.sin(this.seconds * 11) * Math.sin(this.seconds * 4.3));
+    const beat = reducedMotion ? 0.5 : Math.abs(Math.sin(this.seconds * 11) * Math.sin(this.seconds * 4.3));
     const marta = Math.max(talk(at, 0.02, 0.13, beat), talk(at, 0.23, 0.355, beat), talk(at, 0.537, 0.625, beat), talk(at, 0.84, 0.97, beat));
     const leo = Math.max(talk(at, 0.146, 0.22, beat), talk(at, 0.37, 0.517, beat), talk(at, 0.635, 0.8, beat));
     levels.value.x += (marta - levels.value.x) * Math.min(1, dt * 14);

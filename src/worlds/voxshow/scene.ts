@@ -203,9 +203,11 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     }
   };
 
-  /** La poltrona vuota sotto il puntatore, 0 se non c'è. Nei dettagli la platea è sfocata: lì non si tocca. */
+  /** La bobina di sopra. Col movimento ridotto sta ferma: non si prende. */
+  const overReel = (ray: THREE.Ray): boolean => scene === 'rullo' && !reducedMotion && ray.intersectsSphere(booth.grip);
+  /** La poltrona vuota sotto il puntatore, 0 se non c'è. Nei dettagli la platea è sfocata, dalla cabina sta dietro il muro: lì non si tocca. */
   const overSeat = (ray: THREE.Ray): number => {
-    if (scene && DIRECTIONS[scene].aperture) return 0;
+    if (scene === 'rullo' || (scene && DIRECTIONS[scene].aperture)) return 0;
     const seat = seats.under(ray, canvas.position.x);
     return seat && !people.isTaken(seat) ? seat : 0;
   };
@@ -255,9 +257,9 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     shots: crew.shots,
     hand: {
       over({ ray }) {
-        if (scene === 'rullo' && ray.intersectsSphere(booth.grip)) return { id: 'bobina', label: 'Fai girare la bobina', kind: 'hold' };
+        if (overReel(ray)) return { id: 'bobina', label: 'Fai girare la bobina', kind: 'hold' };
         if (scene === 'casa' && ray.intersectsBox(door.box)) return { id: 'porta', label: door.label };
-        if (people.isBlocking(ray)) return { id: 'testa', label: 'Chiedi di abbassarsi' };
+        if (scene !== 'rullo' && people.isBlocking(ray)) return { id: 'testa', label: 'Chiedi di abbassarsi' };
         if (overSeat(ray)) return { id: 'poltrona', label: 'Prova la poltrona' };
         if (!overTelo(ray)) return null;
         if (telo.name === 'aderenza') return { id: 'traccia', label: 'Sposta la tua voce', kind: 'hold' };
@@ -267,11 +269,11 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       },
       down({ ray }) {
         const seat = overSeat(ray);
-        if (scene === 'rullo' && ray.intersectsSphere(booth.grip)) held = 'bobina';
+        if (overReel(ray)) held = 'bobina';
         else if (scene === 'casa' && ray.intersectsBox(door.box)) {
           door.touch(reducedMotion);
           return true;
-        } else if (people.ask(ray)) {
+        } else if (scene !== 'rullo' && people.ask(ray)) {
           emit({ type: 'sfx', id: 'part_tap', gain: 0.5, rate: 0.62 });
           return true;
         } else if (seat) {
@@ -293,13 +295,13 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       move({ ray }, dx, dy) {
         if (held === 'bobina') {
           // La bobina sta a sinistra di chi la spinge: trascinando in giù va avanti, in su torna indietro.
-          booth.spin = THREE.MathUtils.clamp(booth.spin * 0.7 - (dy - dx * 0.35) * 21, -7, 7);
+          booth.spin = THREE.MathUtils.clamp(booth.spin - (dy - dx * 0.35) * 34, -7, 7);
         } else if (held === 'ombra') {
           if (overTelo(ray)) cast();
         } else if (held && overTelo(ray)) {
           const step = (dx * SCREEN.w) / (SCREEN.h * ASPECT);
           if (held === 'traccia') telo.drag = THREE.MathUtils.clamp((telo.drag ?? 0) + step * 1.1, -0.2, 0.2);
-          else telo.push = THREE.MathUtils.clamp(telo.push * 0.6 - step * 26000, -2600, 2600);
+          else telo.push = THREE.MathUtils.clamp(telo.push - step * 32000, -2600, 2600);
         }
       },
       up(_ray, isTap) {
@@ -311,14 +313,18 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
             emit({ type: 'sfx', id: 'paper_slide', gain: 0.35, rate: 1.35 });
           }
         } else if (held === 'traccia') telo.drag = null;
+        // Col movimento ridotto le tracce si fermano con la mano.
+        else if (held === 'montaggio' && reducedMotion) telo.push = 0;
         held = null;
       },
     },
     onEnter() {
       for (const object of outside.splice(0)) object.frustumCulled = true;
+      // In verticale, dalla cabina, l'oggetto che non si disegna sta ancora davanti alla camera: `false` ferma il puntatore prima dei suoi pezzi.
+      rig.root.raycast = (): boolean => gear.solid.visible;
       isRecording = false;
       level = 0;
-      power = 1;
+      power = eye = 1;
       scene = near = pointed = null;
       since = 0;
       unseen = 99;
@@ -331,7 +337,6 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       booth.arc.value = 1;
       voice.reset();
       people.reset();
-      pieces.reset();
       seats.reset();
       cues.desk = cues.dusk = 0;
       said.clear();
@@ -339,7 +344,9 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     onLeave() {
       // Uscendo dallo studio la take finisce: la spia si spegne col suo scatto.
       if (isRecording) rig.onControl('registra', 'down');
+      rig.root.raycast = THREE.Object3D.prototype.raycast;
       neck.rotation.y = NECK;
+      pieces.reset();
       tell('--rec', 0);
       tell('--on-air', 0);
       tell('--voce', 0);
@@ -405,13 +412,17 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       level = reducedMotion ? target : level + (target - level) * Math.min(1, dt * 9);
       rec.value = level;
       tell('--rec', Math.round(level * 200) / 200);
-      /** Quanto è aperta la bocca di chi parla: la musica vera se suona, se no una cadenza di sillabe. */
-      const mouth = audio.live ? audio.mid : Math.max(0, 0.5 + 0.5 * Math.sin(now * 11.3) * Math.sin(now * 3.7 + 1));
+      /** Quanto è aperta la bocca di chi parla: la musica vera se suona, se no una cadenza di sillabe. Col movimento ridotto resta a mezza voce. */
+      const mouth = reducedMotion ? 0.6 : audio.live ? audio.mid : Math.max(0, 0.5 + 0.5 * Math.sin(now * 11.3) * Math.sin(now * 3.7 + 1));
 
       // ------------------------------------------------ telo, cabina
       const isShowing = scene !== 'rullo' || since > 1.15;
       power += ((isShowing ? 1 : 0) - power) * (reducedMotion ? 1 : Math.min(1, dt * (isShowing ? 3.4 : 9)));
       telo.power = power;
+      // La spinta è quella degli ultimi istanti: se la mano si ferma senza lasciare la presa, finisce lì.
+      const grasp = Math.exp(-dt * 24);
+      if (held === 'bobina') booth.spin *= grasp;
+      else if (held === 'montaggio') telo.push *= grasp;
       const speed = booth.update(dt, isShowing || since < 0.05 ? 1 : 0, held === 'bobina', reducedMotion);
       telo.speed = scene === 'rullo' ? speed : 1;
       telo.update(dt, now, level);
@@ -493,7 +504,7 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       cues.power = power;
       cues.eye = eye;
       cues.level = level;
-      cues.bass = audio.bass;
+      cues.bass = reducedMotion ? 0 : audio.bass;
       cues.atDoor = shot('casa') * kept;
       cues.atBooth = shot('rullo') * kept;
       cues.atSheets = reading;

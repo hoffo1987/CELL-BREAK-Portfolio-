@@ -247,15 +247,19 @@ export class StudioDoor {
       this.goal = 0;
       this.knocked = -1;
     } else if (isCalm) this.goal = this.angle = WIDE;
-    else if (this.knocked < 0) this.knocked = 0;
+    else this.rap();
   }
 
   /** Racconta che cosa si fa davanti a una porta chiusa: la chiude, se è aperta, e bussa. Da fermi la storia va a stacchi. */
   knock(): void {
-    if (this.goal > 0.5) {
-      this.goal = 0;
-      this.isAwaited = true;
-    } else if (this.knocked < 0) this.knocked = 0;
+    this.goal = 0;
+    this.rap();
+  }
+
+  /** I colpi vanno su un battente chiuso: se si sta ancora chiudendo, aspettano. */
+  private rap(): void {
+    if (this.angle > 0.02) this.isAwaited = true;
+    else if (this.knocked < 0) this.knocked = 0;
   }
 
   /** Si apre da sola: quanto basta a vedere il corridoio, oppure tutta. */

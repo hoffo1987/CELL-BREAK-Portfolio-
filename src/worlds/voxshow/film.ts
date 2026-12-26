@@ -49,8 +49,10 @@ export class Film {
   update(dt: number, seconds: number): void {
     this.since += dt;
     this.time.value = seconds;
+    // Il giro ricomincia mentre la nave è fuori quadro. Girando la bobina all'indietro i secondi vanno sotto zero.
+    const lap = (((seconds * 0.0044 + 0.3) % 1) + 1) % 1;
     // Marta è a bordo: nella sua inquadratura la nave non si vede.
-    this.boat.value = this.cut === 'marta' ? -4 : -0.98 + ((seconds * 0.0085 + 0.3) % 1) * 1.5;
+    this.boat.value = this.cut === 'marta' ? -4 : -1.4 + lap * 2.9;
     // Ogni inquadratura ha un movimento suo, lentissimo: a camera ferma sembrerebbe un fermo immagine.
     const push = Math.min(1, this.since / 6);
     const { look } = this;

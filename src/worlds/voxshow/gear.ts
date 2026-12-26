@@ -73,7 +73,7 @@ export class Gear {
     return veil;
   }
 
-  /** Da platea e cabina l'oggetto sta fuori quadro: spegnere le vernici toglie anche la sua ombra, e all'uscita la base ha le sue. */
+  /** Da platea e cabina l'oggetto non si vede: spegnere le vernici toglie anche la sua ombra, e all'uscita la base ha le sue. */
   show(isVisible: boolean): void {
     for (const paint of this.paints) paint.visible = isVisible;
   }
