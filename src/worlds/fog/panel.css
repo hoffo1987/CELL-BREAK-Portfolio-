@@ -9,7 +9,6 @@
   --fg-stain: #a8977a;
   --fg-crimson: #7d1625;
   --fg-ivory: #efe9dc;
-  --fg-mist: #b4bccb;
   color: var(--fg-ivory);
   font: 400 1.125rem/1.5 'Redaction', Georgia, 'Times New Roman', serif;
 }

@@ -66,7 +66,6 @@ export class Altari {
     ottavo.rotation.copy(segnaposto.rotation);
     this.sette.frustumCulled = ottavo.frustumCulled = false;
     this.gruppo.add(this.sette, ottavo);
-    this.gruppo.visible = false;
   }
 
   /** Si può accendere adesso? */
@@ -96,7 +95,11 @@ export class Altari {
   }
 
   update(dt: number, letto: number, isCalma: boolean): void {
-    if (this.eta < 0) return;
+    if (this.eta < 0) {
+      // Si nascondono qui e non nascendo: così i loro shader si compilano col resto del mondo, non alla prima eclissi.
+      this.gruppo.visible = false;
+      return;
+    }
     const prima = this.eta;
     this.eta += dt;
     // Chi va a leggere altro non se la porta dietro: la luce torna subito.

@@ -8,9 +8,10 @@ import { CuedText, CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
+import { usePlace } from '../usePlace';
 import { Conto } from './conti';
 import { RICUCI } from './luna';
-import { alPassato, SEGNATE, useLuogo, useMutazioni } from './pagina';
+import { alPassato, SEGNATE, useMutazioni } from './pagina';
 
 /** Il posto del Santuario di cui parla ogni voce, nello stesso ordine del testo. */
 const POSTI = ['cartello', 'impronte', 'faro', 'altari', 'volto', 'taglio', 'teatro'] as const;
@@ -23,7 +24,7 @@ const MANI: Readonly<Record<string, string>> = {
   teatro: 'Tocca una finestra per chiuderla.',
   viale: "Tocca l'acqua.",
 };
-/** E che cosa vuol dire, quando ci si è riusciti: compare al posto del suggerimento finché dura (`--fatto`). */
+/** E che cosa vuol dire, quando ci si è riusciti: compare al posto del suggerimento finché dura (`--fatto-` e il nome del posto, dalla scena). */
 const RIUSCITO: Readonly<Record<string, string>> = {
   faro: 'Finché è acceso, la copia non compare.',
   altari: 'Nel Reame si entra da 1 a 8 giocatori.',
@@ -38,7 +39,7 @@ const nth = (n: number): CSSProperties => ({ '--n': n }) as CSSProperties;
  */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const pagina = useRef<HTMLDivElement>(null);
-  const luogo = useLuogo(pagina);
+  const luogo = usePlace(pagina);
   useMutazioni(pagina);
   const isTagliata = controls.some(({ label }) => label === RICUCI);
   const mano = MANI[luogo] ?? (isTagliata ? 'Ricuci la Luna: tornano anche i sette anelli.' : project.interactiveHint);
@@ -178,9 +179,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       <div className="fg-altar">
         {controls.length > 0 && (
-          <p key={mano} data-cambia={riuscito ? '' : undefined}>
+          <p key={mano} data-cambia={riuscito ? '' : undefined} style={{ '--fatto': `var(--fatto-${luogo}, 0)` } as CSSProperties}>
             <span>{mano}</span>
-            {riuscito && <span>{riuscito}</span>}
+            {riuscito && <span aria-hidden="true">{riuscito}</span>}
           </p>
         )}
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />

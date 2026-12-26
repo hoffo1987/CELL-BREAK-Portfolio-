@@ -11,6 +11,8 @@ const ATTRITO = 1.9;
 const MOLLA = 16;
 /** Radianti per altezza di schermo trascinata. */
 const PRESA = 9;
+/** La spinta di un tocco: basta per arrivare all'altra faccia. */
+const TOCCO = 7.4;
 /** Quanto è alto, in blocchi: tanto scende per sparire sotto le lastre. */
 const ALTO = 2.6;
 
@@ -19,6 +21,8 @@ export class Cartello {
   readonly perno = new THREE.Group();
   private angolo = 0;
   private velocita = 0;
+  /** La faccia che c'era davanti al fotogramma prima: il cartello batte passando dall'altra parte, anche girato a mano. */
+  private faccia = 0;
   private isPreso = false;
   /** La faccia da mostrare appena si ferma, -1 se va bene quella che c'è. */
   private chiesta = -1;
@@ -48,11 +52,11 @@ export class Cartello {
 
   lascia(isTocco: boolean): void {
     this.isPreso = false;
-    if (isTocco) this.velocita = 7.4;
+    if (isTocco) this.velocita = TOCCO;
   }
 
   rimetti(): void {
-    this.angolo = this.velocita = 0;
+    this.angolo = this.velocita = this.faccia = 0;
     this.isPreso = this.isVisto = false;
     this.chiesta = -1;
   }
@@ -82,8 +86,8 @@ export class Cartello {
     } else {
       const meta = prima * MEZZO_GIRO;
       if (isCalma) {
-        // Senza coreografia: un tocco porta subito l'altra faccia.
-        this.angolo = this.velocita === 0 ? meta : meta + MEZZO_GIRO;
+        // Senza coreografia: un tocco porta subito l'altra faccia, trascinato si ferma sulla più vicina.
+        this.angolo = this.velocita === TOCCO ? meta + MEZZO_GIRO : meta;
         this.velocita = 0;
       } else {
         this.angolo += this.velocita * dt;
@@ -93,7 +97,9 @@ export class Cartello {
         this.velocita *= Math.exp(-(ATTRITO + 2.6 * sente) * dt);
       }
     }
-    if (letto > 0.3 && Math.round(this.angolo / MEZZO_GIRO) !== prima) this.emit({ type: 'sfx', id: 'wood_block', gain: 0.5, rate: 0.7 });
+    const faccia = Math.round(this.angolo / MEZZO_GIRO);
+    if (letto > 0.3 && faccia !== this.faccia) this.emit({ type: 'sfx', id: 'wood_block', gain: 0.5, rate: 0.7 });
+    this.faccia = faccia;
     const vento = isCalma ? 0 : Math.sin(now * 0.8) * 0.014 + Math.sin(now * 1.93 + 1) * 0.008;
     this.perno.rotation.set(vento * 0.5, this.angolo + VERSO + vento, STORTO + vento, 'ZXY');
   }

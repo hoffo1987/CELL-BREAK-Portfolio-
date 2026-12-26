@@ -157,6 +157,7 @@ export class Teatro {
   }
 
   update(dt: number, letto: number, cue: string | null, isCalma: boolean): void {
+    this.chiede = cue === 'chiudi' ? this.chiede + dt : 0;
     if (letto > 0.35 && !this.isQui) {
       this.isQui = true;
       this.eta = this.vuoto = this.distratto = 0;
@@ -166,6 +167,8 @@ export class Teatro {
       this.isQui = false;
       this.voluta.fill(0);
       this.aperte.fill(0);
+      // Col dito la parola resta indicata: a chi torna le finestre non devono chiudersi da sole.
+      this.chiede = -Infinity;
     }
     this.mesh.visible = this.isQui;
     if (!this.isQui) return;
@@ -187,7 +190,6 @@ export class Teatro {
       this.scene[ULTIMA] = this.distratto > SI_APRONO ? SPALANCATI : SOCCHIUSI;
     }
     this.cenno.value += ((cue === 'finestre' ? 1 : 0) - this.cenno.value) * (isCalma ? 1 : 1 - Math.exp(-dt * 8));
-    this.chiede = cue === 'chiudi' ? this.chiede + dt : 0;
     if (this.chiede > IN_FILA && this.eta > COMPLETO) {
       const prossima = this.voluta.indexOf(1);
       if (prossima >= 0) this.chiudi(prossima);

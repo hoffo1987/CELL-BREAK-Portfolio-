@@ -40,7 +40,7 @@ export class Acqua {
   private readonly cerchi = Array.from({ length: CERCHI }, () => new THREE.Vector4(0, 0, 99, 0));
   private prossimo = 0;
 
-  constructor(aria: Aria, tieni: Tieni) {
+  constructor(aria: Aria, tieni: Tieni, private readonly isCalma: boolean) {
     this.specchio.target.rotateX(-Math.PI / 2);
     const p = floor(positionLocal.xz.mul(16)).add(0.5).div(16) as unknown as Vec2Node;
     const { time, mappaNubi } = aria;
@@ -94,8 +94,9 @@ export class Acqua {
     this.specchio.reflector.getVirtualCamera(camera).layers.set(RIFLESSO);
   }
 
-  /** Un cerchio nell'acqua, in blocchi. */
+  /** Un cerchio nell'acqua, in blocchi. Con il movimento ridotto resta ferma. */
   tocca(x: number, z: number, forza: number): void {
+    if (this.isCalma) return;
     this.cerchi[this.prossimo]!.set(x, z, 0, forza);
     this.prossimo = (this.prossimo + 1) % CERCHI;
   }

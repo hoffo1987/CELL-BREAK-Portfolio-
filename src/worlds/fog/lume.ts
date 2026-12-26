@@ -27,6 +27,7 @@ export class Lume {
   /** Dove sta la fiamma, nel mondo. */
   readonly dove = new THREE.Vector3(0, TERRA + 1, 3);
   private readonly luce = new THREE.PointLight(LUCE_LUME, 0, 5.2, 1.7);
+  private readonly candela: THREE.Mesh;
   private readonly velocita = new THREE.Vector3();
   private readonly meta = new THREE.Vector3();
   private readonly sfera = new THREE.Sphere(new THREE.Vector3(), DALLA_LUNA);
@@ -49,11 +50,11 @@ export class Lume {
     materiale.colorNode = vec4(tinta.rgb.mul(mix(colore(LUCE_LUME).mul(cera), colore('#FFF1DC').mul(2.1), isFiamma)), 1);
     materiale.maskNode = tinta.a.greaterThan(0.5) as unknown as typeof materiale.maskNode;
     materiale.outputNode = aria.nebbia;
-    const candela = new THREE.Mesh(geometria, materiale);
-    candela.scale.setScalar(TAGLIA);
+    this.candela = new THREE.Mesh(geometria, materiale);
+    this.candela.scale.setScalar(TAGLIA);
     // Il cuore della fiamma è l'origine: è lì che sta il puntatore.
-    candela.position.y = -0.76 * TAGLIA;
-    this.gruppo.add(candela, this.luce);
+    this.candela.position.y = -0.76 * TAGLIA;
+    this.gruppo.add(this.candela, this.luce);
     this.luce.position.y = 0.03;
   }
 
@@ -112,7 +113,8 @@ export class Lume {
     this.gruppo.position.copy(this.dove);
     this.gruppo.scale.setScalar(THREE.MathUtils.clamp(this.dove.distanceTo(raggio.origin) / PIENA, 0.36, 1));
     this.gruppo.rotation.set(THREE.MathUtils.clamp(this.velocita.z * 0.09, -0.5, 0.5), 0, THREE.MathUtils.clamp(-this.velocita.x * 0.09, -0.5, 0.5));
-    this.gruppo.visible = this.forza > 0.02;
+    // Si nasconde solo la candela: una luce in meno farebbe rifare gli shader di tutto il mondo.
+    this.candela.visible = this.forza > 0.02;
   }
 
   /** Il punto del mondo sotto il puntatore: la Luna se c'è, se no il pavimento, se no l'aria. */

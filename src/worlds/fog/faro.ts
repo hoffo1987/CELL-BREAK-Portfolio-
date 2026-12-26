@@ -50,6 +50,8 @@ export class Faro {
   private isPremuto = false;
   /** Secondi da quando ha preso, -1 se è spento. */
   private eta = -1;
+  /** Si è già acceso da quando la parola è indicata: col dito lo resta a lungo, e deve valere una volta sola. */
+  private isServito = false;
 
   constructor(private readonly emit: (event: ArtifactEvent) => void) {
     this.luce.position.set(FARO[0] * BLOCCO, TERRA + 1.65 * BLOCCO, FARO[2] * BLOCCO);
@@ -73,16 +75,18 @@ export class Faro {
   rimetti(): void {
     this.forza = this.fronte = this.voce = this.carica = 0;
     this.livello = -1;
-    this.isPremuto = false;
+    this.isPremuto = this.isServito = false;
     this.eta = -1;
   }
 
   /** `letto` 0-1: la scheda ne sta parlando. `isChiamato`: la parola «Faro» è sotto il puntatore o col fuoco. */
   update(dt: number, now: number, letto: number, isChiamato: boolean, isCalma: boolean): void {
+    // Mentre si spegne non è servito a niente: chi richiama la parola in quel momento lo rivede accendersi.
+    this.isServito = isChiamato && (this.isServito || this.isAcceso);
     if (this.eta >= 0) {
       this.eta += dt;
       if (this.eta > DURA + MUORE) this.eta = -1;
-    } else if (this.isPremuto || isChiamato) {
+    } else if (this.isPremuto || (isChiamato && !this.isServito)) {
       const prima = Math.floor(this.carica * TACCHE);
       // Sale a strappi: un po' cede, un po' corre.
       this.carica += (dt / FATICA) * (0.45 + 1.1 * incerta(now * 1.3));

@@ -1,25 +1,5 @@
-import { type ReactNode, type RefObject, useEffect, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect } from 'react';
 import type { Cues } from '../cues';
-
-/** Di quale posto si sta leggendo: l'ultima sezione che ha passato la metà della pagina. */
-export function useLuogo(pagina: RefObject<HTMLElement | null>): string {
-  const [luogo, setLuogo] = useState('');
-  useEffect(() => {
-    const sezioni = [...pagina.current!.querySelectorAll<HTMLElement>('[data-shot]')];
-    const passate = new Set<Element>();
-    // Il margine in alto non finisce mai: chi è già passato conta ancora, anche dopo un salto.
-    const occhio = new IntersectionObserver(
-      (voci) => {
-        for (const { isIntersecting, target } of voci) passate[isIntersecting ? 'add' : 'delete'](target);
-        setLuogo(sezioni.findLast((sezione) => passate.has(sezione))?.dataset.shot ?? '');
-      },
-      { root: pagina.current, rootMargin: '999999px 0px -50%' },
-    );
-    for (const sezione of sezioni) occhio.observe(sezione);
-    return () => occhio.disconnect();
-  }, [pagina]);
-  return luogo;
-}
 
 /**
  * Anche la pagina cambia quando non la si guarda: un elemento `data-muta` che esce dalla vista dopo essere stato visto

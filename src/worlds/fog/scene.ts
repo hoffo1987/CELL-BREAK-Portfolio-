@@ -127,7 +127,7 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
     if (haOmbra) mesh.layers.enable(RIFLESSO);
     terra.add(mesh);
   }
-  const acqua = tieni(new Acqua(aria, tieni));
+  const acqua = tieni(new Acqua(aria, tieni, reducedMotion));
   terra.add(acqua.mesh);
   acqua.guarda(camera);
   const fasci = tieni(new Fasci(aria, tieni));
@@ -220,6 +220,15 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
   environment.traverse((object) => {
     if (object instanceof THREE.Light) object.layers.enable(RIFLESSO);
   });
+  // Nella prova fuori schermo la radente e lo specchio li vedono comunque: se no i loro shader nascerebbero entrando, o scorrendo.
+  const inProva: THREE.Object3D[] = [];
+  for (const cosa of [rig.root, figura.mesh]) {
+    cosa.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || !object.frustumCulled) return;
+      object.frustumCulled = false;
+      inProva.push(object);
+    });
+  }
 
   // ---------------------------------------------------------------- tempo
   let contaFotogrammi = 0;
@@ -274,6 +283,8 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
     banchi.quanta.value = coltri;
     casa.applyAxisAngle(su.set(0, 1, 0), regia.giro);
     raggio.setFromCamera(pointer, camera);
+    // Sull'oggetto il motore non chiede più al mondo che cosa c'è sotto il puntatore: la candela resterebbe alla distanza di prima.
+    if (mani.davanti > 0 && raggio.intersectObject(rig.root).length > 0) mani.hand.over(raggio);
     const isLibero = camera.aspect > 1.05 ? pointer.x > -0.09 : pointer.y > 0.1;
     // Quando le orme gli passano accanto, qualcuno ci soffia sopra.
     const soffio = lume.isInMano ? 0 : shot('impronte') * Math.exp(-((impronte.quota - ARIA.impronte.lume[2] + 0.6) ** 2) * 0.55);
@@ -347,12 +358,19 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       fiamme.fill(1);
       isAppena = true;
       for (const cosa of [cartello, impronte, teatro, figura, ombra, faro, altari, corpo]) cosa.rimetti();
+      // I pezzi che la scheda indicava si spengono adesso: rientrando non li si rivede accesi.
+      corpo.update(0, 0, 0, null, true);
+    },
+    release() {
+      // L'oggetto è di tutti: alla base, e già nella foto che si scopre uscendo, ha gli anelli al loro posto.
+      corpo.riponi();
     },
     onImpact(_origin, strength) {
       if (!reducedMotion && strength > 0.2) aria.onda.value = 0;
     },
     update(frame) {
       const { dt, time: now, shot, cue } = frame;
+      while (inProva.length > 0) inProva.pop()!.frustumCulled = true;
       if (!reducedMotion) time.value = now;
       segue(aria.rotti, luna.rotti, 2.2, dt);
       altari.update(dt, shot('altari'), reducedMotion);
@@ -364,8 +382,6 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       aria.cicatrice.value = Math.max(tensione.value, corpo.cicatrice);
       aria.scivolo.value = luna.scivolo;
       aria.vita.value = luna.occhi;
-      // Lasciato lo sguardo, il suo valore cala all'infinito senza toccare zero, e finché non è zero l'oggetto riscrive i sette anelli.
-      if (luna.sguardo < 0.001) luna.sguardo = 0;
       aria.sguardo.value = luna.sguardo;
       aria.onda.value += dt;
 
@@ -446,7 +462,10 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       volta.intensity = VOLTA * (1 - 0.65 * spalle) * (1 - 0.45 * buio);
       lunare.color.lerpColors(viola, rosso, aria.cremisi.value * 0.8);
       lunare.intensity = LUNARE * (0.25 + 0.75 * luna.occhi) * (1 + 0.8 * luna.sguardo) * (1 - 0.88 * spalle) * (1 - 0.85 * buio);
-      di('--fatto', (faro.isAcceso && shot('faro') > 0.5) || altari.buio > 0.3 || teatro.isVuoto ? 1 : 0);
+      // Uno per posto: quale frase è in vista lo sa solo la scheda, che non cambia insieme alla camera.
+      di('--fatto-faro', faro.isAcceso ? 1 : 0);
+      di('--fatto-altari', buio > 0.3 ? 1 : 0);
+      di('--fatto-teatro', teatro.isVuoto ? 1 : 0);
       di('--anelli', luna.rotti / ANELLI);
       di('--taglio', luna.dalTaglio < 0 ? 0 : 1);
       di('--sguardo', luna.sguardo);
@@ -455,7 +474,8 @@ function createWorld({ rig, camera, reducedMotion, signal, emit }: WorldContext,
       isAppena = false;
     },
     dispose() {
-      for (const cosa of cose) cosa.dispose();
+      // I pezzi del Reame sono copie fatte per questo mondo: li libera lui.
+      for (const cosa of [...cose, ...pezzi.values()]) cosa.dispose();
       radente.shadow.dispose();
     },
   };

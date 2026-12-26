@@ -53,6 +53,11 @@ export class Corpo {
     this.isLetto = false;
   }
 
+  /** Gli anelli che la scheda sta indicando tornano al loro posto; il resto delle pose lo riscrive già l'oggetto. */
+  riponi(): void {
+    for (const { gruppo } of this.anelli) gruppo.position.setScalar(0);
+  }
+
   update(dt: number, now: number, letto: number, cue: string | null, isCalma: boolean): void {
     this.indica(dt, now, cue, isCalma);
     this.filo += ((cue === 'cicatrice' ? 1 : 0) - this.filo) * (isCalma ? 1 : 1 - Math.exp(-dt * 7));

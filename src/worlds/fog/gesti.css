@@ -252,7 +252,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .world[data-world='fog'] :is(.fg-sheet, .fg-lede, .fg-drawing, .fg-count, .fg-tally span, .fg-sights li, .fg-gaps li, .fg-altar p),
+  .world[data-world='fog'][data-open='true'] .fg-sheet,
+  .world[data-world='fog'] :is(.fg-lede, .fg-drawing, .fg-count, .fg-tally span, .fg-sights li, .fg-gaps li, .fg-altar p),
   .world[data-world='fog'] :is(.fg-lede, .fg-text h3)::before {
     animation: none;
   }
