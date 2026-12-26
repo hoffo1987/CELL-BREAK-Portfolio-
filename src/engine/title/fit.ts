@@ -121,7 +121,8 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
   const { isBlank, count } = row;
   const n = row.chars.length;
   const [narrow, wide] = row.whole;
-  const stretch = Math.min(STRETCH_MAX, Math.max(narrowest, STRETCH_MIN + ((width / size - narrow) / (wide - narrow)) * (STRETCH_MAX - STRETCH_MIN)));
+  // Il carattere di ripiego ha una larghezza sola: senza `|| 1` sarebbe 0/0, e la riga sparirebbe.
+  const stretch = Math.min(STRETCH_MAX, Math.max(narrowest, STRETCH_MIN + ((width / size - narrow) / (wide - narrow || 1)) * (STRETCH_MAX - STRETCH_MIN)));
   const used = widthAt(row.whole, stretch) * size;
   const spare = Math.max(1, n - 1) * size;
   let tracking = Math.min(MAX_TRACKING, Math.max(0, (width - used) / spare));

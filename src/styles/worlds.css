@@ -22,6 +22,68 @@
   box-shadow: none;
 }
 
+/* La scheda si sta ancora scaricando: intanto si può uscire, e dopo un attimo c'è scritto che cosa manca. */
+.w-wait {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1.6rem);
+  left: var(--edge);
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.w-wait .btn {
+  pointer-events: auto;
+}
+.w-wait p {
+  padding: 0.3rem 0.75rem;
+  background: var(--ink);
+  color: var(--chalk);
+  outline: 2px solid var(--chalk);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 110%;
+  animation: tape-out 320ms 400ms var(--ease-snap-out) backwards;
+}
+
+/* Una parola che indica una cosa della scena (`cues.tsx`): un pulsante che resta parola. Colore e segno li mette il mondo. */
+.w-cue {
+  position: relative;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+}
+button.w-cue {
+  cursor: pointer;
+}
+span.w-cue {
+  display: inline-block;
+}
+/* La punteggiatura attaccata non va a capo da sola. Una frase più larga della riga sì. */
+.w-whole {
+  white-space: nowrap;
+}
+.w-whole .w-cue {
+  white-space: normal;
+}
+/* Sotto il dito conta anche lo spazio attorno. Sul proprio testo però vince sempre la parola, mai lo spazio di quella accanto. */
+.w-cue > span {
+  position: relative;
+  z-index: 1;
+}
+@media (any-pointer: coarse) {
+  button.w-cue::after {
+    content: '';
+    position: absolute;
+    inset: -0.75em -0.25em;
+  }
+}
+
 /* ---------------------------------------------------------------- la base si ritira */
 
 .app[data-drawer='open'] :is(.brand, .mode-switch, .rail, .brief, .state) {
@@ -35,6 +97,9 @@
   pointer-events: auto;
 }
 /* Le impostazioni si aprono sopra la scheda, non sotto. */
+.app[data-drawer='open'] .ultra-out {
+  z-index: 3;
+}
 .app[data-drawer='open'] .ultra {
   z-index: 5;
 }

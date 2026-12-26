@@ -30,6 +30,7 @@ import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifa
 import { cover } from './cover';
 import type { CellBreakEngine, CutBlow } from './engine/CellBreakEngine';
 import { themeFromHex } from './engine/palette';
+import { useBackButton, watchBackButton } from './state/backButton';
 import { createDeckHost, snapshotOf, windowId } from './state/deckLink';
 import { createPadHandlers } from './state/padHandlers';
 import { syncPreferences } from './state/preferences';
@@ -87,7 +88,7 @@ function DeckHost({ dispatch }: { dispatch: Dispatch }) {
   const state = useApp((s) => s);
   const snapshot = snapshotOf(state);
   return (
-    <UltrahandOverlay open={state.overlayOpen} snapshot={snapshot} dispatch={dispatch}>
+    <UltrahandOverlay open={state.overlayOpen} isModal={state.drawerOpen || state.indexOpen} snapshot={snapshot} dispatch={dispatch}>
       <DeckDevices snapshot={snapshot} dispatch={dispatch} />
     </UltrahandOverlay>
   );
@@ -286,7 +287,7 @@ export function App() {
     applyCut();
     rememberOpener('indexOpen');
     if (store.get().overlayOpen) setPanel('overlayOpen', false);
-    flushSync(() => store.set({ indexOpen: true, drawerOpen: false, exploded: false }));
+    flushSync(() => store.set({ indexOpen: true, drawerOpen: false, scene: 'hub', exploded: false }));
     engine.current?.setWorld(false, true);
     engine.current?.setExplode(0);
     engine.current?.setIndexed(true);
@@ -380,10 +381,17 @@ export function App() {
     store.set({ dualsense: status });
   };
 
+  /** La tavola indice può star finendo il suo tuffo mentre la base ha già i suoi comandi: chi ne usa uno la toglie di mezzo. Se la vignetta scelta si stava ancora preparando, il palco ci passa da qui. */
+  const uncover = (): void => {
+    if (store.get().indexOpen || !tavola.current?.isCovering) return;
+    tavola.current.dismiss();
+    void engine.current?.setProject(projectById(store.get().projectId)).catch(onMissingObject);
+  };
+
   const dispatch: Dispatch = (command: Command): void => {
     const state = store.get();
     if (state.indexOpen && browse(command)) return;
-    if (!state.indexOpen && SCENE_COMMANDS.has(command.type) && tavola.current?.isCovering) tavola.current.dismiss();
+    if (SCENE_COMMANDS.has(command.type)) uncover();
     switch (command.type) {
       case 'step':
         step(command.direction);
@@ -471,6 +479,11 @@ export function App() {
   });
   const stableDispatch = useRef<Dispatch>((command) => send.current(command)).current;
 
+  useLayoutEffect(() => watchBackButton(() => send.current({ type: 'drawer', open: true })), []);
+  useBackButton(indexOpen, () => stableDispatch({ type: 'escape' }));
+  useBackButton(drawerOpen, () => stableDispatch({ type: 'drawer', open: false }));
+  useBackButton(overlayOpen, () => stableDispatch({ type: 'overlay', open: false }));
+
   // ---------------------------------------------------------------- motore
 
   const onArtifactEvent = (event: ArtifactEvent): void => {
@@ -544,6 +557,7 @@ export function App() {
     onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
     onSlash(direction, angle) {
       if (!store.get().hasCut) store.set({ hasCut: true });
+      uncover();
       step(direction, angle);
     },
     onReady(instance) {
@@ -610,6 +624,13 @@ export function App() {
       setLate(false);
     };
   }, [isAwaiting, projectId]);
+
+  useEffect(() => {
+    if (indexOpen) return;
+    // La scheda pesa poco e serve appena si preme «Entra», anche se il palco sta ancora arrivando.
+    const timer = setTimeout(() => runInBackground(() => preloadPanel(project.artifact)), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [project, indexOpen]);
 
   useEffect(() => {
     // Sulla tavola indice si passa in fretta da una vignetta all'altra: lì si prepara solo quella su cui ci si ferma.
@@ -682,6 +703,7 @@ export function App() {
   useEffect(() => {
     store.set({ audio: audio.report });
     audio.onTrackChange = (track) => store.set({ track });
+    audio.onMusicStop = (reason) => store.set({ music: false, ...(reason === 'missing' && { notice: 'Non riesco a scaricare la musica. Riprova tra poco.' }) });
     const unlock = (): void => audio.unlock();
     const onPointerMove = (event: PointerEvent): void => {
       pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -806,7 +828,8 @@ export function App() {
 
   const isAtRest = stage !== 'loading' && scene === 'hub' && !isCovered && !isAwaiting && !indexOpen && !overlayOpen && !exploded && !regia;
 
-  // Senza 3D l'oggetto non si apre: si leggono i nomi dei suoi pezzi.
+  /** Per chi ascolta la pagina: il progetto appena arrivato. Sulla tavola indice lo dice già la vignetta col fuoco. */
+  const arrival = indexOpen ? '' : isLate ? `${project.title}. Scarico l’oggetto 3D.` : project.title;
 
   return (
     <main
@@ -843,14 +866,15 @@ export function App() {
       </div>
 
       <StageCanvas project={project} flat={flat} ready={stage === 'ready'} isVacant={isAwaiting && !isPainted} isTeaching={isAtRest && !hasCut && detours < DETOURS} hooks={stageHooks} />
-      {(!flat || exploded) && <CalloutLayer key={project.id} ref={callouts} project={project} isStill={flat} />}
-      <Tavola ref={tavola} open={indexOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
+      {(!flat || exploded) && <CalloutLayer key={project.id} ref={callouts} project={project} isStill={flat} isMute={overlayOpen} />}
+      <Tavola ref={tavola} open={indexOpen && !overlayOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
 
       <div className="layer-hud">
         <header className="hud-top">
           <button
             type="button"
             className="brand"
+            inert={overlayOpen}
             aria-label={indexOpen ? 'CELL-BREAK: chiudi l’indice dei progetti' : 'CELL-BREAK: apri l’indice dei progetti'}
             aria-expanded={indexOpen}
             aria-controls="tavola"
@@ -893,8 +917,17 @@ export function App() {
             </button>
           </div>
         </header>
+        {/* Le regioni che parlano ci sono sempre: una che nasce insieme al suo testo molti lettori di schermo non la leggono. */}
+        <p className="visually-hidden" role="status">
+          {arrival}
+        </p>
+        <p className="visually-hidden" role="status">
+          {notice}
+        </p>
         <div className="brief">
-          <output className="arriving">{isLate && 'Scarico l’oggetto 3D'}</output>
+          <p className="arriving" aria-hidden="true">
+            {isLate && 'Scarico l’oggetto 3D'}
+          </p>
           <h2 key={`tipo:${project.id}`}>{project.kind}</h2>
           <p key={`frase:${project.id}`}>{project.tagline}</p>
           <div className="brief-actions">
@@ -910,6 +943,7 @@ export function App() {
         <ProjectRail
           projects={rail}
           activeId={project.id}
+          isMute={overlayOpen}
           onSelect={(id) => dispatch(id === projectId ? { type: 'drawer', open: true } : { type: 'open', id })}
           onHover={hover}
           onIntent={(id) => engine.current?.fetch(projectById(id))}
@@ -920,6 +954,7 @@ export function App() {
 
         <WorldPanel
           open={drawerOpen}
+          isMute={overlayOpen}
           project={project}
           controls={flat ? NO_CONTROLS : controls}
           isFlat={flat}
@@ -932,7 +967,7 @@ export function App() {
         />
 
         <DeckHost dispatch={stableDispatch} />
-        <p className="toast" role="status" hidden={!notice}>
+        <p className="toast" aria-hidden="true" hidden={!notice}>
           {notice}
         </p>
       </div>

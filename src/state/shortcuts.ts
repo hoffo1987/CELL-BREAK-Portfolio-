@@ -6,6 +6,15 @@ import { type Dispatch, store } from './store';
 const KEY_REPEAT = 170;
 /** Sotto questi millisecondi Spazio è un colpo, sopra è tenuto premuto. */
 const SPACE_TAP = 260;
+/** Da soli non comandano niente. */
+const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+
+/** Il tasto come lo intendono le scorciatoie. Dove la fila in alto dà accenti e simboli valgono i numeri stampati; dove le lettere non sono latine, quella nello stesso posto. */
+const keyOf = ({ key, code, shiftKey }: KeyboardEvent): string => {
+  if (!shiftKey && /^Digit\d$/.test(code)) return code.slice(-1);
+  if (key.length === 1 && key > '\x7f' && /^Key[A-Z]$/.test(code)) return code.slice(-1).toLowerCase();
+  return key.toLowerCase();
+};
 
 interface ShortcutOptions {
   isStage: boolean;
@@ -31,8 +40,8 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, isExploded, ho
     /** Da quando Spazio è giù. */
     let heldSince: number | null = null;
     let lastStep = 0;
-    /** `plancia` = le impostazioni le ha aperte Tab; `uscita` = Esc le ha appena chiuse e il prossimo Tab entra nei pulsanti del sito. */
-    let tabbing: 'plancia' | 'uscita' | null = null;
+    /** Le impostazioni le ha aperte Tab: una volta chiuse, il Tab dopo entra nei pulsanti del sito. */
+    let isTabbing = false;
 
     const onKeyDown = (event: KeyboardEvent): void => {
       lastInput.current = 'key';
@@ -40,28 +49,29 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, isExploded, ho
       const target = event.target instanceof Element ? event.target : document.body;
       // Un menu a tendina aperto usa per sé frecce, Invio ed Esc.
       if (target.closest('option')) return;
+      // Nelle impostazioni si gira coi tasti quanto si vuole; un comando dato fuori di lì vuol dire che si è ripreso a giocare.
+      if (event.key !== 'Tab' && !MODIFIERS.has(event.key) && !store.get().overlayOpen) isTabbing = false;
       if (event.key === 'Escape') {
-        tabbing = tabbing === 'plancia' && store.get().overlayOpen ? 'uscita' : null;
         dispatch({ type: 'escape' });
         return;
       }
       if (target.closest('input, select, textarea, video')) return;
       const isOnControl = target.closest('button, a, summary') !== null;
-      const key = event.key.toLowerCase();
-      if (key !== 'tab') tabbing = null;
+      const key = keyOf(event);
       if (!latest.current.hotkeys && /^[a-z\d]$/.test(key)) return;
 
       switch (key) {
         case 'tab':
           // Tab apre le impostazioni solo a fuoco libero. Da lì in poi è il Tab di sempre: scorre le voci, e sulla tavola indice le vignette.
           if (!isStage || event.shiftKey || target !== document.body || store.get().indexOpen || store.get().overlayOpen) return;
-          if (tabbing === 'uscita') {
-            tabbing = null;
-            document.querySelector<HTMLElement>('.hud-top button')?.focus();
+          if (isTabbing) {
+            isTabbing = false;
+            // Dentro un mondo l'insegna non c'è: si comincia dal primo che si vede.
+            [...document.querySelectorAll<HTMLElement>('.hud-top button')].find((button) => button.checkVisibility?.({ visibilityProperty: true }) !== false)?.focus();
             break;
           }
           dispatch({ type: 'overlay', open: true });
-          tabbing = 'plancia';
+          isTabbing = true;
           break;
         case 'arrowleft':
         case 'a':
@@ -131,6 +141,7 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, isExploded, ho
     const onBlur = (): void => release(Infinity);
     const onPointerDown = (): void => {
       lastInput.current = 'pointer';
+      isTabbing = false;
     };
     const onClick = (event: MouseEvent): void => {
       // Dopo un click col mouse il pulsante non trattiene il fuoco: Spazio e Invio tornano scorciatoie.
@@ -139,7 +150,8 @@ export function useShortcuts(dispatch: Dispatch, { isStage, mode, isExploded, ho
     };
     const onHashChange = (): void => {
       const linked = projectFromUrl();
-      if (linked) dispatch({ type: 'open', id: linked.id });
+      // Aprendo e chiudendo le cose l'indirizzo cambia per conto suo, e il progetto è già quello.
+      if (linked && linked.id !== store.get().projectId) dispatch({ type: 'open', id: linked.id });
     };
 
     window.addEventListener('keydown', onKeyDown);

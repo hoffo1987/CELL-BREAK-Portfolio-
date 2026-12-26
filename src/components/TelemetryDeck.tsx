@@ -160,7 +160,7 @@ export function TelemetryDeck({ snapshot, dispatch, title = 'Impostazioni', guid
           </label>
         ))}
         <DeckAction label="Muto" value={muted ? 'Attivo' : 'Spento'} pressed={muted} onPress={() => dispatch({ type: 'mute' })} />
-        {snapshot.audio.found === 0 && <DeckValue label="Suoni del sito" value="Non ancora caricati" />}
+        {snapshot.audio.found === 0 && <DeckValue label="Suoni del sito" value={snapshot.audio.isReadable ? 'Non ancora caricati' : 'Questo browser non sa leggerli'} />}
         {import.meta.env.DEV && snapshot.audio.found > 0 && <DeckValue label="Sample trovati" value={`${snapshot.audio.found} su ${snapshot.audio.total}`} />}
 
         <h3 className="deck-group">Grafica</h3>

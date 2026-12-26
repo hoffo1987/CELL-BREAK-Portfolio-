@@ -17,6 +17,7 @@ import { EXPLODED_ZOOM, frameInArea, frameInHub, type FreeArea, type Framing, HU
 import { loadSet } from './sets';
 import { loadSketches, sketchOf } from './sketch';
 import { PencilSketch } from './sketch/PencilSketch';
+import glyphs from './title/glyphs.json';
 import type { GlyphFile } from './title/letters';
 import type { TitleBox, TitlePlace } from './title/shadow';
 import { loadWorld } from '../worlds/scenes';
@@ -303,8 +304,6 @@ export class CellBreakEngine {
       }
     }
     const { materials, renderer, scene, camera, reducedMotion } = this;
-    const { default: glyphs } = await import('./title/glyphs.json');
-    if (this.disposed) return;
     this.hub = new HubStage({ renderer, materials, scene, camera, bodies: this.pivot, glyphs: glyphs as unknown as GlyphFile, emit: (event) => this.hooks.onArtifactEvent(event), isWebGPU, reducedMotion }, this.composer);
     this.hub.resize(this.width, this.height);
     if (this.composer && !reducedMotion) {

@@ -86,12 +86,14 @@ export type Command =
 export type Dispatch = (command: Command) => void;
 
 const initialProject = projectFromUrl() ?? PROJECTS[0]!;
+/** La pagina si è ricaricata dentro un mondo: ci si ritrova lì. Lo ricorda la voce della cronologia (backButton.ts). */
+const isInside = (history.state as { isInside?: boolean } | null)?.isInside === true;
 
 let state: AppState = {
   projectId: initialProject.id,
   mode: initialProject.mode,
-  drawerOpen: false,
-  scene: 'hub',
+  drawerOpen: isInside,
+  scene: isInside ? 'still' : 'hub',
   overlayOpen: false,
   indexOpen: false,
   exploded: false,
@@ -110,7 +112,7 @@ let state: AppState = {
   telemetry: null,
   notice: null,
   controls: [],
-  audio: { found: 0, total: 0, hasMusic: false },
+  audio: { found: 0, total: 0, hasMusic: false, isReadable: true },
   track: null,
   pad: null,
   dualsense: 'off',

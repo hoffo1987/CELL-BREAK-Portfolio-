@@ -156,10 +156,8 @@
 .btn {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  /* Il pulsante si sposta sotto il dito: quest'area in più resta dove lui era, così un tocco sul bordo non va perso e il passaggio non sfarfalla. */
-  overflow-clip-margin: 0.4rem;
 }
+/* Il pulsante si sposta sotto il dito: quest'area in più resta dove lui era, così un tocco sul bordo non va perso e il passaggio non sfarfalla. */
 .btn::after {
   content: '';
   position: absolute;

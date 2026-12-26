@@ -21,7 +21,7 @@ import type { TitlePlace } from './title/shadow';
 
 /**
  * Set tenuti pronti: tutti, o sul telefono quanti ne ha il lato più lungo. Con un posto in meno, girando in tondo il prossimo è sempre
- * quello appena buttato. Uno pesa 2-3 MB, ricostruirlo ferma la pagina per decine di millisecondi.
+ * quello appena buttato. Uno pesa tra i 4 e i 5 MB, ricostruirlo ferma la pagina per decine di millisecondi.
  */
 const KEEP = { phone: 9, desk: 14 };
 const SHADOW_SIZE = 512;

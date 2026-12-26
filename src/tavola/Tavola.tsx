@@ -135,10 +135,14 @@ export function Tavola({ ref, open, projectId, canLive, hooks }: TavolaProps) {
     if (import.meta.env.DEV) Object.assign(window, { tavola: instance });
     const observer = new ResizeObserver(() => instance.resize());
     observer.observe(host);
-    void document.fonts.load('900 100px Anybody').then(() => {
-      forget();
-      instance.resize();
-    });
+    void document.fonts.load('900 100px Anybody').then(
+      () => {
+        forget();
+        instance.resize();
+      },
+      // Chi blocca i caratteri scaricati tiene quello di ripiego, già misurato.
+      () => undefined,
+    );
     return () => {
       observer.disconnect();
       instance.dispose();

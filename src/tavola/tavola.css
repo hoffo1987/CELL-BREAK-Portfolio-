@@ -10,6 +10,7 @@
   overflow: clip;
   visibility: hidden;
   color: var(--ink);
+  -webkit-user-select: none;
   user-select: none;
   touch-action: pinch-zoom;
   cursor: var(--cursor-brush, crosshair);

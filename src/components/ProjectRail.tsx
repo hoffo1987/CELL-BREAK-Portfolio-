@@ -5,6 +5,8 @@ import type { ProjectEntry } from '../types/project';
 interface ProjectRailProps {
   projects: ProjectEntry[];
   activeId: string;
+  /** Sotto le impostazioni aperte. */
+  isMute: boolean;
   onSelect(id: string): void;
   onHover(): void;
   /** Qualcuno ci si è fermato sopra, o lo sta premendo: probabilmente lo sceglierà. */
@@ -31,7 +33,7 @@ function Clipping({ project }: { project: ProjectEntry }) {
 const fitStretch = (title: string): number => Math.max(52, Math.min(96, 96 - (title.length - 9) * 7));
 
 /** Menu diagonale: ogni voce arretra lungo l'angolo del taglio, quella attiva esce dal foglio. */
-export function ProjectRail({ projects, activeId, onSelect, onHover, onIntent }: ProjectRailProps) {
+export function ProjectRail({ projects, activeId, isMute, onSelect, onHover, onIntent }: ProjectRailProps) {
   const list = useRef<HTMLUListElement>(null);
   const dwell = useRef(0);
 
@@ -55,7 +57,7 @@ export function ProjectRail({ projects, activeId, onSelect, onHover, onIntent }:
   }, [activeId, projects]);
 
   return (
-    <nav className="rail" aria-label="Progetti">
+    <nav className="rail" aria-label="Progetti" inert={isMute}>
       {/* Con la chiave, cambiando lato la striscia rifà la sua entrata. */}
       <ul ref={list} key={projects[0]?.mode} style={{ '--count': projects.length } as React.CSSProperties}>
         {projects.map((project, i) => (

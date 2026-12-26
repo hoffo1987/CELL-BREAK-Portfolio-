@@ -55,8 +55,12 @@ function audioFilesPlugin(): Plugin {
  * così il browser lo scarica insieme a lei e non quando è lei a chiederlo.
  */
 function bookAppPlugin(): Plugin {
+  let base = '/';
   return {
     name: 'cell-break:book-app',
+    configResolved(config) {
+      base = config.base;
+    },
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle, chunk }) {
@@ -70,7 +74,7 @@ function bookAppPlugin(): Plugin {
           entry.imports.forEach(visit);
         };
         for (const name of chunk?.dynamicImports ?? []) visit(name);
-        const book = (rel: string, file: string, attrs = {}): HtmlTagDescriptor => ({ tag: 'link', attrs: { rel, href: `/${file}`, ...attrs }, injectTo: 'head' });
+        const book = (rel: string, file: string, attrs = {}): HtmlTagDescriptor => ({ tag: 'link', attrs: { rel, href: `${base}${file}`, ...attrs }, injectTo: 'head' });
         return [...[...scripts].map((file) => book('modulepreload', file, { crossorigin: true })), ...[...styles].map((file) => book('preload', file, { as: 'style', crossorigin: true }))];
       },
     },

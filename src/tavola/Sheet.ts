@@ -117,6 +117,8 @@ export class Sheet {
   private titles: Lettering[] = [];
   private phase: SheetPhase = 'closed';
   private screen: Size = { width: 1, height: 1 };
+  /** La densità dello schermo per cui è stampata la pagina. */
+  private density = 1;
   private still: StillFrame = { x: 0, y: 0, height: 1 };
   private pad = 10;
   private view: View = RESTING;
@@ -125,6 +127,8 @@ export class Sheet {
   private from = 0;
   private clock = 0;
   private lead = 0;
+  /** La vignetta da cui si è usciti: «Torna» riporta lì, anche se intanto il palco ha dato vita ad altre. */
+  private home = 0;
   /** Il progetto che il palco sta mostrando, e la vignetta in cui lo si vede. */
   private onStage = 0;
   private alive: number | null = null;
@@ -203,7 +207,8 @@ export class Sheet {
     this.pad = isTall ? 8 : clamp(width * 0.0085, 9, 18);
     this.grid.resize(box, gutter);
     this.rest.resize(box, gutter);
-    this.printer?.resize(width, height, Math.min(2, window.devicePixelRatio || 1));
+    this.density = window.devicePixelRatio;
+    this.printer?.resize(width, height, Math.min(2, this.density || 1));
     this.titles = this.panels.map(({ project }, i) => this.letter(project, this.rest.cells[i]!));
     this.hooks.onTitles(this.titles);
     this.isDirty = true;
@@ -243,10 +248,11 @@ export class Sheet {
     this.dwell = 0;
     if (this.phase === 'closed') return;
     if (!canLive) {
-      this.ticket++;
-      this.calling = null;
+      this.recall();
       this.alive = null;
       this.placeStage(null);
+      // Il tuffo è già cominciato: la vignetta scelta va in scena anche senza 3D.
+      if (this.phase === 'entering' && this.lead !== this.onStage) void this.bring(this.lead);
     } else if (this.phase === 'open' && this.focused === this.onStage) this.wake(this.onStage);
     this.isDirty = true;
   }
@@ -255,17 +261,10 @@ export class Sheet {
   open(index: number): void {
     const wasClosed = this.phase === 'closed';
     if (this.isOpen) return;
+    // Ripensandoci a metà tuffo la tavola è ancora quella: se il palco sta preparando la vignetta scelta va avanti, e si esce sempre da dove si era entrati.
+    if (wasClosed || this.hasLanded) this.home = index;
     this.isKeyed = false;
     this.setPhase('opening');
-    if (!wasClosed && index !== this.onStage) {
-      // Ci si ripensa a metà tuffo, e nel frattempo il palco ha cambiato progetto.
-      this.ticket++;
-      this.calling = null;
-      this.lead = this.onStage = index;
-      this.alive = this.canLive ? index : null;
-      this.grid.focus(index, true);
-      this.hooks.onFocus(index, false);
-    }
     if (wasClosed) {
       this.lead = this.onStage = index;
       this.startPrinter();
@@ -301,8 +300,8 @@ export class Sheet {
     this.start();
   }
 
-  /** Dentro una vignetta: la camera ci si tuffa, e se il palco non mostra ancora quel progetto intanto si vede dipinta. */
-  enter(index = this.onStage): void {
+  /** Dentro una vignetta: la camera ci si tuffa, e se il palco non mostra ancora quel progetto intanto si vede dipinta. Senza dire quale, si torna in quella da cui si era usciti. */
+  enter(index = this.home): void {
     if (!this.isOpen) return;
     this.setPhase('entering');
     this.lead = index;
@@ -312,21 +311,24 @@ export class Sheet {
     this.from = this.progress;
     this.clock = 0;
     this.hasLanded = this.hasArrived = false;
-    if (this.onStage !== index) void this.bring(index);
-    else if (this.canLive) this.alive = index;
+    if (this.onStage !== index || this.calling === index) void this.bring(index);
+    else {
+      // Se il palco stava preparando un'altra vignetta, lascia stare: si resta su questa.
+      this.recall();
+      if (this.canLive) this.alive = index;
+    }
   }
 
-  /** Via la tavola, senza passaggi: il palco ha altro da mostrare. */
+  /** Via la tavola, senza passaggi: il palco ha altro da mostrare. Se stava ancora preparando la vignetta scelta, ce lo porta chi la toglie. */
   dismiss(): void {
     if (this.phase === 'closed') return;
-    this.ticket++;
-    this.calling = null;
     if (!this.hasLanded) this.hooks.onLanding(this.panels[this.onStage]!.project);
     if (!this.hasArrived) this.hooks.onArrival();
     this.finish();
   }
 
   private finish(): void {
+    this.recall();
     this.setPhase('closed');
     cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -442,6 +444,12 @@ export class Sheet {
     this.hooks.onAlive();
   }
 
+  /** Il palco non aspetta più il progetto che stava preparando. */
+  private recall(): void {
+    this.ticket++;
+    this.calling = null;
+  }
+
   /** Porta sul palco il progetto di una vignetta. Finché non è pronto, nell'altra il palco continua a girare. */
   private async bring(index: number): Promise<void> {
     if (this.calling === index) return;
@@ -480,6 +488,8 @@ export class Sheet {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
+    // Passando a un monitor di densità diversa le dimensioni CSS non cambiano: l'observer non se ne accorge.
+    if (this.density !== window.devicePixelRatio) this.resize();
     const dt = clamp((now - this.last) / 1000, 0, 1 / 20);
     this.last = now;
     this.step(dt);
@@ -567,10 +577,7 @@ export class Sheet {
     if (this.onStage === focused) {
       if (this.canLive && this.alive === null && this.calling === null) this.wake(focused);
       // La mano è tornata indietro mentre un altro progetto si preparava.
-      else if (this.calling !== null && this.calling !== focused) {
-        this.ticket++;
-        this.calling = null;
-      }
+      else if (this.calling !== null && this.calling !== focused) this.recall();
     } else if (this.canLive || this.options.reducedMotion) {
       this.dwell += dt;
       if (this.canLive && this.dwell > DWELL) void this.bring(focused);
@@ -690,7 +697,7 @@ export class Sheet {
 
   dispose(): void {
     if (this.phase !== 'closed') this.finish();
-    this.ticket++;
+    this.recall();
     this.elements.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.elements.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.printer?.dispose();

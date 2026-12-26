@@ -110,6 +110,7 @@
   font-weight: 900;
   line-height: 1;
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
 }
 .hero-line {
@@ -187,6 +188,7 @@
   /* Dove e quanto grande lo decide StageCanvas, con gli stessi conti della camera 3D. */
   position: absolute;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .stage-tip {
@@ -222,6 +224,7 @@
   transform: rotate(-6deg);
   transform-origin: 0 100%;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .cut-hint p {
@@ -310,6 +313,7 @@
   line-height: 1.1;
   text-align: start;
   text-decoration: none;
+  -webkit-user-select: none;
   user-select: none;
   transition: transform var(--t-out) var(--ease-snap-out), box-shadow var(--t-out) var(--ease-snap-out);
 }
@@ -800,9 +804,9 @@
 .callouts:not([data-on='true']) > * {
   visibility: hidden;
 }
-/* Con la scheda aperta i pezzi sono già elencati lì: sul palco resta solo l'oggetto. */
+/* Con la scheda aperta i pezzi sono già elencati lì: sul palco resta solo l'oggetto, e le targhette non si prendono i suoi tocchi. */
 .app[data-drawer='open'] .callouts {
-  opacity: 0;
+  visibility: hidden;
 }
 .callouts[data-on='true'] .callout {
   animation: ink-in 130ms steps(4, end) backwards;
@@ -941,9 +945,11 @@ button.callout[aria-pressed='true'] {
   font-weight: 700;
   text-align: start;
 }
-.ask-ideas button:hover {
-  background: var(--chalk);
-  color: var(--ink);
+@media (hover: hover) {
+  .ask-ideas button:hover {
+    background: var(--chalk);
+    color: var(--ink);
+  }
 }
 .ask-log p {
   max-width: 60ch;
@@ -976,11 +982,18 @@ button.callout[aria-pressed='true'] {
 
 /* ================================================================== overlay stile Ultrahand */
 
+/* Sopra un mondo o la tavola indice un tocco fuori dalle impostazioni le chiude. I comandi in cima restano buoni. */
+.ultra-out {
+  position: absolute;
+  inset: 0;
+}
 .ultra {
   position: absolute;
   z-index: 2;
   inset: 0 auto 0 0;
-  width: min(29rem, 100vw);
+  /* Col telefono sdraiato le voci cominciano dopo la tacca, il fondo arriva al bordo. */
+  width: min(29rem + env(safe-area-inset-left), 100vw);
+  padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -1051,8 +1064,10 @@ button.callout[aria-pressed='true'] {
   font-weight: 500;
   color: var(--panel-soft);
 }
-:is(button, label, summary).deck-row:hover {
-  background: var(--panel-lit);
+@media (hover: hover) {
+  :is(button, label, summary).deck-row:hover {
+    background: var(--panel-lit);
+  }
 }
 /* Il cursore di Ultrahand: cornice spessa attorno alla voce, mai un alone. */
 .deck-row:focus-visible,
@@ -1731,8 +1746,8 @@ label.deck-row:focus-within {
   .hud-top .music-switch {
     display: none;
   }
-  /* Sul telefono la plancia è a tutto schermo: la testata le lascia il posto. */
-  .app[data-overlay='open'] .hud-top {
+  /* Sul telefono la plancia è a tutto schermo: le lascia il posto tutto ciò che copre. */
+  .app[data-overlay='open'] :is(.hud-top, .brief, .callouts) {
     visibility: hidden;
   }
 

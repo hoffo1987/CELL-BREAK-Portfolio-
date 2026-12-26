@@ -26,6 +26,7 @@
   /* I mondi lasciano passare il puntatore verso l'oggetto: qui no. */
   pointer-events: auto;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .lightbox[open] {
@@ -106,6 +107,7 @@
   max-width: 62ch;
   flex: 1 1 18rem;
   text-wrap: pretty;
+  -webkit-user-select: text;
   user-select: text;
 }
 .lb-bar > div {
@@ -129,11 +131,17 @@
   border-radius: var(--lb-radius);
   cursor: pointer;
 }
-.lb-bar button:hover:not(:disabled),
 .lb-bar button:focus-visible {
   color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .lb-bar button:hover:not(:disabled) {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
 }
 .lb-bar button:disabled {
   opacity: 0.4;

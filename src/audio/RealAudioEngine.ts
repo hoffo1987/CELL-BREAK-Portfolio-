@@ -11,6 +11,8 @@ export interface AudioReport {
   total: number;
   /** C'è almeno un brano: senza, i comandi della musica non compaiono. */
   hasMusic: boolean;
+  /** Falso se i sample ci sono ma questo browser non sa leggerli. */
+  isReadable: boolean;
 }
 
 export interface TrackInfo {
@@ -19,6 +21,9 @@ export interface TrackInfo {
   /** Falso finché il primo brano si sta ancora scaricando, o aspetta un gesto. */
   sounding: boolean;
 }
+
+/** Perché la musica si è spenta da sé: l'ha fermata il sistema (una telefonata), oppure il brano non si è scaricato. */
+export type MusicStop = 'system' | 'missing';
 
 export interface PlayOptions {
   gain?: number;
@@ -30,7 +35,9 @@ export interface PlayOptions {
 interface Deck {
   path: string;
   source: AudioBufferSourceNode;
-  fade: GainNode;
+  /** Due rubinetti in fila, uno per entrare e uno per uscire: Firefox rifiuta una curva sopra a un'altra ancora in corso. */
+  fadeIn: GainNode;
+  fadeOut: GainNode;
   /** Punto del brano al momento `since`, per riprenderlo da dove si era fermato. */
   offset: number;
   since: number;
@@ -48,6 +55,8 @@ const SILENT = 0.0001;
 const PRELOAD_LANES = 4;
 /** Oltre questo ritardo, in ms, un suono arriva fuori tempo ed è meglio tacere. */
 const LATE_SOUND = 180;
+/** Se dopo tanti millisecondi l'audio è ancora fermo e non l'ha chiesto il sito, l'ha fermato il sistema. */
+const PAUSED_MS = 400;
 
 /** Rampe equal-power: la somma delle due potenze resta costante, nessun buco a metà dissolvenza. */
 const curve = (shape: (t: number) => number): Float32Array<ArrayBuffer> => {
@@ -56,12 +65,17 @@ const curve = (shape: (t: number) => number): Float32Array<ArrayBuffer> => {
   return out;
 };
 const FADE_IN = curve((t) => Math.sin((t * Math.PI) / 2));
+const FADE_OUT = curve((t) => Math.cos((t * Math.PI) / 2));
 
-/** Conta il nome, non l'estensione: ui_confirm.mp3 vale quanto ui_confirm.ogg. */
+/** Safari legge l'Ogg solo dalla versione 18.4. Gli altri formati li leggono tutti. */
+const TYPES: Readonly<Record<string, string>> = { ogg: 'audio/ogg; codecs=opus', opus: 'audio/ogg; codecs=opus', flac: 'audio/flac' };
+const unreadable = new Set(Object.keys(TYPES).filter((ext) => new Audio().canPlayType(TYPES[ext]!) === ''));
+
+/** Conta il nome, non l'estensione: ui_confirm.mp3 vale quanto ui_confirm.ogg. Un formato che il browser non legge è come se mancasse. */
 function resolveFile(path: string | undefined): string | null {
   if (!path) return null;
   const stem = path.replace(/\.\w+$/, '');
-  return EXTENSIONS.map((ext) => `${stem}.${ext}`).find((candidate) => Object.hasOwn(audioFiles, candidate)) ?? null;
+  return EXTENSIONS.map((ext) => (unreadable.has(ext) ? '' : `${stem}.${ext}`)).find((candidate) => Object.hasOwn(audioFiles, candidate)) ?? null;
 }
 
 const publicUrl = (path: string): string => `${import.meta.env.BASE_URL}${path.slice(1)}`;
@@ -89,6 +103,7 @@ function hold(param: AudioParam, now: number): void {
 export class RealAudioEngine {
   readonly report: AudioReport;
   onTrackChange: ((track: TrackInfo | null) => void) | null = null;
+  onMusicStop: ((reason: MusicStop) => void) | null = null;
 
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -115,6 +130,8 @@ export class RealAudioEngine {
   private mode: PortfolioMode = 'main';
   /** La musica si chiede: un sito non si mette a suonare da solo. Una volta accesa vale per tutti i progetti. */
   private isMusicOn = false;
+  /** L'audio è fermo perché l'ha chiesto il sito: la pagina non si vede. */
+  private isSuspended = false;
   private rate = 1;
   private openness = 1;
   private ducked = false;
@@ -143,7 +160,7 @@ export class RealAudioEngine {
       }
     }
     const hasMusic = [...themes.map((theme) => theme.file), ...projects.map(({ audio }) => audio.bgmUrl)].some((file) => resolveFile(file) !== null);
-    this.report = { found, total, hasMusic };
+    this.report = { found, total, hasMusic, isReadable: found > 0 || Object.keys(audioFiles).length === 0 };
     if (import.meta.env.DEV && missing.length > 0) {
       console.groupCollapsed(`[cell-break] audio: ${found} slot su ${total} hanno un sample, gli altri restano muti`);
       console.info(`Elenco completo in public/audio/README.md\n\n${missing.join('\n')}`);
@@ -214,6 +231,7 @@ export class RealAudioEngine {
           return buffer;
         } catch (error) {
           console.warn(`[cell-break] formato non leggibile da questo browser: ${path}`, error);
+          void opfsStore.dropAudio(path, audioFiles[path]!);
           return null;
         }
       })();
@@ -261,6 +279,7 @@ export class RealAudioEngine {
       lpf.connect(duckGain).connect(bgmBus).connect(compressor);
       compressor.connect(analyser).connect(master).connect(ctx.destination);
 
+      ctx.onstatechange = this.onStateChange;
       Object.assign(this, { ctx, analyser, master, sfxBus, bgmBus, duckGain, lpf });
       this.bins = new Uint8Array(analyser.frequencyBinCount);
       this.applyLevels(0);
@@ -280,8 +299,19 @@ export class RealAudioEngine {
     }
   }
 
+  /** Una telefonata o le cuffie staccate fermano l'audio senza chiedere: la musica si spegne del tutto, così non riparte da sola dall'altoparlante al prossimo tocco. */
+  private readonly onStateChange = (): void => {
+    this.onTrackChange?.(this.trackInfo);
+    const isPaused = (): boolean => this.isMusicOn && !this.isSuspended && this.ctx !== null && this.ctx.state !== 'running';
+    if (!isPaused()) return;
+    setTimeout(() => {
+      if (isPaused()) this.onMusicStop?.('system');
+    }, PAUSED_MS);
+  };
+
   /** Scheda nascosta: il contesto si ferma, il brano riprende dallo stesso punto. */
   setSuspended(suspended: boolean): void {
+    this.isSuspended = suspended;
     if (!this.ctx) return;
     void (suspended ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
   }
@@ -367,6 +397,9 @@ export class RealAudioEngine {
   setMusic(isOn: boolean): void {
     if (this.isMusicOn === isOn) return;
     this.isMusicOn = isOn;
+    // Su iPhone la levetta del silenzioso zittisce i siti: chi accende la musica la vuole sentire, come in un'app.
+    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+    if (audioSession) audioSession.type = isOn ? 'playback' : 'auto';
     this.syncMusic();
   }
 
@@ -404,7 +437,7 @@ export class RealAudioEngine {
     const isOwn = ownFile !== null && (this.wanted === ownFile || this.wanted === null);
     const theme = this.mode === 'main' ? 'Tema MAIN' : 'Tema B-SIDES';
     const playing = this.wanted !== null;
-    return { title: isOwn ? this.project.title : theme, playing, sounding: playing && this.deck !== null };
+    return { title: isOwn ? this.project.title : theme, playing, sounding: playing && this.deck !== null && this.ctx?.state === 'running' };
   }
 
   private get cutoff(): number {
@@ -447,8 +480,13 @@ export class RealAudioEngine {
     if (previous?.path === path) return;
     if (previous) this.stopDeck(previous);
     this[slot] = path && buffer ? this.startDeck(path, buffer, slot) : null;
+    if (slot === 'ambience') return;
     // Solo adesso si sente davvero: fino a qui il tasto diceva «arriva».
-    if (slot === 'deck') this.onTrackChange?.(this.trackInfo);
+    this.onTrackChange?.(this.trackInfo);
+    if (!path || buffer) return;
+    // Il brano non è arrivato. Chi lo riaccende lo fa riscaricare.
+    this.buffers.delete(path);
+    this.onMusicStop?.('missing');
   }
 
   private startDeck(path: string, buffer: AudioBuffer, slot: 'deck' | 'ambience'): Deck {
@@ -459,34 +497,29 @@ export class RealAudioEngine {
     source.loop = true;
     const rate = slot === 'deck' ? this.rate : 1;
     source.playbackRate.value = rate;
-    const fade = ctx.createGain();
-    fade.gain.value = 0;
+    const fadeIn = ctx.createGain();
+    const fadeOut = ctx.createGain();
+    fadeIn.gain.value = 0;
     const theme = Object.values(BGM).find((entry) => resolveFile(entry.file) === path);
     const level = slot === 'deck' ? (theme?.gain ?? 0.8) : 0.35;
-    fade.gain.setValueCurveAtTime(
+    fadeIn.gain.setValueCurveAtTime(
       FADE_IN.map((v) => v * level),
       now,
       CROSSFADE,
     );
-    source.connect(fade).connect(this.lpf!);
+    source.connect(fadeIn).connect(fadeOut).connect(this.lpf!);
     const offset = (this.positions.get(path) ?? 0) % buffer.duration;
     source.start(now, offset);
-    return { path, source, fade, offset, since: now, rate };
+    return { path, source, fadeIn, fadeOut, offset, since: now, rate };
   }
 
   private stopDeck(deck: Deck): void {
     const now = this.ctx!.currentTime;
     this.positions.set(deck.path, deck.offset + (now - deck.since) * deck.rate);
-    const from = deck.fade.gain.value;
-    deck.fade.gain.cancelScheduledValues(now);
-    deck.fade.gain.setValueCurveAtTime(
-      curve((t) => Math.cos((t * Math.PI) / 2) * from),
-      now,
-      CROSSFADE,
-    );
+    deck.fadeOut.gain.setValueCurveAtTime(FADE_OUT, now, CROSSFADE);
     deck.source.stop(now + CROSSFADE + 0.02);
     deck.source.onended = () => {
-      deck.fade.disconnect();
+      deck.fadeOut.disconnect();
       this.trimMusic(deck.path);
     };
   }

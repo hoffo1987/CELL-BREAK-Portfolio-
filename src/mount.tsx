@@ -7,9 +7,11 @@ import './styles/cutting-edge.css';
 import './styles/world-fonts.css';
 import './styles/worlds.css';
 import './styles/lightbox.css';
+import './styles/print.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { detectCapabilities } from './capabilities/detectCapabilities';
+import { PrintSheet } from './components/PrintSheet';
 
 if (detectCapabilities().paintWorklet) {
   CSS.paintWorklet
@@ -23,5 +25,10 @@ if (new URLSearchParams(location.search).get('view') === 'deck') {
   void import('./components/RegiaView').then(({ RegiaView }) => root.render(<RegiaView />));
 } else {
   // Niente StrictMode: il doppio montaggio creerebbe due renderer sullo stesso canvas.
-  root.render(<App />);
+  root.render(
+    <>
+      <App />
+      <PrintSheet />
+    </>,
+  );
 }

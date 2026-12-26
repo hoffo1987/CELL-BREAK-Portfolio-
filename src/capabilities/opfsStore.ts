@@ -70,6 +70,15 @@ export const opfsStore = {
     }
   },
 
+  /** Una copia rovinata non resta: la prossima volta si riscarica. */
+  async dropAudio(path: string, hash: string): Promise<void> {
+    try {
+      await (await openAudioDir())?.removeEntry(cacheName(path, hash));
+    } catch {
+      // Non c'era.
+    }
+  },
+
   /** Elimina le versioni dei sample che non esistono più nel sito. */
   async pruneAudio(files: Record<string, string>): Promise<void> {
     try {

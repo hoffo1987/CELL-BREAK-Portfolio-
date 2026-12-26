@@ -13,6 +13,8 @@ interface CalloutLayerProps {
   project: ProjectEntry;
   /** Senza 3D l'oggetto non si apre: i fili vanno ai pezzi della sua immagine ferma. */
   isStill: boolean;
+  /** Con le impostazioni aperte il Tab non ci passa: qualcuna è coperta. */
+  isMute: boolean;
 }
 
 interface Card {
@@ -294,7 +296,7 @@ class Board {
 }
 
 /** Le targhette dell'oggetto aperto: una per pezzo, legata da un filo. Va rimontata a ogni progetto. */
-export function CalloutLayer({ ref, project, isStill }: CalloutLayerProps) {
+export function CalloutLayer({ ref, project, isStill, isMute }: CalloutLayerProps) {
   const layer = useRef<HTMLDivElement>(null);
   const board = useRef<Board | null>(null);
   const isNamesOnly = useSyncExternalStore(onNamesOnly, () => NAMES_ONLY.matches);
@@ -332,7 +334,7 @@ export function CalloutLayer({ ref, project, isStill }: CalloutLayerProps) {
       {pieces.map(({ partId, label, detail }, i) => {
         const shared = { className: 'callout', 'data-card': partId, style: { '--i': i } as React.CSSProperties };
         return isNamesOnly ? (
-          <button key={partId} type="button" {...shared} aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+          <button key={partId} type="button" {...shared} tabIndex={isMute ? -1 : undefined} aria-pressed={i === chosen} onClick={() => setChosen(i)}>
             <b>{label}</b>
           </button>
         ) : (

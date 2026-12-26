@@ -113,8 +113,8 @@ export class PaintTrail {
     this.to.value.copy(this.next);
     this.at.copy(this.next);
     this.dry.value = dt * DRYING;
-    // Fermo, il pennello non carica; veloce, carica tutto.
-    this.load.value = Math.min(1, moved * 60);
+    // Fermo, il pennello non carica; veloce, carica tutto. Conta la velocità della mano, in schermi al secondo: la stessa a 60 e a 240 Hz.
+    this.load.value = Math.min(1, moved / Math.max(dt, 1e-3));
     this.previous.value = this.targets[0].texture;
     const before = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.targets[1]);

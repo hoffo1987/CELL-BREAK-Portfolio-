@@ -8,15 +8,15 @@
 }
 
 html {
-  /* Tutta l'interfaccia è in rem: cresce con lo schermo e rispetta la preferenza dell'utente. */
-  font-size: clamp(93.75%, 0.62vw + 0.68vh, 150%);
+  /* Tutta l'interfaccia è in rem. Cresce con lo schermo, ma quasi metà della misura viene dal carattere del browser: altrimenti ingrandire la pagina non ingrandirebbe le scritte. */
+  font-size: clamp(93.75%, 45% + 0.346vw + 0.38vh, 150%);
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
 }
 /* Sul telefono non si scende sotto i 16 px: più in piccolo si legge male, e iOS ingrandirebbe da sé la pagina toccando un campo. */
 @media (max-aspect-ratio: 1/1), (max-height: 520px) {
   html {
-    font-size: clamp(100%, 0.62vw + 0.68vh, 150%);
+    font-size: clamp(100%, 45% + 0.346vw + 0.38vh, 150%);
   }
 }
 
@@ -70,6 +70,14 @@ button {
 }
 [hidden] {
   display: none !important;
+}
+/* Molti comandi si tengono premuti: senza queste righe un iPhone selezionerebbe la scritta o aprirebbe la sua lente. */
+button,
+summary,
+.stage {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 :focus-visible {
@@ -172,12 +180,16 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after,
+  /* Da sole: un browser che non le conosce butterebbe tutta la regola qui sotto. */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+  }
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
     animation-duration: 1ms !important;
     /* Un'animazione senza fine, ridotta a 1 ms, sfarfallerebbe: qui fa un giro solo. */
     animation-iteration-count: 1 !important;

@@ -133,7 +133,7 @@ function createLastOne({ kit, live, interactSfx, emit }: ArtifactContext): Artif
     const pronta = immagini.get(i);
     if (pronta) return pronta;
     const img = new Image();
-    img.src = `/models/last-one/arena-${i}.webp`;
+    img.src = `${import.meta.env.BASE_URL}models/last-one/arena-${i}.webp`;
     const arrivo = img.decode().then(() => img);
     arrivo.catch(() => immagini.delete(i));
     immagini.set(i, arrivo);

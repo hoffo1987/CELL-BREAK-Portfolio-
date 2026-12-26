@@ -249,9 +249,15 @@ export class TitleRig {
     this.paint();
   }
 
+  /** La mesh resta sempre la stessa: buttandola, il renderer butterebbe con lei lo shader del titolo e lo ricompilerebbe nel fotogramma del taglio. */
   private rebuild(): void {
-    this.scrap();
-    this.mesh = new THREE.Mesh(this.letters.build(this.all.map((letter) => letter.char)), this.material);
+    const geometry = this.letters.build(this.all.map((letter) => letter.char));
+    if (this.mesh) {
+      this.mesh.geometry.dispose();
+      this.mesh.geometry = geometry;
+      return;
+    }
+    this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.name = 'titolo:lettere';
     this.mesh.frustumCulled = false;
     this.mesh.raycast = () => undefined;
@@ -446,15 +452,8 @@ export class TitleRig {
     for (; index < MAX_LETTERS; index++) this.place[index]!.z = 0;
   }
 
-  /** Il renderer si tiene ogni mesh disegnata finché non è lei a dire che ha finito. */
-  private scrap(): void {
-    this.mesh?.geometry.dispose();
-    this.mesh?.dispose();
-    this.mesh?.removeFromParent();
-  }
-
   dispose(): void {
-    this.scrap();
+    this.mesh?.geometry.dispose();
     this.material.dispose();
     this.root.removeFromParent();
   }

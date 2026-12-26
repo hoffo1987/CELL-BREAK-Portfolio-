@@ -1,8 +1,11 @@
 import data from '../data/projects.json';
 import type { PortfolioMode, ProjectEntry, ProjectsFile } from '../types/project';
 
-/** Unico punto di lettura di projects.json: tutto il sito deriva da qui. */
-export const { projects: PROJECTS } = data as unknown as ProjectsFile;
+/** Unico punto di lettura di projects.json: tutto il sito deriva da qui. Le schermate prendono già l'indirizzo giusto anche se il sito sta in una sottocartella. */
+export const PROJECTS: readonly ProjectEntry[] = (data as unknown as ProjectsFile).projects.map((project) => ({
+  ...project,
+  shots: project.shots.map((shot) => ({ ...shot, src: `${import.meta.env.BASE_URL}${shot.src.replace(/^\//, '')}` })),
+}));
 
 const byId = new Map(PROJECTS.map((project) => [project.id, project]));
 
@@ -38,5 +41,6 @@ export function projectFromUrl(): ProjectEntry | null {
 export function writeProjectUrl(project: ProjectEntry): void {
   const path = /^(.*)\/projects\/[^/]+\/?$/.exec(location.pathname);
   const url = path ? `${path[1]}/projects/${project.slug}${location.search}` : `${location.pathname}${location.search}#${project.slug}`;
-  history.replaceState(null, '', url);
+  // Lo stato della voce serve al tasto Indietro: qui cambia solo l'indirizzo.
+  history.replaceState(history.state, '', url);
 }

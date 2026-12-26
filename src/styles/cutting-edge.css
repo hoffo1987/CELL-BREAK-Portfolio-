@@ -79,8 +79,11 @@
 /* ---------------------------------------------------------------- 5. menu diagonale senza indici inline, scheda agganciata */
 
 @supports (margin-left: calc(sibling-index() * 1px)) {
-  .rail li {
-    margin-left: calc((sibling-count() - sibling-index() + 1) * var(--row) * var(--tan));
+  /* Dove il menu è una striscia che scorre non c'è diagonale da seguire. */
+  @media not ((max-aspect-ratio: 1/1) or (max-height: 520px)) {
+    .rail li {
+      margin-left: calc((sibling-count() - sibling-index() + 1) * var(--row) * var(--tan));
+    }
   }
   .callout {
     animation-delay: calc(sibling-index() * 28ms);
@@ -90,7 +93,6 @@
 @supports (container-type: scroll-state) {
   @media (max-aspect-ratio: 1/1), (max-height: 520px) {
     .rail li {
-      margin-left: 0;
       container-type: scroll-state;
     }
     /* La voce al centro del menu si solleva mentre scorre, prima ancora di essere scelta. */
@@ -170,7 +172,8 @@
 
 @media (forced-colors: active) {
   .rail-item,
-  .brief :is(h2, p) {
+  .brief :is(h2, p),
+  .cut-hint p {
     -webkit-text-stroke: 0;
   }
   .btn:is([aria-pressed='true'], [data-on='true']),

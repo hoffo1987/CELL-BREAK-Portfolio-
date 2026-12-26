@@ -1,6 +1,7 @@
 import { createContext, type PointerEvent, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { clamp } from '../engine/physics';
+import { useBackButton } from '../state/backButton';
 import type { ArtifactType, ProjectShot } from '../types/project';
 
 interface Viewing {
@@ -154,6 +155,8 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
       () => element.close(),
     );
   };
+
+  useBackButton(true, close);
 
   useLayoutEffect(() => {
     const element = dialog.current!;

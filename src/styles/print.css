@@ -1,0 +1,87 @@
+/* Sulla carta va la scheda del progetto (PrintSheet.tsx), in nero, senza palco né comandi. */
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm 18mm;
+  }
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: none;
+  }
+  body {
+    color: #000;
+    font: 400 10.5pt/1.5 var(--text);
+  }
+  #root {
+    position: static;
+  }
+  .app,
+  #cover,
+  .lightbox {
+    display: none !important;
+  }
+
+  .print-sheet {
+    display: block;
+    max-width: 68ch;
+    margin: 0 auto;
+    print-color-adjust: exact;
+  }
+  .print-sheet header {
+    margin-bottom: 7mm;
+    padding-bottom: 4mm;
+    border-bottom: 1.6mm solid var(--accent);
+  }
+  .print-sheet h1 {
+    font-size: 34pt;
+    font-stretch: 110%;
+  }
+  .print-sheet header p {
+    margin-top: 3mm;
+    font-weight: 600;
+  }
+  .print-lead {
+    font-size: 12.5pt;
+    line-height: 1.45;
+  }
+  .print-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 8mm;
+    margin: 6mm 0;
+  }
+  .print-facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.2mm solid #000;
+    break-inside: avoid;
+  }
+  .print-facts dd {
+    font-weight: 700;
+    text-align: end;
+  }
+  .print-sheet h2 {
+    margin: 7mm 0 2.5mm;
+    font-size: 14pt;
+    font-stretch: 110%;
+    break-after: avoid;
+  }
+  .print-sheet :is(li, section p) {
+    margin-bottom: 2mm;
+    orphans: 3;
+    widows: 3;
+  }
+  .print-links {
+    margin-top: 7mm;
+    padding-top: 3mm;
+    border-top: 0.4mm solid #000;
+  }
+}

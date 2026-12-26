@@ -54,5 +54,6 @@ export function squareUv(uv: Vec2Node): Vec2Node {
 /** Passaggio di riserva: la lama diagonale del sito di base. */
 export function slashWipe(uv: Vec2Node, progress: FloatNode): WorldWipe {
   const along = uv.x.add(uv.y.sub(0.5).mul(0.25));
-  return { mask: float(1).sub(along.step(progress.mul(1.3).sub(0.14)).oneMinus()) as unknown as FloatNode };
+  // `a.step(b)` vale 1 dove `a` ha superato `b`: il mondo sta dalla parte che la lama ha già passato.
+  return { mask: float(1).sub(along.step(progress.mul(1.3).sub(0.14))) as unknown as FloatNode };
 }
