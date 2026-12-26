@@ -322,9 +322,3 @@ export function torus(radius: number, thickness: number, arc = Math.PI * 2, segm
 
 /** Ruota un cilindro (asse Y) perché guardi la camera (asse Z). */
 export const FACE_FRONT: Vec3 = [Math.PI / 2, 0, 0];
-
-/** Testa di vite a croce, rivolta verso +Z. */
-export function addScrew(target: SolidGroup, at: Vec3, radius = 0.04): void {
-  target.add(cylinder(radius, radius, 0.03, 12, 0.006), 'steel', { at, rot: FACE_FRONT });
-  target.add(box(radius * 1.3, radius * 0.32, 0.012, 0), 'rubber', { at: [at[0], at[1], at[2] + 0.016], rot: [0, 0, 0.6] });
-}
