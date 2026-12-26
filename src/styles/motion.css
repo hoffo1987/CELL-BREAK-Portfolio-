@@ -47,6 +47,25 @@
 .arriving {
   animation: tape-out 320ms var(--ease-snap-out);
 }
+/* La nota sul taglio si stampa da destra, dove il gesto comincia: prima la linea, poi la scritta. Il taglierino lo muove CutHint.tsx. */
+@keyframes print-back {
+  from {
+    clip-path: inset(-3rem 0 -3rem 100%);
+  }
+  to {
+    clip-path: inset(-3rem 0 -3rem -1rem);
+  }
+}
+.cut-line {
+  animation: print-back 420ms 500ms steps(9) backwards;
+}
+.cut-hint p {
+  animation: slice-in 420ms var(--ease-snap-out) backwards;
+}
+/* Quando la frase cambia, invece, risponde subito. */
+.cut-hint[data-fresh='true'] p {
+  animation-delay: 760ms;
+}
 .state > span,
 .state > b {
   display: inline-block;

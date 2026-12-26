@@ -7,6 +7,7 @@ export interface Preferences {
   muted: boolean;
   music: boolean;
   hotkeys: boolean;
+  hasCut: boolean;
   flat: boolean;
   quality: RenderQuality;
   palette: ThemeOverride | null;

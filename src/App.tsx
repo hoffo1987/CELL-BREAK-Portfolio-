@@ -70,6 +70,8 @@ const setOf = (project: ProjectEntry): React.CSSProperties =>
   ({ '--set': `url("${setUrl(project, '')}")`, '--set-tall': `url("${setUrl(project, '-tall')}")`, '--set-lines': `url("${setUrl(project, '-panel')}")` }) as React.CSSProperties;
 
 type Panel = 'drawerOpen' | 'overlayOpen' | 'indexOpen';
+/** Dopo tanti cambi fatti in un altro modo la nota sul taglio si toglie, fino alla prossima visita: chi guarda sa già girare. */
+const DETOURS = 3;
 /** Pixel di rotella, in un colpo solo, per arretrare sulla tavola indice o rientrare in una vignetta. */
 const WHEEL_REACH = 240;
 /** Comandi che cambiano la scena: se la tavola indice sta ancora finendo il suo tuffo, si toglie di mezzo. */
@@ -119,6 +121,7 @@ export function App() {
   const popoutView = useApp((s) => s.popout);
   const regia = useApp((s) => s.regia);
   const scene = useApp((s) => s.scene);
+  const hasCut = useApp((s) => s.hasCut);
 
   const project = projectById(projectId);
   const rail = useMemo(() => railProjects(mode), [mode]);
@@ -137,6 +140,8 @@ export function App() {
   const [ask, setAsk] = useState<AskAvailability | null>(null);
   /** L'oggetto si fa attendere. */
   const [isLate, setLate] = useState(false);
+  /** Quanti cambi di progetto sono arrivati da menu, tasti o indice. */
+  const [detours, setDetours] = useState(0);
   /** Sopra a tutto c'è ancora la copertina: i comandi aspettano fuori dallo schermo. */
   const [isCovered, setCovered] = useState(() => cover !== null);
   const popout = usePopOut();
@@ -166,6 +171,7 @@ export function App() {
   /** Pagina e palco passano insieme a un altro progetto. Si risolve quando il suo oggetto è in scena, o quando la sua immagine ne ha preso il posto. */
   const present = async (next: ProjectEntry, { mode, direction, blow }: Omit<CutTarget, 'projectId'> & { blow?: CutBlow }): Promise<void> => {
     if (next.mode === 'main') lastMain.current = next.id;
+    if (!store.get().hasCut) setDetours((count) => count + 1);
     // L'avviso di un oggetto non scaricato parla del progetto che si sta lasciando.
     flushSync(() => store.set({ projectId: next.id, mode, exploded: false, ...(store.get().isMissing && { notice: null }) }));
     engine.current?.setExplode(0);
@@ -532,7 +538,10 @@ export function App() {
     onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
     freeArea,
     onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
-    onSlash: step,
+    onSlash(direction, angle) {
+      if (!store.get().hasCut) store.set({ hasCut: true });
+      step(direction, angle);
+    },
     onReady(instance) {
       const state = store.get();
       engine.current = instance;
@@ -791,6 +800,8 @@ export function App() {
   /** Con i tasti rapidi spenti la lettera non va promessa. */
   const withKey = (name: string, key: string): string => (hotkeys ? `${name} (${key})` : name);
 
+  const isAtRest = stage !== 'loading' && scene === 'hub' && !isCovered && !isAwaiting && !indexOpen && !overlayOpen && !exploded && !regia;
+
   // Senza 3D l'oggetto non si apre: si leggono i nomi dei suoi pezzi.
   const pieces = flat ? (exploded ? 'Chiudi i pezzi' : 'Pezzi') : exploded ? 'Ricomponi' : 'Smonta';
 
@@ -828,7 +839,7 @@ export function App() {
         )}
       </div>
 
-      <StageCanvas project={project} flat={flat} ready={stage === 'ready'} isVacant={isAwaiting && !isPainted} hooks={stageHooks} />
+      <StageCanvas project={project} flat={flat} ready={stage === 'ready'} isVacant={isAwaiting && !isPainted} isTeaching={isAtRest && !hasCut && detours < DETOURS} hooks={stageHooks} />
       {(!flat || exploded) && <CalloutLayer key={project.id} ref={callouts} project={project} isStill={flat} />}
       <Tavola ref={tavola} open={indexOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
 

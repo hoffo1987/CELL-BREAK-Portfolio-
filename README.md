@@ -30,7 +30,7 @@ npm run preview  # prova la build in dist/
 | Impostazioni | `Tab` | Create / View |
 | Chiudi | `Esc` | ○ / B |
 
-Con il mouse: trascina l'oggetto per girarlo, usa i suoi tasti, tocca i pezzi del set che dicono il loro nome, oppure taglia lo sfondo con un gesto veloce per cambiare progetto. La rotella allontana la camera fino alla tavola indice e, in avanti, rientra nella vignetta scelta. Sul telefono valgono gli stessi gesti col dito.
+Con il mouse: trascina l'oggetto per girarlo, usa i suoi tasti, tocca i pezzi del set che dicono il loro nome, oppure taglia lo sfondo con un gesto veloce per cambiare progetto: la prima volta una nota sul palco fa vedere come, e al primo taglio riuscito sparisce. La rotella allontana la camera fino alla tavola indice e, in avanti, rientra nella vignetta scelta. Sul telefono valgono gli stessi gesti col dito.
 
 `Tab` apre le impostazioni solo se il fuoco non è già su un pulsante; lì dentro torna un `Tab` normale. `Esc` le chiude e il `Tab` dopo entra nei comandi del sito, così la navigazione da tastiera resta completa. L'elenco di gesti e tasti è in cima alle impostazioni, alla voce «Comandi». Lettere e numeri si spengono da lì, «Tasti rapidi»: serve a chi detta a voce.
 

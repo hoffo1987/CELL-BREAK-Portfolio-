@@ -5,6 +5,7 @@ import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
 import { type FreeArea, squareOf } from '../engine/rest';
 import type { ProjectEntry } from '../types/project';
 import { hubGap } from '../worlds/freeArea';
+import { CutHint } from './CutHint';
 import { InkSlash } from './inkSlash';
 import { restOn, titleBox, watchSpace } from './titlePlace';
 
@@ -39,6 +40,8 @@ interface StageCanvasProps {
   ready: boolean;
   /** Il palco è vuoto e non sa disegnare lo schizzo di chi arriva: intanto si vede la sua immagine. */
   isVacant: boolean;
+  /** Chi guarda non ha ancora mai tagliato, e la base è ferma: la nota gli insegna il gesto. */
+  isTeaching: boolean;
   hooks: StageHooks;
 }
 
@@ -60,8 +63,16 @@ interface PointerSession {
 const CURSOR = { press: 'pointer', hold: 'pointer', 'drag-y': 'ns-resize' } as const;
 /** Pixel al millisecondo oltre i quali un gesto sullo sfondo diventa un taglio. */
 const SLASH_SPEED = 0.7;
+/** Per quanto la nota dice che il gesto era giusto ma lento. */
+const SLOW_MS = 2600;
 
-export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanvasProps) {
+/** Il gesto è abbastanza lungo, e più orizzontale che verticale. */
+function isSwipe({ startX, startY }: PointerSession, x: number, y: number, width: number): boolean {
+  const reach = Math.min(320, Math.max(90, width * 0.14));
+  return Math.abs(x - startX) > Math.max(reach, Math.abs(y - startY) * 1.1);
+}
+
+export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks }: StageCanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const inkCanvas = useRef<HTMLCanvasElement>(null);
@@ -73,6 +84,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
   const latest = useRef(hooks);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [isSlow, setSlow] = useState(false);
   /** Interruttore di diagnosi `?gl`, oppure secondo tentativo dopo una caduta di WebGPU. */
   const [forceWebGL, setForceWebGL] = useState(() => new URLSearchParams(location.search).has('gl'));
 
@@ -250,12 +262,10 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
         const [sx, sy] = point(sample);
         ink.current?.add(sx, sy, sample.timeStamp + offset);
       }
-      const reach = Math.min(320, Math.max(90, stage.current!.clientWidth * 0.14));
       const dx = x - s.startX;
-      const isSwipe = Math.abs(dx) > reach && Math.abs(dx) > Math.abs(y - s.startY) * 1.1;
       // Conta la punta di velocità oppure la media: con pochi campioni al secondo la prima da sola mente.
       const average = Math.abs(dx) / Math.max(1, event.timeStamp - s.startTime);
-      if (!s.cut && isSwipe && Math.max(Math.abs(s.vx), average) > SLASH_SPEED) {
+      if (!s.cut && isSwipe(s, x, y, stage.current!.clientWidth) && Math.max(Math.abs(s.vx), average) > SLASH_SPEED) {
         s.cut = true;
         hooks.onSlash(dx < 0 ? 1 : -1, Math.atan2(y - s.startY, dx));
       }
@@ -273,6 +283,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
     setDragging(false);
     if (s.target === 'empty') {
       if (!s.moved && !flat && event.type !== 'pointercancel') engine.current?.tap(s.startX, s.startY);
+      if (isTeaching && !s.cut) setSlow(isSwipe(s, s.x, s.y, stage.current!.clientWidth));
       if (event.pointerType === 'touch') engine.current?.gazeAway();
       return;
     }
@@ -283,6 +294,12 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
     engine.current?.pointerUp(idle ? 0 : s.vx * 1000, idle ? 0 : s.vy * 1000, !isTap);
     if (event.pointerType !== 'mouse') engine.current?.pointerLeave();
   };
+
+  useEffect(() => {
+    if (!isSlow) return;
+    const timer = setTimeout(() => setSlow(false), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [isSlow]);
 
   // Stessa inquadratura della camera 3D: la scena vera prende il posto dell'immagine senza salti.
   const showPoster = flat || !ready || isVacant;
@@ -331,6 +348,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
         <canvas key={String(forceWebGL)} ref={canvas} aria-hidden="true" />
         <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
       </div>
+      {isTeaching && <CutHint isSlow={isSlow} ink={() => ink.current} isBusy={() => session.current !== null} />}
       {/* Fuori dal palco: il nome di quello che si tocca resta leggibile anche sopra i comandi. */}
       <div ref={tip} className="stage-tip" hidden={flat || !control || dragging} aria-hidden="true">
         {control?.label}

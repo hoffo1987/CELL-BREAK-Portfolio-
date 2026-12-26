@@ -23,6 +23,8 @@ export interface AppState {
   levels: MixerLevels;
   /** Lettere e numeri comandano il palco. Chi detta a voce le spegne: ogni parola sarebbe una raffica di comandi. */
   hotkeys: boolean;
+  /** Ha già cambiato progetto con un taglio: la nota che insegna il gesto non serve più. Finché le preferenze non si sono lette si dà per vero. */
+  hasCut: boolean;
   /** Flat Mode: render loop fermo, sito navigabile in 2D. */
   flat: boolean;
   /** Flat Mode si è accesa da sola perché l'oggetto non si è scaricato: dura fino al prossimo progetto. */
@@ -97,6 +99,7 @@ let state: AppState = {
   music: false,
   levels: { master: 0.9, sfx: 0.9, bgm: 0.7 },
   hotkeys: true,
+  hasCut: true,
   flat: false,
   isMissing: false,
   quality: 'auto',

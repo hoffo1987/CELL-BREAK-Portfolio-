@@ -27,13 +27,14 @@ function readable(saved: Partial<Preferences>): Partial<AppState> {
   if (typeof saved.muted === 'boolean') patch.muted = saved.muted;
   if (typeof saved.music === 'boolean') patch.music = saved.music;
   if (typeof saved.hotkeys === 'boolean') patch.hotkeys = saved.hotkeys;
+  patch.hasCut = saved.hasCut === true;
   if (typeof saved.flat === 'boolean') patch.flat = saved.flat;
   if (saved.quality && QUALITIES.includes(saved.quality)) patch.quality = saved.quality;
   if (isPalette(saved.palette)) patch.palette = saved.palette;
   return patch;
 }
 
-const pick = ({ levels, muted, music, hotkeys, flat, quality, palette }: AppState): Preferences => ({ levels, muted, music, hotkeys, flat, quality, palette });
+const pick = ({ levels, muted, music, hotkeys, hasCut, flat, quality, palette }: AppState): Preferences => ({ levels, muted, music, hotkeys, hasCut, flat, quality, palette });
 
 /**
  * Carica le preferenze e poi salva ogni cambiamento. `apply` riceve solo i valori validi.
