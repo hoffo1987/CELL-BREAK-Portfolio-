@@ -337,7 +337,7 @@ export function CalloutLayer({ ref, project, isStill }: CalloutLayerProps) {
           </button>
         ) : (
           <article key={partId} {...shared}>
-            <h3>{label}</h3>
+            <h2>{label}</h2>
             <p>{detail}</p>
           </article>
         );

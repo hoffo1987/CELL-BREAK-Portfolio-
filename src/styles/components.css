@@ -845,7 +845,7 @@
   padding: 0.6rem 0.8rem 0.7rem;
   will-change: transform;
 }
-.callout :is(h3, b) {
+.callout :is(h2, b) {
   display: block;
   text-wrap: balance;
   font-size: 1.12rem;
@@ -1595,7 +1595,7 @@ label.deck-row:focus-within {
   .callout {
     width: min(14rem, 18vw);
   }
-  .callout :is(h3, b) {
+  .callout :is(h2, b) {
     font-size: 1rem;
   }
   .callout p {
