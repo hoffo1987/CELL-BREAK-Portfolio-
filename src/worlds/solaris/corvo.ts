@@ -31,6 +31,8 @@ const PERCHES: Readonly<Record<string, readonly [at: Triple, facing: number, fro
  */
 const LAP: readonly Triple[] = [[0.3, 0.72, 1.12], [0.05, 0.86, 1.5], [-0.28, 0.8, 1.22]];
 const LAP_TIME = 3.2;
+/** Il posto sul giogo, dall'asse di oscillazione. */
+const ON_YOKE: Triple = [0.3, 0.56, 0];
 /** Quanto si tiene lontano dai bordi. */
 const EDGE = 0.1;
 const FRAMES = 12;
@@ -66,6 +68,7 @@ export class Corvo implements Corner {
   constructor(
     private readonly tools: Tools,
     private readonly camera: THREE.PerspectiveCamera,
+    private readonly yoke: THREE.Object3D,
   ) {
     const { keep, stage, emit } = tools;
     const mesh = (build: (heap: Heap) => void): THREE.Mesh => {
@@ -186,6 +189,13 @@ export class Corvo implements Corner {
     this.isFrightened = false;
   }
 
+  /** Il giogo gira con l'oggetto e smontandolo sale: chi ci sta sopra, o ci sta tornando, va con lui. */
+  private ride(): void {
+    const { matrixWorld } = this.yoke;
+    (this.flight < 0 ? this.at : this.to).set(...ON_YOKE).applyMatrix4(matrixWorld);
+    this.facing = PERCHES['']![1] + Math.atan2(matrixWorld.elements[8]!, matrixWorld.elements[10]!);
+  }
+
   update(frame: WorldFrame): void {
     const { dt, time, reducedMotion } = frame;
     let here = '';
@@ -197,10 +207,11 @@ export class Corvo implements Corner {
       if (reducedMotion) this.land(here);
       else this.follow(here);
     }
+    if (this.perch === '') this.ride();
     this.clock += dt;
     const beat = Math.floor(this.clock * FRAMES);
     if (this.flight >= 0) this.fly(dt, beat);
-    else this.sit(reducedMotion ? 0 : beat, time);
+    else this.sit(reducedMotion ? 0 : beat, reducedMotion ? 0 : time);
     this.spot.copy(this.body.position);
     // Dove non c'è, non lo si può nemmeno toccare.
     this.spot.y += this.body.visible ? 0.18 : -99;

@@ -19,7 +19,7 @@ interface MemoryProps {
   story: string;
   cues: Cues;
   note: string;
-  /** Senza 3D le campane non suonano. */
+  /** Senza 3D non suona niente: né le campane né la pagina. */
   isLive: boolean;
   onFate(fate: Fate): void;
 }
@@ -36,8 +36,11 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
   }, [text, cues]);
   const [fate, setFate] = useState<Fate>('aperto');
   const [left, setLeft] = useState(count);
+  const title = useRef<HTMLHeadingElement>(null);
   const recover = useRef<HTMLButtonElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
+  /** «Brucia» è stato premuto da tastiera: il pulsante se ne va, e il fuoco deve trovare quello dopo. */
+  const isByKey = useRef(false);
   const isWhole = fate === 'aperto' || fate === 'custodito';
 
   const choose = (next: Fate): void => {
@@ -62,7 +65,13 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
     };
   }, [fate, count]);
   useEffect(() => {
-    if (fate === 'bruciato') recover.current?.focus({ preventScroll: true });
+    // Dopo il mouse Spazio e Invio sono scorciatoie (vedi `useShortcuts`): il fuoco non si tocca.
+    if (!isByKey.current) return;
+    // Mentre brucia i pulsanti sono spenti: si aspetta sul titolo, perché a fuoco perso Tab aprirebbe le impostazioni.
+    if (fate === 'brucia') title.current?.focus({ preventScroll: true });
+    // Chi intanto è andato altrove ci resta.
+    const here = document.activeElement;
+    if (fate === 'bruciato' && (here === title.current || here === document.body)) recover.current?.focus({ preventScroll: true });
   }, [fate]);
 
   const heat = (at: number): string | undefined => (at >= left ? 'cenere' : at >= left - 2 ? 'fiamma' : at >= left - HOT ? 'brace' : undefined);
@@ -70,7 +79,9 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
   return (
     <article id={id} className="sf-win sf-memory" data-shot={shot} data-fate={fate} data-reveal>
       <span className="sf-ribbon" aria-hidden="true" />
-      <h3 tabIndex={-1}>{story.slice(0, cut)}</h3>
+      <h3 ref={title} tabIndex={-1}>
+        {story.slice(0, cut)}
+      </h3>
       <div className="sf-page" aria-live="polite" aria-busy={fate === 'brucia'}>
         <p className="sf-prose" aria-hidden={fate === 'bruciato' || undefined}>
           {isWhole ? (
@@ -102,10 +113,10 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
           <button
             type="button"
             ref={recover}
-            onClick={() => {
+            onClick={({ detail }) => {
               setLeft(count);
               choose('aperto');
-              requestAnimationFrame(() => keep.current?.focus({ preventScroll: true }));
+              if (detail === 0) requestAnimationFrame(() => keep.current?.focus({ preventScroll: true }));
             }}
           >
             <strong>Riprendilo.</strong> Nel gioco non si può, qui sì.
@@ -117,7 +128,7 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
               ref={keep}
               aria-pressed={fate === 'custodito'}
               onClick={() => {
-                if (fate !== 'custodito') memories.kept++;
+                if (isLive && fate !== 'custodito') memories.kept++;
                 choose(fate === 'custodito' ? 'aperto' : 'custodito');
               }}
             >
@@ -125,7 +136,8 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={({ detail }) => {
+                isByKey.current = detail === 0;
                 if (isCalm()) setLeft(0);
                 choose(isCalm() ? 'bruciato' : 'brucia');
               }}

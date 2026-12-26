@@ -18,8 +18,6 @@ export interface Plan {
   half: readonly [w: number, h: number];
   /** Camera in bolla rivolta da questa parte: 0 = al tramonto, positivo = verso ponente. Senza, punta dritta al bersaglio. */
   facing?: number;
-  /** Quanto ci si sporge col puntatore, in metri. */
-  lean?: number;
   /** Che ora è: 0 = notte, 0.5 = il tramonto di quando si arriva, 1 = sole. Leggendo si fa sera. */
   day: number;
   /** Se da qui si vede la luna che sorge. */
@@ -30,7 +28,7 @@ export interface Plan {
   upright?: Partial<Pick<Plan, 'eye' | 'target' | 'half'>>;
 }
 
-/** Tutto ciò che serve a mettere la camera, da mescolare allo stesso modo. `lx` e `ly` sono dove finisce l'asse ottico, in mezzi schermi. */
+/** Tutto ciò che serve a mettere la camera, da mescolare allo stesso modo. `lx` e `ly` sono dove finisce l'asse ottico, in mezzi schermi; `lean` è quanto ci si sporge col puntatore, in metri. */
 const FIELDS = ['x', 'y', 'z', 'yaw', 'pitch', 'tan', 'lx', 'ly', 'depth', 'lean', 'day', 'moonrise'] as const;
 type Pose = Record<(typeof FIELDS)[number], number>;
 const blank = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, tan: REST_TAN, lx: 0, ly: 0, depth: 9, lean: 0, day: 0.5, moonrise: 0 });
@@ -80,7 +78,7 @@ export class Regia<Name extends string> {
     const { left, top, right, bottom } = freeArea();
     const free = { w: Math.max(0.15, right - left), h: Math.max(0.15, bottom - top), x: left + right - 1, y: 1 - top - bottom };
     for (const { plan, pose } of this.stations) {
-      const { eye, target, half, facing, lean = 0.12, day, moonrise = 0 } = aspect < 1 ? { ...plan, ...plan.upright } : plan;
+      const { eye, target, half, facing, day, moonrise = 0 } = aspect < 1 ? { ...plan, ...plan.upright } : plan;
       arm.set(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
       pose.yaw = facing ?? Math.atan2(-arm.x, -arm.z);
       pose.pitch = facing === undefined ? Math.atan2(arm.y, Math.hypot(arm.x, arm.z)) : 0;
@@ -90,7 +88,7 @@ export class Regia<Name extends string> {
       [pose.x, pose.y, pose.z] = eye;
       pose.lx = arm.x / (pose.depth * pose.tan * aspect) - free.x;
       pose.ly = arm.y / (pose.depth * pose.tan) - free.y;
-      pose.lean = lean;
+      pose.lean = 0.12;
       pose.day = day;
       pose.moonrise = moonrise;
     }

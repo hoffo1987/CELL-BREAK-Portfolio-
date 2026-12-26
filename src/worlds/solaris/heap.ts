@@ -9,7 +9,6 @@ interface Place {
   at?: Triple;
   /** Rotazione in radianti, prima di spostare. */
   turn?: Triple;
-  scale?: number | Triple;
   /** Pezzi con numeri diversi hanno una linea nera in mezzo, come gli sprite del gioco. 0 = senza contorno. */
   part?: number;
   /** Quanta luce prende: sotto 1 sta in un angolo buio. Nelle fiamme (`brace`) è invece il numero della lanterna. */
@@ -22,9 +21,6 @@ interface Place {
 
 const matrix = new THREE.Matrix4();
 const euler = new THREE.Euler();
-const turned = new THREE.Quaternion();
-const spot = new THREE.Vector3();
-const size = new THREE.Vector3();
 const OTHERS: Record<Axis, readonly [Axis, Axis]> = { x: ['y', 'z'], y: ['x', 'z'], z: ['x', 'y'] };
 
 /**
@@ -34,7 +30,7 @@ const OTHERS: Record<Axis, readonly [Axis, Axis]> = { x: ['y', 'z'], y: ['x', 'z
 export class Heap {
   private readonly pieces: THREE.BufferGeometry[] = [];
 
-  add(ramp: RowName, geometry: THREE.BufferGeometry, { at = [0, 0, 0], turn = [0, 0, 0], scale = 1, part = 0, shade = 1, grain = 'x', isPlain = false }: Place = {}): this {
+  add(ramp: RowName, geometry: THREE.BufferGeometry, { at = [0, 0, 0], turn = [0, 0, 0], part = 0, shade = 1, grain = 'x', isPlain = false }: Place = {}): this {
     const plain = geometry.index ? geometry.toNonIndexed() : geometry;
     if (plain !== geometry) geometry.dispose();
     const position = plain.getAttribute('position');
@@ -52,7 +48,7 @@ export class Heap {
       map[i * 2 + 1] = p[b];
       data.set([row(ramp) + (isPlain ? 0.25 : 0), part, shade], i * 3);
     }
-    plain.applyMatrix4(matrix.compose(spot.set(...at), turned.setFromEuler(euler.set(...turn)), typeof scale === 'number' ? size.setScalar(scale) : size.set(...scale)));
+    plain.applyMatrix4(matrix.makeRotationFromEuler(euler.set(...turn)).setPosition(...at));
     for (const name of Object.keys(plain.attributes)) if (name !== 'position' && name !== 'normal') plain.deleteAttribute(name);
     plain.setAttribute('aMap', new THREE.BufferAttribute(map, 2));
     plain.setAttribute('aData', new THREE.BufferAttribute(data, 3));
@@ -61,13 +57,13 @@ export class Heap {
   }
 
   /** `at` è il centro. */
-  box(ramp: RowName, at: Triple, [w, h, d]: Triple, place: Omit<Place, 'at' | 'scale'> = {}): this {
+  box(ramp: RowName, at: Triple, [w, h, d]: Triple, place: Omit<Place, 'at'> = {}): this {
     const grain = place.grain ?? (h > w && h > d ? 'y' : d > w ? 'z' : 'x');
     return this.add(ramp, new THREE.BoxGeometry(w, h, d), { ...place, at, grain });
   }
 
   /** Un'asta quadrata fra due punti: tiranti, saette, fili. */
-  bar(ramp: RowName, from: Triple, to: Triple, width: number, place: Omit<Place, 'at' | 'turn' | 'scale'> = {}): this {
+  bar(ramp: RowName, from: Triple, to: Triple, width: number, place: Omit<Place, 'at' | 'turn'> = {}): this {
     const a = new THREE.Vector3(...from);
     const b = new THREE.Vector3(...to);
     const geometry = new THREE.BoxGeometry(a.distanceTo(b), width, width);
@@ -76,7 +72,7 @@ export class Heap {
     return this.add(ramp, geometry, { ...place, at: a.add(b).multiplyScalar(0.5).toArray() });
   }
 
-  rope(ramp: RowName, points: readonly Triple[], radius: number, segments: number, place: Omit<Place, 'at' | 'turn' | 'scale'> = {}): this {
+  rope(ramp: RowName, points: readonly Triple[], radius: number, segments: number, place: Omit<Place, 'at' | 'turn'> = {}): this {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
     return this.add(ramp, new THREE.TubeGeometry(curve, segments, radius, 5, false), place);
   }

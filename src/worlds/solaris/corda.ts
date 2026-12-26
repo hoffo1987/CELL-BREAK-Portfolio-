@@ -40,13 +40,11 @@ export class Corda {
   strain = 0;
   private readonly arm: THREE.Mesh;
   private readonly nodes = Array.from({ length: NODES }, () => new THREE.Vector4(0, 0, END.z, 0));
-  /** x e y di ogni nodo adesso e un passo fa: la corda sta in un piano. */
+  /** x e y di ogni nodo adesso e un passo fa: la corda sta in un piano, alla profondità del capo del braccio. */
   private readonly now = new Float32Array(NODES * 2);
   private readonly past = new Float32Array(NODES * 2);
-  /** Capo del braccio adesso; perno, e capo del braccio come lo lascerebbe l'oggetto da solo. */
+  /** Capo del braccio adesso. */
   private readonly anchor = new THREE.Vector3();
-  private readonly hinge = new THREE.Vector3();
-  private readonly idle = new THREE.Vector3();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   private readonly hand = new THREE.Vector3();
   private readonly hit = new THREE.Vector3();
@@ -108,7 +106,7 @@ export class Corda {
   near(ray: THREE.Ray, finger: number): number {
     let best = Infinity;
     for (let i = 3; i < NODES; i++) {
-      this.hit.set(this.now[i * 2]!, this.now[i * 2 + 1]!, END.z);
+      this.hit.set(this.now[i * 2]!, this.now[i * 2 + 1]!, this.anchor.z);
       const isGrip = i >= GRIP[0] && i <= GRIP[1] + 0.5;
       const size = Math.max(isGrip ? 0.3 : 0.17, ray.origin.distanceTo(this.hit) * finger);
       const away = ray.distanceToPoint(this.hit) / size;
@@ -158,47 +156,45 @@ export class Corda {
   /** Dov'è adesso la presa di lana. */
   get sally(): THREE.Vector3 {
     const i = Math.round((GRIP[0] + GRIP[1]) / 2) * 2;
-    return this.hit.set(this.now[i]!, this.now[i + 1]!, END.z);
+    return this.hit.set(this.now[i]!, this.now[i + 1]!, this.anchor.z);
   }
 
   private reach(ray: THREE.Ray): boolean {
-    this.plane.constant = -END.z;
+    this.plane.constant = -this.anchor.z;
     return ray.intersectPlane(this.plane, this.hit) !== null;
   }
 
   /** Va chiamata dopo l'oggetto: aggiunge la spinta della mano ai pezzi che lui ha appena messo in posa. */
   update({ dt, explode, reducedMotion }: WorldFrame): void {
-    const { arm, beam, hinge, idle, nodes, now } = this;
+    const { anchor, arm, beam, nodes, now } = this;
     this.carry = Math.min(0.1, this.carry + dt);
     // Smontando, il braccio si stacca dal giogo e porta la fune di lato: se no passerebbe davanti al Sol e in mezzo al panno.
     const aside = Math.max(0, explode) * ASIDE;
     beam.updateWorldMatrix(true, false);
-    hinge.setFromMatrixPosition(beam.matrixWorld);
-    idle.copy(END).applyMatrix4(beam.matrixWorld);
-    idle.x += aside;
-    this.findAnchor();
-    if (!this.isLaid) this.lay();
+    this.findAnchor(aside);
+    // Col movimento ridotto la fune si muove solo in mano: per il resto pende dritta e ferma.
+    if (!this.isLaid || (reducedMotion && this.held < 0)) this.lay();
     while (this.carry >= STEP) {
       this.carry -= STEP;
       this.swing();
-      this.findAnchor();
+      this.findAnchor(aside);
       this.pull();
     }
     if (!reducedMotion) this.pose();
     beam.updateWorldMatrix(true, false);
     arm.matrix.copy(beam.matrixWorld);
     arm.matrix.elements[12]! += aside;
-    for (let i = 0; i < NODES; i++) nodes[i]!.set(now[i * 2]!, now[i * 2 + 1]!, END.z, 0);
+    for (let i = 0; i < NODES; i++) nodes[i]!.set(now[i * 2]!, now[i * 2 + 1]!, anchor.z, 0);
   }
 
-  /** Dove la mano ha portato il capo del braccio. */
-  private findAnchor(): void {
-    const { anchor, hinge, idle } = this;
-    const x = idle.x - hinge.x;
-    const y = idle.y - hinge.y;
-    const sin = Math.sin(this.angle);
-    const cos = Math.cos(this.angle);
-    anchor.set(hinge.x + x * cos - y * sin, hinge.y + x * sin + y * cos, END.z);
+  /** Dove la mano ha portato il capo del braccio. Col movimento ridotto il braccio non si china, e la fune gli resta attaccata. */
+  private findAnchor(aside: number): void {
+    const { anchor, beam, tools } = this;
+    const angle = tools.reducedMotion ? 0 : this.angle;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    anchor.set(END.x * cos - END.y * sin, END.x * sin + END.y * cos, END.z).applyMatrix4(beam.matrixWorld);
+    anchor.x += aside;
   }
 
   /** Quanto la mano tira la fune oltre la sua lunghezza, in metri. */

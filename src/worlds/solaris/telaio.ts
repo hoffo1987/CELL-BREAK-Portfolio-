@@ -114,6 +114,7 @@ export class Telaio implements Corner {
   readonly touches: readonly Touch[];
   private readonly slots = QUEUE.map((_, i) => new Spring({ stiffness: 90, damping: 15 }, i));
   private readonly lifts = QUEUE.map(() => new Spring({ stiffness: 120, damping: 17 }, 0));
+  private readonly springs = [...this.slots, ...this.lifts];
   /** x, y, insegna, acceso. */
   private readonly cards: THREE.InstancedBufferAttribute;
   private readonly arrival = new Arrival('ordito');
@@ -187,7 +188,6 @@ export class Telaio implements Corner {
     for (const slot of this.slots) slot.target = slot === first ? CELLS - 1 : slot.target - 1;
     this.lifts[this.slots.indexOf(first)]!.kick(9);
     this.tools.emit({ type: 'sfx', id: 'wood_block', gain: 0.5, rate: 0.9 });
-    if (this.tools.reducedMotion) for (const slot of this.slots) slot.snap(slot.target);
   }
 
   private setOrder(isDelayed: boolean): void {
@@ -199,7 +199,6 @@ export class Telaio implements Corner {
       const next = (isDelayed ? DELAYED : back)[now]!;
       slot.target = next;
       if (Math.abs(next - now) > 1) this.lifts[i]!.kick(8);
-      if (this.tools.reducedMotion) slot.snap(next);
     });
   }
 
@@ -214,11 +213,12 @@ export class Telaio implements Corner {
   }
 
   update(frame: WorldFrame): void {
-    const { dt, time, cue } = frame;
+    const { dt, time, cue, reducedMotion } = frame;
+    // Prima di fermarsi qui sotto: è da lontano che l'arrivo torna pronto.
+    if (this.arrival.check(frame)) this.wait = 0.7;
     if (frame.shot('ordito') < 0.02) return;
     // La navetta va e viene fra i fili.
-    if (!frame.reducedMotion) this.shuttle.position.x = WALK.x + Math.sin(time * 0.55) * 3.4;
-    if (this.arrival.check(frame)) this.wait = 0.7;
+    if (!reducedMotion) this.shuttle.position.x = WALK.x + Math.sin(time * 0.55) * 3.4;
     if (this.wait > 0) {
       this.wait -= dt;
       if (this.wait <= 0) this.preview = 2.6;
@@ -226,10 +226,12 @@ export class Telaio implements Corner {
     this.preview = Math.max(0, this.preview - dt);
     this.setOrder(cue === 'fila' || this.preview > 0);
     let isMoving = false;
-    for (const spring of this.slots) isMoving = !spring.settled || isMoving;
-    for (const spring of this.lifts) isMoving = !spring.settled || isMoving;
-    for (const spring of this.slots) spring.step(dt);
-    for (const spring of this.lifts) spring.step(dt);
+    for (const spring of this.springs) {
+      isMoving = !spring.settled || isMoving;
+      // Col movimento ridotto i teli sono già al loro posto, senza saltare.
+      if (reducedMotion) spring.snap(spring.target);
+      else spring.step(dt);
+    }
     if (isMoving) this.write();
   }
 

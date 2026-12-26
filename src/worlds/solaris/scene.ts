@@ -111,7 +111,7 @@ function createWorld({ rig, renderer, camera, reducedMotion, signal, emit }: Wor
 
   const lamps = new Lanterne(tools);
   const bells = new Campane(tools);
-  const crow = new Corvo(tools, camera);
+  const crow = new Corvo(tools, camera, rig.root.getObjectByName('trave')!);
   const corners: Corner[] = [
     lamps,
     bells,
@@ -234,7 +234,7 @@ function createWorld({ rig, renderer, camera, reducedMotion, signal, emit }: Wor
         strikes = state.strikes;
         ring();
       }
-      light.wave.value += dt * (7 + light.wave.value * 0.75);
+      if (light.waveLight.value > 0) light.wave.value += dt * (7 + light.wave.value * 0.75);
       light.waveLight.value = Math.max(0, light.waveLight.value - dt / 3.4);
       light.flash.value = Math.max(0, light.flash.value - dt / 1.6);
       sparks.step(dt);

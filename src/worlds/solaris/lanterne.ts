@@ -19,7 +19,7 @@ export class Lanterne implements Corner {
   readonly group = new THREE.Group();
   readonly touches: Touch[];
   readonly marks = { lanterne: FLAMES.slice(FIRST_ON_BRIDGE, CANDLE).map(([x, y, z]): Mark => [x, y + 1.1, z]) };
-  /** Quello che ha deciso la mano, finché non cambia la sera: null = nessuno le ha toccate. */
+  /** Quello che ha deciso la mano: null = nessuno le ha toccate. Per le otto del ponte vale fino al prossimo La. */
   private readonly choice: (boolean | null)[] = FLAMES.map(() => null);
   private isEvening = false;
   /** Secondi da quando le otto hanno cominciato ad accendersi. */

@@ -99,6 +99,9 @@ export class Leggio implements Corner {
   private isBurning = false;
   private wait = 0;
   private sprayed = 0;
+  /** L'ultima parola indicata nella scheda, e quella che comanda ancora: la mano sul libro la scavalca finché non cambia. */
+  private cue: string | null = null;
+  private order: string | null = null;
   private readonly spot = new THREE.Vector3();
   private readonly right = new THREE.Object3D();
 
@@ -124,6 +127,7 @@ export class Leggio implements Corner {
       at: LECTERN.clone().add(new THREE.Vector3(0, 1.1, 0)),
       radius: 0.62,
       act: () => {
+        this.order = null;
         const isWhole = this.burnt.value === 0;
         if (isWhole) this.burn();
         else this.rewrite();
@@ -172,8 +176,9 @@ export class Leggio implements Corner {
       if (this.wait <= 0 && !this.isBurning) this.burn();
     }
     // Le parole della scheda comandano la pagina: «custodito» la riscrive, «brucia» la brucia.
-    if (frame.cue === 'custodito' && this.burnt.value > 0) this.rewrite();
-    if (frame.cue === 'brucia' && this.burnt.value === 0 && !this.isBurning) this.burn();
+    if (frame.cue !== this.cue) this.cue = this.order = frame.cue;
+    if (this.order === 'custodito' && this.burnt.value > 0) this.rewrite();
+    if (this.order === 'brucia' && this.burnt.value === 0 && !this.isBurning) this.burn();
     if (!this.isBurning) return;
     this.burnt.value = Math.min(1, this.burnt.value + frame.dt / this.seconds);
     // Una brace ogni due parole, dal punto in cui la riga sta bruciando.
@@ -192,6 +197,7 @@ export class Leggio implements Corner {
     this.burnt.value = 0;
     this.isBurning = false;
     this.wait = 0;
+    this.cue = this.order = null;
     this.touches[0]!.label = 'Brucia la pagina';
   }
 }

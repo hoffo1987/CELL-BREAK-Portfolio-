@@ -24,7 +24,8 @@
 }
 .lightbox[data-world='solaris'] .lb-bar {
   width: fit-content;
-  max-width: calc(100% - 2 * var(--sf-gap));
+  /* Di traverso resta fuori dalle tacche, come il resto della scheda. */
+  max-width: calc(100% - 2 * max(var(--sf-gap), env(safe-area-inset-left), env(safe-area-inset-right)));
   margin: 0 auto calc(env(safe-area-inset-bottom) + var(--sf-gap));
   padding: 0.5rem 0.6rem 0.5rem 1.1rem;
   background:
@@ -97,6 +98,18 @@
   }
   .lightbox[data-world='solaris'] .lb-bar button::before {
     display: none;
+  }
+}
+/* Su un telefono stretto «Chiudi» finirebbe sopra la cornice, e poi fuori dallo schermo. */
+@media (max-width: 380px) {
+  .lightbox[data-world='solaris'] .lb-bar > div {
+    gap: 0;
+  }
+  .lightbox[data-world='solaris'] .lb-bar span {
+    min-width: 0;
+  }
+  .lightbox[data-world='solaris'] .lb-bar button {
+    padding: 0 clamp(0px, 5vw - 14px, 0.35rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {

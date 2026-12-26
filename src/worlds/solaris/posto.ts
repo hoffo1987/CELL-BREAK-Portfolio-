@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { ArtifactEvent, ControlKind } from '../../engine/artifacts/types';
+import type { ArtifactEvent } from '../../engine/artifacts/types';
 import type { Vec3Node, WorldFrame } from '../../engine/worlds/types';
 import type { Faville } from './faville';
 import type { Light } from './luce';
@@ -27,7 +27,6 @@ export interface Touch {
   readonly id: string;
   /** Dice cosa succede toccando: può cambiare dopo ogni tocco. */
   label: string;
-  readonly kind?: ControlKind;
   readonly at: THREE.Vector3;
   readonly radius: number;
   /** Fin da quanto lontano lo si può toccare, in metri. Di norma solo stando lì davanti. */
@@ -53,14 +52,11 @@ export interface Corner {
 export class Arrival {
   private isThere = false;
 
-  constructor(
-    private readonly name: string,
-    private readonly nearly = 0.86,
-  ) {}
+  constructor(private readonly name: string) {}
 
   check(frame: WorldFrame): boolean {
     const weight = frame.shot(this.name);
-    if (!this.isThere && weight > this.nearly) {
+    if (!this.isThere && weight > 0.86) {
       this.isThere = true;
       return true;
     }

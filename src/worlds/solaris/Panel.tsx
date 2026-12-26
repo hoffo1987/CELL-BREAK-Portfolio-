@@ -84,10 +84,12 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
     const edge = parseFloat(getComputedStyle(root).scrollPaddingTop);
     const above = Math.max(edge, Math.min(root.clientHeight * EYES, root.clientHeight - height - edge));
     root.scrollTo({ top: root.scrollTop + top - root.getBoundingClientRect().top - above, behavior: isCalm() ? 'auto' : 'smooth' });
-    win.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+    win.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true });
   };
 
   const rules = project.features.filter(({ title }) => !PLACES[title]);
+  /** Senza 3D non ci sono comandi, e le campane non suonano. */
+  const isLive = controls.length > 0;
 
   return (
     <>
@@ -136,7 +138,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         )}
 
         <section id="sf-gioco" className="sf-win sf-cover" data-shot="" data-reveal>
-          <h2>{project.title}</h2>
+          <h2 tabIndex={-1}>{project.title}</h2>
           <p className="sf-kind">
             {project.kind}, {project.period}
           </p>
@@ -209,10 +211,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             story={project.stories[i]!}
             cues={cues}
             note={note}
-            isLive={controls.length > 0}
+            isLive={isLive}
             onFate={(fate) => {
               setFates((all) => ({ ...all, [i]: fate }));
-              if (fate === 'brucia' || fate === 'bruciato') dispatch({ type: 'control', id: control, phase: 'down' });
+              if (isLive && (fate === 'brucia' || fate === 'bruciato')) dispatch({ type: 'control', id: control, phase: 'down' });
             }}
           />
         ))}
@@ -255,7 +257,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       {/* Le stesse voci dei comandi comuni: qui ognuna indica anche la campana che suona. */}
       <div className="sf-commands">
-        {controls.length > 0 && (
+        {isLive && (
           <p>
             <span>{project.interactiveHint}</span> <span>Ora tira la fune: la campana suona il La.</span>
           </p>

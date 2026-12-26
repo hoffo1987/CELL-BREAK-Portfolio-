@@ -454,9 +454,14 @@
   .sf-commands span .w-key::after {
     right: 3px;
   }
+  /* Senza 3D resta un tasto solo: largo abbastanza per il dito. */
+  .world[data-world='solaris'] .sf-commands .w-controls > .w-key:only-child {
+    grid-column: 1 / -1;
+    padding-inline: 0.8rem;
+  }
 }
-/* Su un telefono piccolo di traverso una fila sola finirebbe fuori dal riquadro: due e due. */
-@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+/* Su un telefono di traverso una fila sola finirebbe fuori dal riquadro: due e due. I più larghi perdono spazio per le tacche. */
+@media (max-width: 960px) and (min-aspect-ratio: 1/1) {
   .sf-commands .w-controls {
     grid: auto-flow / repeat(2, minmax(0, 1fr));
     justify-content: stretch;
@@ -464,10 +469,6 @@
   .world[data-world='solaris'] .sf-commands .w-key {
     padding-inline: 0;
     font-size: min(16px, 2.4vw);
-  }
-  .sf-commands .w-key:only-child {
-    grid-column: 1 / -1;
-    padding-inline: 0.8rem;
   }
   /* Più stretto di così la campanella finirebbe sul nome della nota. */
   @media (max-width: 620px) {
@@ -477,6 +478,19 @@
     .sf-commands span .w-key::after {
       display: none;
     }
+  }
+}
+/* In piedi, su un telefono stretto, la fila uscirebbe dal riquadro: «Ricomponi» è più lungo di «Smonta». */
+@media (max-width: 400px) and (max-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] .sf-commands .w-key {
+    padding-inline: clamp(0px, 5vw - 16px, 0.2rem);
+    font-size: min(16px, 4vw);
+  }
+  .world[data-world='solaris'] .sf-commands span .w-key {
+    padding-right: calc(9 * var(--px) + 4px);
+  }
+  .sf-commands span .w-key::after {
+    right: 0;
   }
 }
 @media (max-aspect-ratio: 1/1) {

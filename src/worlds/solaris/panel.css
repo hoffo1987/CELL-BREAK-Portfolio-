@@ -195,7 +195,7 @@
   margin-bottom: 0.7rem;
 }
 /* Il fuoco ci arriva solo dall'Ordito, che mostra già dove si è. */
-.sf-pages h3:focus-visible {
+.sf-pages :is(h2, h3):focus-visible {
   outline: none;
   box-shadow: none;
 }
@@ -434,7 +434,7 @@ button.sf-cue:is(:hover, :focus-visible) > span,
     --sf-row: 1.8rem;
   }
 }
-@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+@media (max-width: 960px) and (min-aspect-ratio: 1/1) {
   .world[data-world='solaris'] {
     --sf-width: clamp(380px, 65.4vw, 452px);
     --sf-commands: 10rem;
