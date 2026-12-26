@@ -1,0 +1,459 @@
+/* SOLARIS FRACTA: tutto ciò che si preme. Le voci sono quelle del menu del gioco: il rombo d'oro sta accanto a quella scelta. */
+
+:is(.sf-exit, .sf-commands .w-key, .sf-choices button, .sf-end .w-pager button, .sf-end .ask button) {
+  position: relative;
+  min-height: 44px;
+  color: var(--sf-avorio);
+  font: 600 max(1.06rem, 16px)/1.25 var(--sf-voce);
+  text-align: start;
+  background: none;
+  border: var(--px) solid transparent;
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+:is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button, .sf-end .ask button) {
+  clip-path: var(--sf-tacca);
+}
+:is(.sf-exit, .sf-commands .w-key) {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.world[data-world='solaris'] .sf-exit {
+  flex: none;
+  padding: 0 0.9rem;
+  border-width: var(--sf-filo);
+}
+
+/* ------------------------------------------------------------ il rombo */
+
+:is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button)::before {
+  content: '';
+  position: absolute;
+  left: 0.45rem;
+  top: 50%;
+  width: calc(7 * var(--px));
+  height: calc(7 * var(--px));
+  margin-top: calc(-3.5 * var(--px));
+  background: url('./sprite/rombo.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+  transform: translateX(calc(-3 * var(--px)));
+  transition: transform 120ms steps(3);
+}
+:is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button):is(:focus-visible, [aria-pressed='true'])::before {
+  opacity: 1;
+  transform: none;
+}
+.world[data-world='solaris'] :is(.w-key, .sf-choices button, .w-pager button, .ask button, .ask input, .w-links a, .sf-exit, .sf-ordito button):focus-visible {
+  color: var(--sf-chiaro);
+  outline: none;
+  border-color: var(--sf-oro);
+  box-shadow: inset 0 0 0 var(--px) var(--sf-notte), inset 0 0 0 calc(2 * var(--px)) var(--sf-oro);
+}
+:is(.sf-commands .w-key, .sf-choices button)[aria-pressed='true'] {
+  color: var(--sf-chiaro);
+  background-color: rgb(220 185 78 / 0.18);
+  border-color: var(--sf-oro);
+}
+@media (hover: hover) {
+  .world[data-world='solaris'] :is(.w-key, .sf-choices button, .w-pager button, .ask button):hover {
+    color: var(--sf-chiaro);
+    background-color: rgb(220 185 78 / 0.16);
+  }
+  :is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button):hover::before {
+    opacity: 1;
+    transform: none;
+  }
+  .world[data-world='solaris'] :is(.sf-exit, .sf-ordito button):hover {
+    color: var(--sf-chiaro);
+  }
+  .sf-parts dl > div:hover {
+    background-color: rgb(220 185 78 / 0.16);
+  }
+  .sf-pages img:hover {
+    border-color: var(--sf-oro);
+  }
+}
+.sf-pages img:focus-visible {
+  border-color: var(--sf-chiaro);
+  outline: calc(2 * var(--px)) solid var(--sf-oro);
+}
+.world[data-world='solaris'] :is(.w-key, .sf-choices button, .w-pager button, .ask button, .sf-ordito button):active {
+  background-color: rgb(220 185 78 / 0.34);
+}
+
+/* ------------------------------------------------------------ i comandi: tre campanelle, spente finché non si sente la loro nota */
+
+.sf-commands p {
+  display: grid;
+  padding: 0 0.6rem 0.3rem;
+  color: var(--sf-argento);
+  font: italic 400 1.28rem/1.2 var(--sf-prosa);
+}
+/* Due righe nello stesso posto: ritrovato il La, quella che dice come fare lascia il posto a che cosa farne. */
+.sf-commands p > span {
+  grid-area: 1 / 1;
+  opacity: clamp(0, 1 - var(--voce, 0) * 100, 1);
+}
+.sf-commands p > span:last-child {
+  opacity: clamp(0, var(--voce, 0) * 100 - 99, 1);
+}
+.sf-commands .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+}
+.sf-commands .w-key {
+  padding: 0 0.9rem 0 2.15rem;
+  white-space: nowrap;
+}
+.sf-commands span .w-key {
+  padding-right: 2.5rem;
+}
+.sf-commands span .w-key::after {
+  --sf-lato: calc(9 * var(--px));
+  content: '';
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  width: var(--sf-lato);
+  height: var(--sf-lato);
+  margin-top: calc(-4.5 * var(--px));
+  background:
+    url('./sprite/campanella-oro.png') 0 0 / var(--sf-lato) calc(var(--sf-lato) * var(--sf-suona, 0)) no-repeat,
+    url('./sprite/campanella.png') 0 0 / var(--sf-lato) var(--sf-lato) no-repeat;
+  image-rendering: pixelated;
+}
+.sf-commands span:nth-child(1) {
+  --sf-suona: clamp(0, var(--note, 0), 1);
+}
+.sf-commands span:nth-child(2) {
+  --sf-suona: clamp(0, var(--note, 0) - 1, 1);
+}
+.sf-commands span:nth-child(3) {
+  --sf-suona: clamp(0, var(--voce, 0) * 100, 1);
+}
+/* Il La è spento come «Continua» nel menu senza salvataggi, finché la campana è muta. */
+.sf-commands span:nth-child(3) .w-key:not(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--sf-chiaro) calc(var(--voce, 0) * 100%), var(--sf-spento));
+}
+
+/* ------------------------------------------------------------ l'Ordito */
+
+.sf-ordito {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sf-ordito ol {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  list-style: none;
+}
+.sf-ordito button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: var(--sf-avorio);
+  font: 600 clamp(12.5px, 1.04vw, 1.05rem)/1 var(--sf-voce);
+  background-color: var(--sf-notte);
+  border: var(--px) solid #3dbfb0;
+  clip-path: var(--sf-tacca);
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+.sf-ordito button[data-kind='ricordo'] {
+  border-color: var(--sf-brace);
+}
+.sf-ordito button[data-fate='custodito'] {
+  background-color: #4d2d66;
+}
+.sf-ordito button:is([data-fate='brucia'], [data-fate='bruciato']) {
+  color: var(--sf-spento);
+  background-color: #3a0d18;
+  border-color: #7a2a35;
+}
+.sf-ordito button[data-kind='buio'] {
+  color: var(--sf-spento);
+  background-color: #0a0a10;
+  border-color: #3c3c4c;
+}
+.sf-ordito button[aria-current] {
+  color: var(--sf-chiaro);
+  background-color: #2a4a9c;
+}
+/* Il cursore corre da una casella all'altra, a scatti. */
+.sf-cursor {
+  position: absolute;
+  left: 0;
+  bottom: calc(-5 * var(--px));
+  width: 12.5%;
+  height: calc(7 * var(--px));
+  background: url('./sprite/rombo.png') 50% 0 / calc(7 * var(--px)) 100% no-repeat;
+  image-rendering: pixelated;
+  transform: translateX(calc(var(--n) * 100%));
+  transition: transform 260ms steps(7);
+  pointer-events: none;
+}
+/* Dove si parla dell'Ordito, le sue caselle si accendono una dopo l'altra. */
+.sf-ordito[data-wave] button {
+  animation: sf-turno 160ms steps(1) calc(120ms + var(--n) * 70ms);
+}
+@keyframes sf-turno {
+  from {
+    color: var(--sf-notte);
+    background-color: var(--sf-chiaro);
+  }
+}
+
+/* ------------------------------------------------------------ custodisci o brucia */
+
+.sf-choices {
+  display: grid;
+  /* Le due voci sono lunghe diverse: ognuna prende il posto che le serve, così stanno su due righe. */
+  grid-template-columns: auto auto;
+  gap: 8px;
+  margin-top: 1rem;
+}
+.sf-choices button {
+  padding: 0.45rem 0.6rem 0.5rem 2.15rem;
+  font-weight: 400;
+  text-wrap: balance;
+}
+/* Da ferme, le voci che si scelgono hanno un filo di bronzo: si vede che si premono. */
+:is(.sf-choices button, .sf-end .w-pager button) {
+  background-color: rgb(11 16 38 / 0.5);
+  border-color: var(--sf-bronzo);
+}
+.sf-choices button:only-child {
+  grid-column: 1 / -1;
+}
+.sf-choices strong {
+  display: block;
+  color: var(--sf-chiaro);
+  font-weight: 600;
+}
+.sf-choices[inert] button {
+  color: var(--sf-spento);
+}
+
+/* ------------------------------------------------------------ collegamenti, domande, altri progetti */
+
+.sf-pages .w-links {
+  margin-top: 0.6rem;
+}
+.sf-pages .w-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.4rem;
+  margin-left: -0.4rem;
+  color: var(--sf-chiaro);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--sf-oro);
+  text-decoration-thickness: calc(var(--px) * 0.67);
+  text-underline-offset: 0.3em;
+}
+@media (hover: hover) {
+  .sf-pages .w-links a:hover {
+    color: var(--sf-avorio);
+    background-color: rgb(220 185 78 / 0.16);
+  }
+}
+.sf-end .w-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sf-end .w-pager button {
+  padding: 0.4rem 0.7rem 0.45rem 2.15rem;
+}
+.sf-end .w-pager small {
+  display: block;
+  color: var(--sf-argento);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.sf-end .ask {
+  padding: 0 0 1.4rem;
+  color: var(--sf-avorio);
+  background: none;
+  border-image: none;
+}
+.sf-end .ask-note {
+  color: var(--sf-argento);
+}
+.world[data-world='solaris'] .ask :is(.btn, .ask-ideas button) {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  color: var(--sf-avorio);
+  font: 600 max(1.06rem, 16px)/1.2 var(--sf-voce);
+  background: rgb(11 16 38 / 0.5);
+  border: var(--px) solid var(--sf-bronzo);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+.sf-end .ask-log p[data-from='user'] {
+  color: var(--sf-chiaro);
+  font-weight: 600;
+  background: rgb(220 185 78 / 0.14);
+}
+.sf-end .ask input {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  color: var(--sf-avorio);
+  font: 400 max(1.06rem, 16px) var(--sf-voce);
+  background: var(--sf-notte);
+  border: var(--px) solid var(--sf-bronzo);
+  border-radius: 0;
+}
+.sf-end .ask input::placeholder {
+  color: var(--sf-argento);
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ fuori dalla scheda: i tasti in alto e il nome di ciò che si può toccare */
+
+.app[data-drawer='open'][data-artifact='solaris'] .hud-top .btn {
+  --px: 3px;
+  --label: #f7f4ea;
+  background:
+    url('./sprite/retino.png') 0 0 / calc(4 * var(--px)) calc(60 * var(--px)) repeat-x padding-box,
+    #141f4a padding-box;
+  border: calc(3 * var(--px)) solid transparent;
+  border-image: url('./sprite/cornice.png') 3 / 1 stretch;
+  image-rendering: pixelated;
+  box-shadow: none;
+  transform: none;
+}
+.app[data-drawer='open'][data-artifact='solaris'] .hud-top .btn:is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  --label: #f3e08e;
+  border-image-source: url('./sprite/cornice-oro.png');
+}
+/* Su uno schermo denso con una scheda lenta il canvas è più piccolo dello schermo: ingrandito, il pixel deve restare netto. */
+.app[data-drawer='open'][data-artifact='solaris'] .stage canvas:not(.slash-canvas) {
+  image-rendering: pixelated;
+}
+/* Sta di fianco al puntatore, all'altezza della cosa: sotto finirebbe dietro la finestra dei comandi. */
+.app[data-drawer='open'][data-artifact='solaris'] .stage-tip {
+  --px: 3px;
+  top: calc(-22px - 0.92rem - 3 * var(--px));
+  padding: 0.15rem 0.7rem 0.2rem calc(0.8rem + 7 * var(--px));
+  color: #f3e08e;
+  font: 600 1.06rem/1.4 'Solaris Barlow', 'Bahnschrift', 'Arial Narrow', sans-serif;
+  background: url('./sprite/rombo.png') 0.4rem 50% / calc(7 * var(--px)) calc(7 * var(--px)) no-repeat padding-box, #141f4a padding-box;
+  border: calc(3 * var(--px)) solid transparent;
+  border-radius: 0;
+  border-image: url('./sprite/cornice-oro.png') 3 / 1 stretch;
+  image-rendering: pixelated;
+}
+/* Mentre si tira la fune il nome è nascosto, ma resta misurabile: lasciandola vicino al bordo sa già da che parte aprirsi. */
+.app[data-drawer='open'][data-artifact='solaris'] .stage-tip[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+/* Finché è vuoto tiene il posto di un nome medio, così anche al primo tocco sceglie il lato giusto. */
+.app[data-drawer='open'][data-artifact='solaris'] .stage-tip:empty {
+  min-width: 10.5rem;
+}
+@media (max-height: 674px), (max-aspect-ratio: 1/1) and (max-height: 999px) {
+  .app[data-drawer='open'][data-artifact='solaris'] :is(.hud-top .btn, .stage-tip) {
+    --px: 2px;
+  }
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1150px) {
+  .world[data-world='solaris'] .sf-exit {
+    padding: 0 0.6rem;
+  }
+  .sf-commands .w-key {
+    padding: 0 0.6rem 0 1.5rem;
+  }
+  .sf-commands span .w-key {
+    padding-right: 1.9rem;
+  }
+  :is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button)::before {
+    left: 0.3rem;
+  }
+  .sf-commands span .w-key::after {
+    right: 0.4rem;
+  }
+  :is(.sf-choices, .sf-end .w-pager) button {
+    padding-left: 1.6rem;
+  }
+}
+/* Dove lo spazio è poco i comandi sono una riga di testo e una di tasti: ogni pixel in più lo toglierebbe alla campana. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px), (max-width: 1060px) {
+  .world[data-world='solaris'] .sf-commands {
+    padding: 0.15rem;
+  }
+  .sf-commands p {
+    padding: 0.1rem 0.3rem 0;
+    font-size: 16px;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .sf-commands .w-controls {
+    display: grid;
+    grid-auto-flow: column;
+    justify-content: space-evenly;
+    margin-top: 3px;
+  }
+  .world[data-world='solaris'] .sf-commands .w-key {
+    width: 100%;
+    padding: 0 0.2rem;
+    font-size: 16px;
+    letter-spacing: 0;
+    text-align: center;
+    text-transform: none;
+  }
+  /* Lo spazio del rombo serve alle parole: la voce scelta si vede dal colore. */
+  .sf-commands .w-key::before {
+    display: none;
+  }
+  .world[data-world='solaris'] .sf-commands span .w-key {
+    padding-right: calc(9 * var(--px) + 6px);
+  }
+  .sf-commands span .w-key::after {
+    right: 3px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] .sf-exit {
+    position: fixed;
+    left: var(--sf-gap);
+    top: var(--sf-gap);
+    height: 48px;
+    padding: 0 0.8rem;
+  }
+  /* Finché la fila si apre, Esci si misurerebbe su di lei e non sullo schermo: qui non si apre, c'è. */
+  .world[data-world='solaris'] .sf-top {
+    clip-path: none;
+  }
+  .world[data-world='solaris'][data-open='false'] .sf-top {
+    visibility: hidden;
+  }
+  .sf-choices {
+    grid-template: repeat(2, minmax(48px, auto)) / 1fr;
+  }
+  .sf-choices button:only-child {
+    grid-row: span 2;
+  }
+  .sf-choices strong {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-cursor,
+  .world[data-world='solaris'] button::before {
+    transition: none;
+  }
+  .sf-ordito[data-wave] button {
+    animation: none;
+  }
+}

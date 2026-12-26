@@ -19,24 +19,30 @@ export const RAMPS = {
   travi: ['#0A0A10', '#150709', '#210E0D', '#311614', '#4F3022', '#7C3622', '#AC5636'],
   pietra: ['#0A0A10', '#1D1626', '#2F2440', '#3C3C4C', '#5D5F72', '#8C90A3', '#C4C8D6'],
   brace: ['#5A3C12', '#8A611C', '#B98E2E', '#DCB94E', '#F3E08E', '#F7F4EA', '#FFFFFF'],
+  carta: ['#2E1F0A', '#5A3C12', '#8A611C', '#D47F53', '#F2B27A', '#F3E08E', '#F7F4EA'],
   viola: ['#141440', '#241E5D', '#38276B', '#4D2D66', '#7A4374', '#AA5C6F', '#FC8D74'],
   cielo: ['#0B1026', '#0F1953', '#241E5D', '#382663', '#492F6D', '#7F4A74', '#AA5C6F', '#D76F6E', '#FC8D74', '#F3C98A'],
+  luna: ['#566580', '#7A8AA3', '#A5B3C7', '#C4C8D6', '#D5DEE9', '#F7F4EA', '#F7F4EA'],
   nubi: ['#0B1026', '#141F4A', '#241E5D', '#492F6D', '#793362', '#A94667', '#D76F6E', '#FC8D74', '#F3E08E'],
 } as const;
-export type RampName = keyof typeof RAMPS;
+type RampName = keyof typeof RAMPS;
 
 /** Le rampe da sette colori che stanno in una tabella sola: un materiale ne usa quante vuole, e lo shader resta uno. */
-export const ROWS = ['pietra', 'ottone', 'verderame', 'cobalto', 'ferro', 'acciaio', 'assi', 'travi', 'ottoneScuro', 'brace'] as const satisfies readonly RampName[];
+export const ROWS = ['pietra', 'ottone', 'verderame', 'cobalto', 'ferro', 'acciaio', 'assi', 'travi', 'ottoneScuro', 'brace', 'viola', 'carta'] as const satisfies readonly RampName[];
 export type RowName = (typeof ROWS)[number];
 export const row = (name: RowName): number => ROWS.indexOf(name);
 
 const vectors = (ramp: readonly string[]): THREE.Vector3[] => ramp.map((hex) => new THREE.Vector3(...hexToLinear(hex)));
 
+const onScreen = floor(screenCoordinate.xy) as unknown as Vec2Node;
 /** Soglia 0-1 della matrice 4x4, fissa sullo schermo come nelle console a 16 bit. */
-export const bayer = (cell: Vec2Node = floor(screenCoordinate.xy) as unknown as Vec2Node): FloatNode => {
+export const bayer = (cell: Vec2Node = onScreen): FloatNode => {
   const two = (a: Vec2Node) => fract(a.x.mul(0.5).add(a.y.mul(a.y).mul(0.75)));
   return two(floor(cell.mul(0.5)) as unknown as Vec2Node).mul(0.25).add(two(cell)).add(1 / 32) as unknown as FloatNode;
 };
+
+/** Un secondo retino, sfalsato: sceglie fra due rampe senza ricalcare quello che sceglie il gradino. */
+export const weave = (): FloatNode => bayer(onScreen.add(vec2(2, 1)) as unknown as Vec2Node);
 
 /** Gradino della rampa per un tono 0-1. `spread` è quanto del passaggio va al retino: 0.5 = tutto. */
 function rung(tone: FloatNode, count: number, spread: number): FloatNode {
@@ -76,7 +82,17 @@ export function noiseMap(): THREE.DataTexture {
       data[y * SIZE + x] = THREE.DataUtils.toHalfFloat(THREE.MathUtils.lerp(top, bottom, ease(dy)) * 1.5);
     }
   }
-  const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat, THREE.HalfFloatType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearFilter);
+  const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat, THREE.HalfFloatType);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+/** Quattro numeri a caso per cella, 64 x 64 celle: sono i punti attorno a cui si spacca il quarzo. */
+export function diceMap(): THREE.DataTexture {
+  const data = Uint8Array.from({ length: 64 * 64 * 4 }, (_, i) => Math.abs((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1) * 255);
+  const map = new THREE.DataTexture(data, 64, 64, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping);
   map.needsUpdate = true;
   return map;
 }
@@ -88,5 +104,7 @@ export function noiseMap(): THREE.DataTexture {
 export const HOT = 4;
 export const hot = (color: Vec3Node): Vec3Node => color.mul(HOT) as unknown as Vec3Node;
 
+/** Un colore della tavolozza, senza rampa. */
+export const hex = (value: string): Vec3Node => vec3(...hexToLinear(value)) as unknown as Vec3Node;
 export const v2 = (x: FloatNode | number, y: FloatNode | number): Vec2Node => vec2(x, y) as unknown as Vec2Node;
 export const v3 = (x: FloatNode | number, y: FloatNode | number, z: FloatNode | number): Vec3Node => vec3(x, y, z) as unknown as Vec3Node;

@@ -1,0 +1,95 @@
+/* SOLARIS FRACTA: le schermate da vicino sono un'altra finestra del menu, aperta sopra il ponte. */
+
+.lightbox[data-world='solaris'] {
+  --lb-back: #0b1026f7;
+  --lb-ink: var(--sf-avorio);
+  --lb-face: transparent;
+  --lb-line: transparent;
+  --lb-font: 400 max(1.06rem, 16px)/1.45 var(--sf-voce);
+  --lb-edge: 0 0 0 var(--px) var(--sf-notte), 0 0 0 calc(2 * var(--px)) var(--sf-oro), 0 0 0 calc(3 * var(--px)) var(--sf-notte);
+}
+.lightbox[data-world='solaris']::backdrop {
+  animation: sf-finestra 260ms steps(6) backwards;
+}
+.lightbox[data-world='solaris'][data-leaving]::backdrop {
+  animation: sf-finestra 180ms steps(5) reverse forwards;
+}
+@keyframes sf-finestra {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.lightbox[data-world='solaris'] .lb-bar {
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--sf-gap));
+  margin: 0 auto calc(env(safe-area-inset-bottom) + var(--sf-gap));
+  padding: 0.5rem 0.6rem 0.5rem 1.1rem;
+  background:
+    url('./sprite/retino.png') 0 0 / calc(4 * var(--px)) calc(60 * var(--px)) repeat-x padding-box,
+    var(--sf-pannello) padding-box;
+  border: var(--sf-filo) solid transparent;
+  border-image: url('./sprite/cornice-oro.png') 3 / 1 stretch;
+  image-rendering: pixelated;
+  animation: sf-finestra 240ms steps(6) 160ms backwards;
+}
+.lightbox[data-world='solaris'][data-leaving] .lb-bar {
+  animation: sf-finestra 140ms steps(4) reverse forwards;
+}
+.lightbox[data-world='solaris'] .lb-bar button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 0.9rem 0 2.1rem;
+  color: var(--sf-avorio);
+  background: none;
+  border: var(--px) solid transparent;
+  border-radius: 0;
+  clip-path: var(--sf-tacca);
+}
+.lightbox[data-world='solaris'] .lb-bar button::before {
+  content: '';
+  position: absolute;
+  left: 0.4rem;
+  top: 50%;
+  width: calc(7 * var(--px));
+  height: calc(7 * var(--px));
+  margin-top: calc(-3.5 * var(--px));
+  background: url('./sprite/rombo.png') 0 0 / 100% 100%;
+  opacity: 0;
+}
+.lightbox[data-world='solaris'] .lb-bar button:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--sf-chiaro);
+  background: rgb(220 185 78 / 0.16);
+  outline: none;
+}
+.lightbox[data-world='solaris'] .lb-bar button:is(:hover, :focus-visible):not(:disabled)::before {
+  opacity: 1;
+}
+.lightbox[data-world='solaris'] .lb-bar button:focus-visible {
+  border-color: var(--sf-oro);
+  box-shadow: inset 0 0 0 var(--px) var(--sf-notte), inset 0 0 0 calc(2 * var(--px)) var(--sf-oro);
+}
+.lightbox[data-world='solaris'] .lb-bar button:disabled {
+  color: var(--sf-spento);
+  opacity: 1;
+}
+@media (max-width: 40rem) {
+  .lightbox[data-world='solaris'] .lb-bar {
+    width: auto;
+    padding: 0.5rem 0.4rem 0.4rem 0.7rem;
+  }
+  .lightbox[data-world='solaris'] .lb-bar button {
+    padding: 0 0.35rem;
+  }
+  .lightbox[data-world='solaris'] .lb-bar button::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox[data-world='solaris']::backdrop,
+  .lightbox[data-world='solaris'] .lb-bar {
+    animation: none;
+  }
+}

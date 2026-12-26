@@ -1,11 +1,16 @@
-/* SOLARIS FRACTA: colori, caratteri e finestre sono quelli di `styles/main.css` del gioco. `--voce` e `--luce` vanno da 0 a 1 quando la campana ritrova il La. */
+/*
+ * SOLARIS FRACTA: la scheda è il menu del gioco, a finestre, disegnato con lo stesso pixel grande della scena.
+ * Colori e caratteri sono quelli di `styles/main.css` del gioco. La scena scrive `--voce`, da 0 a 1 in quattro scatti quando la campana
+ * ritrova il La, e `--note`, quante delle prime due note si sono già sentite.
+ */
 
 .world[data-world='solaris'] {
   --sf-notte: #0b1026;
   --sf-pannello: #141f4a;
-  --sf-alto: #1d3170;
   --sf-avorio: #f7f4ea;
   --sf-argento: #c4c8d6;
+  --sf-spento: #a9aec2;
+  --sf-bronzo: #8a611c;
   --sf-oro: #dcb94e;
   --sf-chiaro: #f3e08e;
   --sf-etere: #8ae8d8;
@@ -13,43 +18,90 @@
   --sf-titoli: 'Solaris Cinzel', 'Trajan Pro', Georgia, serif;
   --sf-prosa: 'Solaris Cormorant', 'Cormorant Garamond', Garamond, Georgia, serif;
   --sf-voce: 'Solaris Barlow', 'Bahnschrift', 'Arial Narrow', sans-serif;
-  --sf-gap: clamp(0.75rem, 1.6vw, 1.6rem);
+  /* Il lato di un pixel della scena: cambia alle stesse altezze a cui lo cambia `compose.ts`. */
+  --px: 3px;
+  --sf-filo: calc(3 * var(--px));
+  /* Angoli tagliati di un pixel. */
+  --sf-tacca: polygon(
+    var(--px) 0, calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px),
+    100% calc(100% - var(--px)), calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - var(--px)) 100%, var(--px) 100%,
+    var(--px) calc(100% - var(--px)), 0 calc(100% - var(--px)), 0 var(--px), var(--px) var(--px)
+  );
+  --sf-gap: 24px;
   --sf-width: clamp(27rem, 38vw, 41rem);
+  /* Dentro la cornice restano caselle alte almeno 44 pixel: ci si arriva col dito. */
+  --sf-top: 63px;
   --sf-commands: 7.4rem;
+  /* Quanta scena si vede fra una finestra e l'altra. */
+  --sf-row: clamp(2.5rem, 15vh, 11rem);
   color: var(--sf-avorio);
   font: 400 max(1.06rem, 16px)/1.45 var(--sf-voce);
+}
+@media (min-height: 945px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] {
+    --px: 4px;
+    --sf-top: 68px;
+  }
+}
+@media (max-height: 674px), (max-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] {
+    --px: 2px;
+    --sf-gap: 16px;
+    --sf-top: 56px;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-height: 1000px) and (min-width: 500px) {
+  .world[data-world='solaris'] {
+    --px: 3px;
+    --sf-top: 63px;
+  }
 }
 
 /* ------------------------------------------------------------ dove stanno le cose */
 
-.world[data-world='solaris'] :is(.sf-book, .sf-commands, .sf-ordito) {
-  background: linear-gradient(180deg, rgb(29 49 112 / 0.93), rgb(20 31 74 / 0.96));
-  border: 1px solid rgb(220 185 78 / 0.45);
-  border-radius: 3px;
-  box-shadow: 0 1px 0 rgb(243 224 142 / 0.12) inset, 0 12px 32px rgb(0 0 0 / 0.45);
-}
 .sf-window {
   position: absolute;
   inset: 0.6rem 0 calc(var(--sf-commands) + var(--sf-gap)) calc(var(--sf-width) + var(--sf-gap) * 1.5);
 }
 .sf-top {
   position: absolute;
+  z-index: 1;
   left: var(--sf-gap);
   top: var(--sf-gap);
   width: var(--sf-width);
-  height: 3.75rem;
+  height: var(--sf-top);
   display: flex;
-  gap: 0.5rem;
-  transition: opacity 180ms, transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  gap: calc(2 * var(--px));
 }
-.sf-book {
+.sf-pages {
+  --sf-fade: calc(8 * var(--px));
   position: absolute;
   left: var(--sf-gap);
-  top: calc(var(--sf-gap) + 4.25rem);
-  bottom: var(--sf-gap);
-  width: var(--sf-width);
-  overflow: hidden;
-  transition: opacity 180ms 60ms, transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms;
+  /* La sfumatura comincia appena dietro l'orlo dell'Ordito: più su si vedrebbe nello spazio accanto a «Esci». */
+  top: calc(var(--sf-gap) + var(--sf-top) - 2 * var(--px));
+  bottom: 0;
+  /* La barra di scorrimento sta fuori dalle finestre. */
+  width: calc(var(--sf-width) + 14px);
+  padding: var(--sf-fade) 14px 0 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sf-oro) transparent;
+  scroll-padding-top: var(--sf-fade);
+  outline: none;
+  /* Sopra e sotto le finestre si sciolgono a retino, non si tagliano. */
+  mask:
+    url('./sprite/sfuma.png') 0 0 / calc(4 * var(--px)) var(--sf-fade) repeat-x,
+    linear-gradient(#000 0 0) 0 var(--sf-fade) / 100% calc(100% - 2 * var(--sf-fade)) no-repeat,
+    url('./sprite/sfuma-giu.png') 0 100% / calc(4 * var(--px)) var(--sf-fade) repeat-x;
+  image-rendering: pixelated;
+}
+.sf-pages > * + *,
+.sf-row > * + * {
+  margin-top: var(--sf-row);
+}
+.sf-pages > :last-child {
+  margin-bottom: calc(var(--sf-gap) + var(--sf-fade));
 }
 .sf-commands {
   position: absolute;
@@ -59,188 +111,84 @@
   width: fit-content;
   max-width: calc(100% - var(--sf-width) - var(--sf-gap) * 3);
   margin-inline: auto;
-  padding: 0.55rem 0.7rem 0.7rem;
-  transition: opacity 180ms 120ms, transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms;
-}
-.world[data-world='solaris'][data-open='false'] :is(.sf-top, .sf-book, .sf-commands) {
-  opacity: 0;
-  transform: translateY(0.8rem);
-  transition-delay: 0ms;
+  padding: 0.55rem 0.6rem 0.6rem;
 }
 
-/* ------------------------------------------------------------ comandi, con il rombo d'oro del menu */
+/* ------------------------------------------------------------ una finestra */
 
-:is(.sf-exit, .sf-commands .w-key, .sf-choices button, .sf-pages .w-pager button, .sf-pages .ask button) {
-  position: relative;
-  min-height: 44px;
-  color: var(--sf-avorio);
-  font: 600 max(1.06rem, 16px)/1.2 var(--sf-voce);
-  text-align: start;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: color 180ms, background-color 180ms, border-color 180ms;
-}
-:is(.sf-exit, .sf-commands .w-key) {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
+:is(.sf-win, .sf-ordito, .sf-commands),
 .world[data-world='solaris'] .sf-exit {
-  flex: none;
-  padding: 0 1rem;
-  background: linear-gradient(180deg, rgb(29 49 112 / 0.93), rgb(20 31 74 / 0.96));
-  border-color: rgb(220 185 78 / 0.45);
+  background:
+    url('./sprite/retino.png') 0 0 / calc(4 * var(--px)) calc(60 * var(--px)) repeat-x padding-box,
+    var(--sf-pannello) padding-box;
+  border: var(--sf-filo) solid transparent;
+  border-image: url('./sprite/cornice.png') 3 / 1 stretch;
+  image-rendering: pixelated;
 }
-.sf-commands .w-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-}
-.sf-commands .w-key {
-  padding: 0 1rem 0 1.95rem;
-  white-space: nowrap;
-}
-:is(.sf-commands .w-key, .sf-choices button)::before {
-  content: '';
-  position: absolute;
-  left: 0.8rem;
-  top: 50%;
-  width: 0.48rem;
-  height: 0.48rem;
-  margin-top: -0.24rem;
-  rotate: 45deg;
-  background: var(--sf-oro);
-  opacity: 0;
-  transition: opacity 180ms;
-}
-:is(.sf-commands .w-key, .sf-choices button):is(:focus-visible, [aria-pressed='true'])::before {
-  opacity: 1;
-}
-.world[data-world='solaris'] :is(.sf-exit, .sf-commands .w-key, .sf-choices button, .sf-ordito button, .sf-pages .w-pager button, .sf-pages .ask button, .sf-pages .w-links a, .sf-pages .ask input):focus-visible {
-  outline: none;
-  color: var(--sf-chiaro);
-  box-shadow: 0 0 0 2px var(--sf-notte), 0 0 0 4px var(--sf-oro);
-}
-:is(.sf-commands .w-key, .sf-choices button)[aria-pressed='true'] {
-  color: var(--sf-chiaro);
-  background: rgb(220 185 78 / 0.14);
-  border-color: rgb(220 185 78 / 0.7);
-}
-@media (hover: hover) {
-  :is(.sf-exit, .sf-commands .w-key, .sf-choices button, .sf-ordito button, .sf-pages .w-pager button):hover,
-  .world[data-world='solaris'] .sf-pages .ask button:hover {
-    color: var(--sf-chiaro);
-    background-color: rgb(220 185 78 / 0.14);
-  }
-  :is(.sf-commands .w-key, .sf-choices button):hover::before {
-    opacity: 1;
-  }
-}
-/* Il La è spento come «Continua» nel menu senza salvataggi, finché la campana è muta. */
-.sf-commands .w-key:nth-child(3):not(:last-child) {
-  color: color-mix(in srgb, var(--sf-chiaro) calc(var(--voce, 0) * 100%), #a9aec2);
-  border-color: rgb(220 185 78 / calc(var(--voce, 0) * 0.8));
-}
-.sf-commands p {
-  padding: 0 0.8rem 0.35rem;
-  color: var(--sf-argento);
-  font: italic 400 1.25rem/1.2 var(--sf-prosa);
-}
-
-/* ------------------------------------------------------------ l'Ordito */
-
-.sf-ordito {
-  flex: 1;
-  min-width: 0;
-  padding: 0.35rem;
-}
-.sf-ordito ol {
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 0.25rem;
-  list-style: none;
-}
-.sf-ordito button {
+.sf-win {
   position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 44px;
-  padding: 0;
-  color: var(--sf-avorio);
-  font: 600 clamp(14px, 1.12vw, 1.05rem)/1 var(--sf-voce);
-  background: rgb(20 31 74 / 0.85);
-  border: 1px solid var(--sf-etere);
-  border-radius: 2px;
-  cursor: pointer;
-  transition: color 180ms, background-color 180ms;
+  padding: 1.25rem 1.5rem 1.45rem;
 }
-.sf-ordito button[data-kind='ricordo'] {
-  border-color: var(--sf-brace);
-}
-.sf-ordito button[data-burnt] {
-  color: var(--sf-chiaro);
-  background: #5a0f1c;
-  border-color: var(--sf-oro);
-}
-.sf-ordito button[data-kind='buio'] {
-  color: #a9aec2;
-  background: #0a0a10;
-  border-color: #3c3c4c;
-}
-.sf-ordito button[aria-current] {
-  color: var(--sf-chiaro);
-  background-color: rgb(220 185 78 / 0.18);
-}
-.sf-ordito button[aria-current]::after {
+/* Il filo di bronzo diventa d'oro nella finestra che si legge, e in tutte quando la campana ritrova la voce. */
+.sf-win::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: -0.3rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-left: -0.25rem;
-  rotate: 45deg;
-  background: var(--sf-oro);
+  inset: calc(-1 * var(--sf-filo));
+  border: var(--sf-filo) solid transparent;
+  border-image: url('./sprite/cornice-oro.png') 3 / 1 stretch;
+  opacity: max(var(--sf-qui, 0), var(--voce, 0));
+  transition: opacity 180ms steps(3);
+  pointer-events: none;
+}
+.sf-win[data-active] {
+  --sf-qui: 1;
 }
 
-/* ------------------------------------------------------------ il Cantario */
-
+/* Si aprono dal mezzo, a scatti, come nel gioco: in un quarto di secondo il testo c'è tutto. */
+.sf-win[data-reveal] {
+  clip-path: inset(0);
+  transition: clip-path 240ms steps(6);
+}
+.sf-win[data-reveal]:not([data-seen]) {
+  clip-path: inset(0 49%);
+  opacity: 0;
+}
+/* Il cursore dell'Ordito sporge sotto la sua finestra. */
+:is(.sf-top, .sf-pages, .sf-commands) {
+  clip-path: inset(0 0 calc(-6 * var(--px)));
+  transition: clip-path 260ms steps(6);
+}
 .sf-pages {
-  height: 100%;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(220 185 78 / 0.55) transparent;
-  padding: 1.7rem 2.1rem 1.6rem;
-  outline: none;
+  transition-delay: 90ms;
 }
-.sf-pages > :is(section, article) {
-  padding-bottom: 1.7rem;
-  margin-bottom: 1.7rem;
-  border-bottom: 1px solid rgb(196 200 214 / 0.2);
-  scroll-margin-top: 1.5rem;
+.sf-commands {
+  transition-delay: 180ms;
 }
-.sf-pages :is(h2, h3) {
+.world[data-world='solaris'][data-open='false'] :is(.sf-top, .sf-pages, .sf-commands) {
+  clip-path: inset(0 50% calc(-6 * var(--px)));
+  transition: clip-path 170ms steps(5);
+}
+
+/* ------------------------------------------------------------ titoli e testo */
+
+.sf-pages :is(h2, h3, .sf-rule dt) {
   color: var(--sf-chiaro);
   font-family: var(--sf-titoli);
   font-weight: 600;
+  text-shadow: 0 var(--px) 0 var(--sf-notte);
+  text-wrap: balance;
   outline: none;
 }
 .sf-pages h2 {
   font-size: clamp(1.95rem, 3vw, 3rem);
   line-height: 1.1;
   letter-spacing: 0.1em;
-  text-wrap: balance;
-  text-shadow: 0 2px 0 rgb(11 16 38 / 0.75), 0 0 calc(18px + var(--luce, 0) * 16px) rgb(220 185 78 / calc(0.3 + var(--luce, 0) * 0.35));
 }
-.sf-pages h3 {
+.sf-pages :is(h3, .sf-rule dt) {
   font-size: 1.42rem;
   line-height: 1.25;
   letter-spacing: 0.05em;
-  margin-bottom: 0.85rem;
-  text-wrap: balance;
+  margin-bottom: 0.7rem;
 }
 /* Il fuoco ci arriva solo dall'Ordito, che mostra già dove si è. */
 .sf-pages h3:focus-visible {
@@ -258,188 +206,211 @@
   text-wrap: pretty;
 }
 .sf-cover .sf-prose {
-  margin: 1.15rem 0 1.35rem;
+  margin: 1rem 0 1.1rem;
 }
-.sf-table > div {
-  display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: 0.2rem 1rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid rgb(196 200 214 / 0.16);
+
+/* Le parole che indicano una cosa del ponte: oro, con i puntini sotto. */
+.sf-cue {
+  padding-bottom: 0.1em;
+  color: var(--sf-chiaro);
+  background: linear-gradient(90deg, var(--sf-oro) 50%, transparent 0) 0 100% / calc(2 * var(--px)) calc(var(--px) * 0.67) repeat-x;
+  cursor: default;
 }
-.sf-table dt {
+@media (hover: hover) {
+  .sf-cue:hover {
+    background: linear-gradient(var(--sf-oro) 0 0) 0 100% / 100% calc(var(--px) * 0.67) no-repeat, rgb(220 185 78 / 0.16);
+  }
+}
+
+/* La scheda del personaggio: nome, puntini, valore. */
+.sf-status > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.55rem;
+  padding: 0.3rem 0;
+}
+.sf-status > div::before {
+  content: '';
+  order: 1;
+  flex: 1 1 1.5rem;
+  height: var(--px);
+  background: linear-gradient(90deg, #4169c4 var(--px), transparent 0) 0 0 / calc(3 * var(--px)) 100%;
+}
+.sf-status dt {
   color: var(--sf-etere);
 }
-.sf-table dd {
+.sf-status dd {
+  order: 2;
   font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
-#sf-autori .sf-table dd {
-  font-weight: 400;
+.sf-status .sf-drawing {
+  flex-basis: 100%;
+  margin: 0.35rem 0 0.25rem;
 }
+.sf-tests,
+.sf-minutes {
+  display: block;
+  height: auto;
+  shape-rendering: crispEdges;
+}
+.sf-tests {
+  width: min(100%, calc(170 * var(--px)));
+  fill: #3dbfb0;
+}
+.sf-tests .sf-open {
+  fill: var(--sf-brace);
+}
+
 .sf-rules > div + div {
-  margin-top: 1rem;
+  margin-top: 0.85rem;
 }
-:is(.sf-rules, .sf-parts) dt {
-  color: var(--sf-avorio);
+.sf-rules dt {
   font: 600 1.12rem/1.3 var(--sf-voce);
 }
-:is(.sf-rules, .sf-parts) dd {
+:is(.sf-rules, .sf-rule, .sf-parts) dd {
   max-width: 62ch;
-  margin-top: 0.1rem;
   color: #d9dce6;
+}
+.sf-rule dd {
+  font-size: 1.12rem;
+}
+.sf-credits > div + div {
+  margin-top: 0.7rem;
+}
+:is(.sf-credits, .sf-parts) dt {
+  color: var(--sf-etere);
+  font-weight: 600;
 }
 .sf-parts dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.9rem 1.4rem;
+  gap: 0.4rem 0.8rem;
+  margin-inline: -0.6rem;
 }
-.sf-parts dt {
-  color: var(--sf-etere);
+.sf-parts dl > div {
+  padding: 0.35rem 0.6rem;
+  transition: background-color 120ms;
 }
 
 .sf-pages figure + figure {
-  margin-top: 1.2rem;
+  margin-top: 1.1rem;
 }
 .sf-pages img {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid rgb(220 185 78 / 0.45);
-  border-radius: 2px;
+  border: var(--px) solid var(--sf-bronzo);
+  outline: var(--px) solid var(--sf-notte);
+  image-rendering: auto;
+  transition: border-color 120ms;
 }
 .sf-pages figcaption {
-  margin-top: 0.4rem;
+  margin-top: 0.55rem;
   color: var(--sf-argento);
   font-size: 1rem;
 }
 
 /* ------------------------------------------------------------ un ricordo: si custodisce o si brucia */
 
-.sf-memory .sf-prose[data-burning] {
-  color: var(--sf-chiaro);
-  text-shadow: 0 0 10px rgb(232 96 106 / 0.85), 0 0 2px rgb(232 96 106 / 0.6);
+/* Il testo e ciò che ne resta stanno nello stesso posto. */
+.sf-page {
+  display: grid;
+}
+.sf-page > * {
+  grid-area: 1 / 1;
+}
+.sf-memory:is([data-fate='brucia'], [data-fate='bruciato']) .sf-cue {
+  background: none;
+}
+[data-heat='brace'] {
+  color: #fc8d74;
+}
+[data-heat='fiamma'] {
+  color: #fff;
+  background: rgb(232 96 106 / 0.55);
+}
+[data-heat='cenere'] {
+  visibility: hidden;
 }
 .sf-fate {
-  margin: -0.5rem 0 0.6rem;
-  color: var(--sf-etere);
-}
-.sf-memory[data-fate='bruciato'] .sf-fate {
   color: #f2a3a9;
 }
 .sf-memory[data-fate='bruciato'] h3 {
   color: var(--sf-argento);
 }
-.sf-choices {
-  display: grid;
-  gap: 0.25rem;
-  margin: 1rem 0 0 -0.2rem;
+/* Il segnalibro viola del Cantario scende sul ricordo custodito. */
+.sf-ribbon {
+  position: absolute;
+  top: calc(-1 * var(--px));
+  right: 1.4rem;
+  width: calc(6 * var(--px));
+  height: calc(12 * var(--px));
+  background: url('./sprite/nastro.png') 0 0 / 100% 100%;
+  clip-path: inset(0 0 100%);
+  translate: 0 -40%;
+  transition: clip-path 160ms steps(4), translate 160ms steps(4);
 }
-.sf-choices button {
-  padding: 0.55rem 1rem 0.55rem 2.05rem;
-  font-weight: 400;
-  background-color: rgb(11 16 38 / 0.35);
+.sf-memory[data-fate='custodito'] .sf-ribbon {
+  clip-path: inset(0);
+  translate: 0 0;
+  transition: clip-path 240ms steps(6), translate 240ms steps(6);
 }
-.sf-choices strong {
-  color: var(--sf-chiaro);
-  font-weight: 600;
-}
-.sf-choices[inert] {
-  opacity: 0.45;
+.sf-memory h3 {
+  padding-right: 2.6rem;
 }
 
-/* ------------------------------------------------------------ ciò che manca, e gli altri progetti */
+/* ------------------------------------------------------------ ciò che manca */
 
-.sf-pages > .sf-dark {
-  margin-inline: -1.1rem;
-  padding: 1.1rem;
-  background: rgb(10 10 16 / 0.72);
-  border: 1px solid #3c3c4c;
-  border-radius: 2px;
+.sf-win.sf-dark {
+  background: #0a0a14 padding-box;
 }
 .sf-dark h3 {
   color: var(--sf-argento);
 }
+.sf-minutes {
+  width: min(100%, calc(179 * var(--px)));
+  fill: var(--sf-oro);
+}
+.sf-minutes .sf-shine {
+  fill: var(--sf-chiaro);
+}
+.sf-minutes .sf-outline {
+  fill: #1f8a85;
+}
+.sf-aside {
+  margin: 0.7rem 0 1rem;
+  font: italic 400 1.42rem/1.3 var(--sf-prosa);
+}
 .sf-dark li {
+  color: #d9dce6;
   list-style: none;
 }
 .sf-dark li + li {
   margin-top: 0.55rem;
 }
-.sf-aside {
-  margin-top: 1rem;
-  color: var(--sf-argento);
-  font: italic 400 1.32rem/1.3 var(--sf-prosa);
+
+/* I due disegni si riempiono quando si apre la loro finestra. */
+.sf-win[data-seen] .sf-tests {
+  animation: sf-corre 560ms steps(19) 200ms backwards;
 }
-.sf-pages .w-links {
-  margin-top: 1rem;
+.sf-win[data-seen] .sf-minutes g {
+  animation: sf-accende 1ms calc(260ms + var(--n) * 70ms) backwards;
 }
-.sf-pages .w-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--sf-chiaro);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--sf-oro);
-  text-underline-offset: 0.3em;
+@keyframes sf-corre {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
-.sf-pages .w-pager {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-.sf-pages .w-pager button {
-  padding: 0.6rem 1rem;
-  border-color: rgb(220 185 78 / 0.45);
-}
-.sf-pages .w-pager button:last-child {
-  text-align: end;
-}
-.sf-pages .w-pager small {
-  display: block;
-  color: var(--sf-argento);
-  font-size: 0.95rem;
-  font-weight: 400;
-}
-.sf-pages > .ask {
-  padding: 0 0 1.7rem;
-  color: var(--sf-avorio);
-  background: none;
-  border-image: none;
-}
-.sf-pages .ask-note {
-  color: var(--sf-argento);
-}
-.world[data-world='solaris'] .ask :is(.btn, .ask-ideas button) {
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  color: var(--sf-avorio);
-  font: 600 max(1.06rem, 16px)/1.2 var(--sf-voce);
-  background: rgb(11 16 38 / 0.35);
-  border: 1px solid rgb(220 185 78 / 0.45);
-  border-radius: 3px;
-  box-shadow: none;
-  clip-path: none;
-  transform: none;
-}
-.sf-pages .ask-log p[data-from='user'] {
-  color: var(--sf-chiaro);
-  font-weight: 600;
-  background: rgb(220 185 78 / 0.14);
-  border-radius: 3px;
-}
-.sf-pages .ask input::placeholder {
-  color: var(--sf-argento);
-  opacity: 1;
-}
-.sf-pages .ask input {
-  min-height: 44px;
-  padding: 0 0.8rem;
-  color: var(--sf-avorio);
-  font: 400 max(1.06rem, 16px) var(--sf-voce);
-  background: var(--sf-notte);
-  border: 1px solid rgb(220 185 78 / 0.45);
-  border-radius: 3px;
+@keyframes sf-accende {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ------------------------------------------------------------ schermi stretti */
@@ -448,90 +419,45 @@
   .world[data-world='solaris'] {
     --sf-width: max(28.4rem, 452px);
   }
-  .world[data-world='solaris'] .sf-exit {
-    padding: 0 0.7rem;
+}
+@media (max-width: 1150px), (max-aspect-ratio: 1/1) {
+  .sf-win {
+    padding: 0.95rem 1.05rem 1.1rem;
   }
-  .sf-ordito ol {
-    grid-template-columns: repeat(8, minmax(44px, 1fr));
-    gap: 0.18rem;
-  }
-  .sf-table > div {
-    grid-template-columns: 7.2rem 1fr;
-  }
-  .sf-pages {
-    padding: 1.3rem 1.4rem;
-  }
-  .sf-commands .w-key {
-    padding: 0 0.7rem 0 1.6rem;
-  }
-  .sf-commands .w-key::before {
-    left: 0.6rem;
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] {
+    --sf-gap: 10px;
+    --sf-commands: 5.4rem;
+    --sf-row: 1.8rem;
   }
 }
 @media (max-aspect-ratio: 1/1) {
   .world[data-world='solaris'] {
+    --sf-gap: 12px;
     --sf-width: calc(100% - var(--sf-gap) * 2);
+    --sf-row: 2.4rem;
   }
   .sf-window {
     inset: 3.4rem 0 calc(58% + 1.2rem) 0;
   }
   /* Appesi per il fondo: se la riga d'istruzioni va a capo, il riquadro cresce verso l'alto. */
   .sf-commands {
+    left: var(--sf-gap);
     top: auto;
     bottom: calc(57.5% - 3.4rem);
-    left: var(--sf-gap);
-    max-width: none;
     width: auto;
+    max-width: none;
     margin: 0;
-    padding: 0.2rem;
-  }
-  .sf-commands p {
-    padding: 0.2rem 0.4rem 0.1rem;
-    font-size: 1.15rem;
-    text-align: center;
-  }
-  .sf-commands .w-controls {
-    justify-content: space-between;
-  }
-  .world[data-world='solaris'] .sf-commands .w-key {
-    flex: 1 1 auto;
-    padding: 0 0.4rem;
-    text-align: center;
-    letter-spacing: 0.02em;
-  }
-  .sf-commands .w-key::before {
-    display: none;
   }
   .sf-top {
     top: calc(42.5% + 3.7rem);
-    height: 3.4rem;
-  }
-  /* Senza spostamento: finché la fila si muove, Esci si misurerebbe su di lei e non sullo schermo. */
-  .world[data-world='solaris'][data-open='false'] .sf-top {
-    transform: none;
-  }
-  .world[data-world='solaris'] .sf-exit {
-    position: fixed;
-    left: var(--sf-gap);
-    top: var(--sf-gap);
-    height: 2.9rem;
-  }
-  .sf-ordito {
-    padding: 0.2rem;
-  }
-  /* I numeri dei ricordi cedono un po' di posto alle parole. */
-  .sf-ordito ol {
-    grid-template-columns: repeat(3, minmax(0, 1.08fr)) repeat(3, minmax(0, 0.87fr)) repeat(2, minmax(0, 1.08fr));
-    gap: 0.12rem;
-  }
-  .sf-ordito button {
-    font-size: max(0.9rem, 14px);
-  }
-  .sf-book {
-    top: calc(42.5% + 7.6rem);
   }
   .sf-pages {
-    padding: 1.1rem 1.1rem 1.4rem;
+    top: calc(42.5% + 3.7rem + var(--sf-top) - var(--sf-fade) / 2);
+    width: calc(100% - var(--sf-gap));
+    padding-right: var(--sf-gap);
+    scrollbar-width: none;
   }
   .sf-pages h2 {
     letter-spacing: 0.06em;
@@ -539,13 +465,13 @@
   .sf-parts dl {
     grid-template-columns: 1fr;
   }
-  .sf-table > div {
-    grid-template-columns: 7.6rem 1fr;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .world[data-world='solaris'] :is(.sf-top, .sf-book, .sf-commands) {
+  .world[data-world='solaris'] :is(.sf-top, .sf-pages, .sf-commands, .sf-win, .sf-win::after, .sf-ribbon) {
     transition: none;
+  }
+  .sf-win[data-seen] :is(.sf-tests, .sf-minutes g) {
+    animation: none;
   }
 }
