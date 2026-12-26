@@ -249,6 +249,13 @@ span.w-cue {
   position: absolute;
   left: var(--edge);
   bottom: 3.4vh;
+  /* Si ferma prima dei pulsanti. Se lo spazio è poco la data va a capo e sparisce: si legge nella scheda. */
+  max-width: calc(100% - 2 * var(--edge) - 18rem);
+  height: calc(1lh + 1.1rem);
+  overflow: clip;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8rem;
   color: var(--chalk);
   font-weight: 700;
   font-stretch: 105%;
@@ -256,9 +263,13 @@ span.w-cue {
   padding: 0.55rem 0.9rem;
 }
 .state span {
-  margin-left: 0.8rem;
   opacity: 0.8;
   font-weight: 500;
+}
+@media (max-width: 1150px) {
+  .state {
+    max-width: calc(100% - 2 * var(--edge) - 12.5rem);
+  }
 }
 /* Sul telefono lo spazio in basso è del menu e dei bottoni: lo stato si legge dentro il progetto. */
 @media (max-aspect-ratio: 1/1), (max-height: 520px) {
