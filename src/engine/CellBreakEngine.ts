@@ -1,6 +1,6 @@
 import { DisplayP3ColorSpace, DisplayP3ColorSpaceImpl } from 'three/addons/math/ColorSpaces.js';
 import * as THREE from 'three/webgpu';
-import { detectCapabilities } from '../capabilities/detectCapabilities';
+import { detectCapabilities, savesData } from '../capabilities/detectCapabilities';
 import { isSfxId, type SfxId } from '../data/audioManifest';
 import type { ArtifactType, ProjectEntry, RenderQuality, ThemeOverride } from '../types/project';
 import { loadArtifact } from './artifacts';
@@ -13,6 +13,10 @@ import { HubStage } from './HubStage';
 import { LiveTextures, type LiveTheme } from './liveTextures';
 import { createParticles, type ParticleSystem } from './particles';
 import { clamp, GameFeel, staggeredExplode } from './physics';
+import { bandOf, type Girth, girthOf, HUB_VIEW, REST_DISTANCE, REST_TAN } from './rest';
+import { loadSet } from './sets';
+import { loadSketches, sketchOf } from './sketch';
+import { PencilSketch } from './sketch/PencilSketch';
 import type { GlyphFile } from './title/letters';
 import type { TitleBox } from './title/TitleRig';
 import { loadWorld } from '../worlds/scenes';
@@ -80,20 +84,17 @@ export interface EngineHooks {
   onPainted?(isPainted: boolean): void;
   /** Il driver ha tolto la GPU alla pagina: questo motore non disegnerà più. */
   onLost?(reason: unknown): void;
+  /** Il progetto scelto si sta ancora scaricando, e il palco ne mostra solo lo schizzo. Falso quando arriva o rinuncia. */
+  onAwait?(isAwaiting: boolean): void;
 }
 
 const SILENCE: AudioBands = { live: false, bass: 0, mid: 0, high: 0, spectrum: new Float32Array(16) };
-const REST_DISTANCE = 7.1;
 /** Metà larghezza e metà altezza che devono sempre stare nell'inquadratura. */
 const FRAME_HALF_W = 1.95;
 const FRAME_HALF_H = 1.95;
 /** Quanto si sposta la camera seguendo il puntatore, in unità mondo. L'oggetto resta quasi fermo, il set scorre. */
 const PARALLAX = { x: 0.46, y: 0.2, hold: 0.62 };
-/** Posa dell'oggetto nel cel shading di base. */
-const HUB_VIEW: Required<WorldView> = { elevation: 0, distance: 1, yaw: -0.3, pitch: 0.1, isGrounded: false, sway: 1 };
 const HUB_POSE: Readonly<Pose> = { x: 0, y: 0, z: 0, distance: 1, elevation: 0, orbit: 0, yaw: HUB_VIEW.yaw, pitch: HUB_VIEW.pitch, roll: 0, fov: 38 };
-/** Metà campo visivo a riposo: su questo sono tarate tutte le distanze. */
-const REST_TAN = Math.tan((19 * Math.PI) / 180);
 /** Entrando in un mondo la camera parte un po' più lontana e si avvicina. */
 const ARRIVAL = 1.16;
 /** Aperto, l'oggetto si allarga: la camera arretra per tenerlo tutto nello schermo. In verticale sopra e sotto servono anche le schede. */
@@ -110,53 +111,12 @@ function calloutMargin(width: number, height: number, rem: number): number {
 const PHONE_HUD = { top: 4.7, bottom: 16 };
 /** Fino a quest'altezza in pixel un telefono è sdraiato: menu e pulsanti stanno su una riga sola, alta tanti rem. */
 const LOW_HUD = { height: 520, bottom: 4.2 };
-/** Metà larghezza inquadrata, a un'unità di distanza, su un telefono normale. */
-const PHONE_REACH = 0.165;
-/** In quante fasce si legge il profilo dell'oggetto, e quale altezza coprono: 1 = metà schermo. */
-const FEET = { bands: 40, from: -1.3, to: 0.7 };
 /** Aria tra l'oggetto e i testi accanto, in rem: comprende il suo bordo bianco e il suo dondolio. */
 const ELBOW_ROOM = 1.5;
 /** Se non basta spostarsi, la camera arretra al massimo di tanto. */
 const STEP_BACK = 1.2;
-interface Girth {
-  center: number;
-  half: number;
-  /** Quanto sporge a sinistra e a destra tutto ciò che sta sotto ogni fascia, dal basso in su, visto dalla distanza di riposo. */
-  feet: { left: number; right: number }[];
-}
-/** Larghezza vera dell'oggetto nella posa della base. Un pezzo più vicino alla camera ne occupa di più: `half` ne tiene conto. */
-function girthOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): Girth {
-  root.updateWorldMatrix(true, true);
-  const toHub = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(HUB_VIEW.pitch, HUB_VIEW.yaw, 0)).multiply(new THREE.Matrix4().copy(root.matrixWorld).invert());
-  const at = new THREE.Vector3();
-  const matrix = new THREE.Matrix4();
-  const points: [x: number, z: number][] = [];
-  const feet: Girth['feet'] = Array.from({ length: FEET.bands }, () => ({ left: 0, right: 0 }));
-  for (const mesh of meshes) {
-    if (mesh.userData.only === 'world') continue;
-    const position = mesh.geometry.getAttribute('position');
-    matrix.multiplyMatrices(toHub, mesh.matrixWorld);
-    const step = Math.max(1, Math.ceil(position.count / 1500));
-    for (let i = 0; i < position.count; i += step) {
-      at.fromBufferAttribute(position, i).applyMatrix4(matrix);
-      points.push([at.x, at.z]);
-      const depth = REST_DISTANCE - at.z;
-      const foot = feet[bandOf(at.y / depth / REST_TAN)]!;
-      foot.left = Math.min(foot.left, at.x / depth);
-      foot.right = Math.max(foot.right, at.x / depth);
-    }
-  }
-  feet.forEach((foot, i) => {
-    const below = feet[i - 1];
-    if (below) [foot.left, foot.right] = [Math.min(foot.left, below.left), Math.max(foot.right, below.right)];
-  });
-  const xs = points.map(([x]) => x);
-  const min = xs.reduce((a, b) => Math.min(a, b), 0);
-  const max = xs.reduce((a, b) => Math.max(a, b), 0);
-  const center = (min + max) / 2;
-  return { center, half: points.reduce((half, [x, z]) => Math.max(half, Math.abs(x - center) + z * PHONE_REACH), 0), feet };
-}
-const bandOf = (height: number): number => clamp(Math.floor(((height - FEET.from) / (FEET.to - FEET.from)) * FEET.bands), 0, FEET.bands - 1);
+/** Per quanto le crepe aspettano un oggetto non ancora scaricato: se arriva prima, il posto vuoto non si vede mai. */
+const HOLD_MS = 220;
 const TICK = 1 / 12;
 /** Quanti fotogrammi possono aspettare la GPU: abbastanza per gli schermi veloci, pochi se ognuno dura più di `SLOW_MS`. */
 const MAX_IN_FLIGHT = { fast: 4, slow: 2 };
@@ -231,6 +191,7 @@ export class CellBreakEngine {
   private readonly live: LiveTextures;
   private composer: CelComposer | null = null;
   private frameBreak: FrameBreak | null = null;
+  private sketch: PencilSketch | null = null;
   private particles: ParticleSystem | null = null;
   private gpuTimer: THREE.GPUTimer | null = null;
   private gpuBusy = false;
@@ -238,9 +199,12 @@ export class CellBreakEngine {
   private readonly rigs = new Map<string, RigSlot>();
   private readonly factories = new Map<ArtifactType, ArtifactFactory>();
   private active: RigSlot | null = null;
-  /** Il progetto richiesto. Finché il suo oggetto non arriva, in scena c'è ancora quello di `shownProject`. */
+  /** Il progetto richiesto. */
   private activeProject: ProjectEntry | null = null;
+  /** Quello il cui oggetto è in scena. */
   private shownProject: ProjectEntry | null = null;
+  /** Quello che si sta ancora scaricando, e di cui il palco mostra il titolo e lo schizzo. */
+  private awaited: ProjectEntry | null = null;
   private themeOverride: ThemeOverride | null = null;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -390,6 +354,7 @@ export class CellBreakEngine {
       this.frameBreak = new FrameBreak(renderer, materials, this.stats.hdr);
       void this.frameBreak.compile().catch(() => undefined);
     }
+    if (this.composer) this.sketch = new PencilSketch(renderer, materials, reducedMotion);
     this.particles = createParticles(this.renderer, isWebGPU);
     this.hubFx.add(this.particles.object);
     this.worlds = new WorldStage({
@@ -468,7 +433,7 @@ export class CellBreakEngine {
 
   /**
    * Porta in scena un progetto. `direction` è il verso del cambio (-1 indietro, 1 avanti).
-   * Se il suo oggetto non è ancora arrivato, quello di prima resta in scena finché non arriva.
+   * Se il suo oggetto si sta ancora scaricando, quello di prima esce lo stesso e intanto si vede lo schizzo del nuovo.
    * Con `blow` il fotogramma di prima si rompe in quel punto e vola via a pezzi.
    * Fallisce solo se il download fallisce mentre il progetto è ancora quello richiesto: il tentativo dopo riparte da capo.
    */
@@ -483,16 +448,23 @@ export class CellBreakEngine {
       this.hooks.onControls?.([]);
     }
     if (!this.factories.has(project.artifact)) {
+      const isOnStage = this.ready && !this.paused && !this.wantsWorld && !this.worlds?.world;
+      if (!instant && isOnStage) this.vacate(project, direction, blow);
       try {
         await this.load(project);
       } catch (error) {
         if (this.disposed || this.activeProject !== project) return;
         this.activeProject = this.shownProject;
         this.isBridging = false;
+        this.settleAwait();
         throw error;
       }
       if (this.disposed || this.activeProject !== project) return;
     }
+    // Il fotogramma di prima si è già rotto quando il posto si è liberato. Se è soltanto crepato, il posto vuoto non si è mai visto.
+    const isAwaited = this.awaited === project;
+    const isEarly = isAwaited && this.frameBreak?.isWhole === true;
+    if (isAwaited) blow = undefined;
     const previous = this.active;
     let isDone = false;
     const swap = (): void => {
@@ -516,6 +488,8 @@ export class CellBreakEngine {
       slot.holder.visible = true;
       this.active = slot;
       this.shownProject = project;
+      const isLanding = isAwaited && !isEarly && !isInstant;
+      this.settleAwait(isLanding);
       this.showSet(project, slot, direction, isInstant);
       if (isTravelling) {
         this.arrive();
@@ -525,7 +499,10 @@ export class CellBreakEngine {
       this.hoverKey = '';
       this.hooks.onHover(null);
       this.hooks.onControls?.(slot.rig.controls);
-      if (!instant && !this.reducedMotion && !isTravelling) {
+      if (isLanding) {
+        this.feel.land();
+        this.feel.fovKick(0.5);
+      } else if (!instant && !this.reducedMotion && !isTravelling) {
         this.feel.enter(direction);
         this.feel.fovKick(1);
       }
@@ -541,6 +518,9 @@ export class CellBreakEngine {
     } else if (blow && this.frameBreak && this.composer && !this.worlds?.world) {
       // Il fermo immagine è quello delle crepe: la scena nuova si muove quando i pezzi si staccano.
       swap();
+    } else if (isEarly) {
+      swap();
+      this.feel.thaw(this.frameBreak!.crackLeft * 1000);
     } else {
       this.swapNow = swap;
       this.hooks.onHitstop?.(40);
@@ -548,24 +528,83 @@ export class CellBreakEngine {
         if (isDone) return;
         swap();
         this.burst(this.tmp.set(0, 0, 0.6), 1);
+        if (isAwaited) this.hooks.onArtifactEvent({ type: 'sfx', id: 'press_stamp', gain: 0.6 });
       });
     }
   }
 
-  private breakFrame(blow: CutBlow, direction: number): void {
+  /**
+   * Libera il palco per un progetto che si sta ancora scaricando, così la pagina e la scena parlano sempre della stessa cosa.
+   * Restano il titolo nuovo, un foglio bianco al posto del set e lo schizzo di chi arriva.
+   */
+  private vacate(project: ProjectEntry, direction: number, blow?: CutBlow): void {
+    const { active: previous, frameBreak, composer, reducedMotion } = this;
+    this.releasePointer();
+    const isBreaking = blow !== undefined && composer !== null && frameBreak !== null;
+    if (isBreaking) frameBreak.freeze(this.drawScene);
+    previous?.rig.onLeave?.();
+    if (previous) previous.holder.visible = false;
+    this.active = this.shownProject = null;
+    this.awaited = project;
+    this.applyTheme();
+    if (composer) {
+      this.hub?.announce(project, direction, reducedMotion);
+      this.draft(project);
+    }
+    this.updateFraming(reducedMotion);
+    this.hoverKey = '';
+    this.hooks.onHover(null);
+    this.hooks.onControls?.([]);
+    this.hooks.onAwait?.(true);
+    if (!reducedMotion) this.feel.fovKick(1);
+    if (isBreaking) this.breakFrame(blow, direction, HOLD_MS);
+  }
+
+  /** Lo schizzo di chi arriva, e il titolo messo dove starà con lui. */
+  private draft(project: ProjectEntry): void {
+    const sketch = sketchOf(project.artifact);
+    if (sketch) this.sketch?.show(sketch);
+    else {
+      this.sketch?.hide();
+      // Al primissimo cambio può mancare anche lui: quando c'è, si comincia a disegnare.
+      void loadSketches().then(() => {
+        if (this.awaited !== project || this.disposed || !sketchOf(project.artifact)) return;
+        this.draft(project);
+        this.updateFraming();
+      });
+    }
+    this.layoutTitle();
+  }
+
+  /** L'attesa è finita, in un modo o nell'altro. `isLanding`: l'oggetto sta cadendo sul suo schizzo. */
+  private settleAwait(isLanding = false): void {
+    if (!this.awaited) return;
+    this.awaited = null;
+    this.sketch?.hide(isLanding);
+    this.hooks.onAwait?.(false);
+  }
+
+  /** La pagina parla già di un progetto che qui non è ancora arrivato: meglio il suo schizzo dell'oggetto di un altro. */
+  private catchUp(): void {
+    const { activeProject: project } = this;
+    if (project && project !== this.shownProject && project !== this.awaited) this.vacate(project, 1);
+  }
+
+  /** `holdMs`: per quanto il fotogramma resta crepato prima di andare in pezzi. */
+  private breakFrame(blow: CutBlow, direction: number, holdMs = CRACK_SECONDS * 1000): void {
     const aspect = this.width / this.height;
     const [x, y] = [(blow.x * 2 - 1) * aspect, 1 - blow.y * 2];
     // Senza un gesto il taglio segue la diagonale del sito, inclinata come il logo.
     const angle = blow.angle === undefined ? Math.PI / 2 - Math.atan(CUT_TAN) * direction : -blow.angle;
     const power = blow.power ?? 1;
     this.frameBreak!.start(aspect, { x, y, angle, power, direction });
-    this.hooks.onHitstop?.(CRACK_SECONDS * 1000);
+    this.hooks.onHitstop?.(holdMs);
     this.feel.hitstop(() => {
       // Le scintille partono da dove è caduto il colpo, sul piano dell'oggetto.
       this.raycaster.setFromCamera(new THREE.Vector2(blow.x * 2 - 1, 1 - blow.y * 2), this.camera);
       const { origin, direction: ray } = this.raycaster.ray;
       this.burst(this.tmp.copy(origin).addScaledVector(ray, (0.6 - origin.z) / ray.z), power);
-    }, CRACK_SECONDS * 1000);
+    }, holdMs);
   }
 
   /**
@@ -591,10 +630,23 @@ export class CellBreakEngine {
     if (!this.hub.has(project)) void this.hub.prepare(project, slot.rig);
   }
 
-  /** Scarica il codice e i modelli di un oggetto. */
+  /** Scarica il codice e i modelli di un oggetto, e intanto il codice del suo set. */
   private async load(project: ProjectEntry): Promise<void> {
+    if (this.composer) void loadSet(project.artifact).catch(() => undefined);
     const factory = await loadArtifact(project.artifact);
     this.factories.set(project.artifact, factory);
+  }
+
+  /** Qualcuno sta per scegliere questo progetto: comincia ad arrivare. Se non ci riesce, si riprova quando serve davvero. */
+  fetch(project: ProjectEntry): void {
+    if (this.ready && !this.factories.has(project.artifact) && !savesData()) void this.load(project).catch(() => undefined);
+  }
+
+  /** Porta qui gli schizzi di tutti gli oggetti e prepara la matita: sono pochi kilobyte, e servono proprio a chi ha la rete lenta. */
+  async sharpen(): Promise<void> {
+    await loadSketches();
+    const sketch = this.shownProject && sketchOf(this.shownProject.artifact);
+    if (sketch && !this.disposed) await this.sketch?.compile(sketch, this.camera).catch(() => undefined);
   }
 
   /** Scarica e costruisce oggetto e set di un progetto, senza portarlo in scena. Null se non si può, e lo si riproverà quando serve. */
@@ -658,12 +710,17 @@ export class CellBreakEngine {
   setWorld(isOpen: boolean, instant = false): void {
     if (this.wantsWorld === isOpen) return;
     this.wantsWorld = isOpen;
-    if (this.paused || !this.ready || !this.active) return;
+    if (this.paused || !this.ready) return;
+    if (!this.active) {
+      // Il palco è vuoto. Se nel mondo si è passati a un altro progetto, qui c'è ancora lo schizzo di quello di prima.
+      if (!isOpen) this.catchUp();
+      return;
+    }
     if (!isOpen) {
       this.leaveWorld(instant || this.isBridging || this.reducedMotion);
       this.swapNow?.();
-      // Se l'oggetto nuovo si sta ancora scaricando, intanto la base torna a muoversi.
       this.isBridging = false;
+      this.catchUp();
     } else if (this.swapNow) this.swapNow();
     else this.enterWhenReady();
   }
@@ -785,6 +842,7 @@ export class CellBreakEngine {
     const theme = this.liveTheme(this.activeProject);
     this.materials.setTheme(theme, this.stats.hdr);
     this.hub?.applyTheme();
+    this.sketch?.applyTheme();
     this.live.setTheme(theme);
     this.particles?.setColors(this.materials);
   }
@@ -844,6 +902,7 @@ export class CellBreakEngine {
       this.raf = 0;
       this.ticker?.stop();
       this.releasePointer();
+      this.frameBreak?.stop();
       this.hooks.onCallouts([], 0, this.calloutBounds);
       this.stats.fps = 0;
       this.stats.gpuMs = null;
@@ -853,6 +912,7 @@ export class CellBreakEngine {
       if (!this.wantsWorld) this.leaveWorld(true);
       else if (this.worlds?.world) this.hooks.onWorld(true);
       else this.enterWhenReady();
+      if (!this.wantsWorld) this.catchUp();
       this.start();
     }
   }
@@ -959,7 +1019,7 @@ export class CellBreakEngine {
     const tan = REST_TAN;
     // In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza.
     const rest = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
-    const girth = this.active?.girth;
+    const girth = this.active?.girth ?? this.sketch?.girth;
     if (area) {
       const freeW = clamp(area.right - area.left, 0.15, 1);
       const freeH = clamp(area.bottom - area.top, 0.15, 1);
@@ -1268,13 +1328,23 @@ export class CellBreakEngine {
     }
 
     feel.steer(this.steerInput.x, this.steerInput.y, realDt);
-    const { dt } = feel.update(realDt);
+    const { dt, frozen } = feel.update(realDt);
     this.worlds?.step(realDt);
-    this.frameBreak?.step(realDt);
+    this.frameBreak?.step(realDt, frozen);
+    this.sketch?.step(dt, onTwos, this.pivot.position.y);
 
     const slot = this.active;
+    const explode = feel.explode.value;
+    const frame: ArtifactFrame = {
+      dt,
+      time: this.time,
+      tick12: this.tick12,
+      onTwos,
+      audio: this.audio,
+      explode,
+      reducedMotion: this.reducedMotion,
+    };
     if (slot) {
-      const explode = feel.explode.value;
       const squash = feel.squash.value;
       // Micro-scala a scatti sui bassi: quattro gradini, dodici volte al secondo.
       const beat = 1 + this.bassHold * 0.022;
@@ -1288,28 +1358,19 @@ export class CellBreakEngine {
         part.object.rotation.set(part.explodedRotation.x * p, part.explodedRotation.y * p, part.explodedRotation.z * p);
       });
 
-      const frame: ArtifactFrame = {
-        dt,
-        time: this.time,
-        tick12: this.tick12,
-        onTwos,
-        audio: this.audio,
-        explode,
-        reducedMotion: this.reducedMotion,
-      };
       slot.rig.update(frame);
-      const world = this.worlds?.world;
-      if (world) {
-        // Prima la camera, poi il mondo: ciò che si allinea a lei legge la posa di questo fotogramma.
-        this.director.update(world, { ...HUB_VIEW, ...world.view }, realDt, explode);
-        this.pose(this.view);
-        this.pivot.updateMatrixWorld();
-        const aside = { x: feel.shiftX.value / feel.distance.value, y: feel.shiftY.value / feel.distance.value };
-        this.worlds!.update({ ...frame, enter: this.worlds!.enter, pointer: this.pointer, gaze: this.director.gaze, shot: this.director.weight, progress: this.director.progress, cue: this.cue, aside });
-      } else this.hub?.update(frame, realDt);
     }
 
-    if (!this.worlds?.world) {
+    const world = this.worlds?.world;
+    if (world) {
+      // Prima la camera, poi il mondo: ciò che si allinea a lei legge la posa di questo fotogramma.
+      this.director.update(world, { ...HUB_VIEW, ...world.view }, realDt, explode);
+      this.pose(this.view);
+      this.pivot.updateMatrixWorld();
+      const aside = { x: feel.shiftX.value / feel.distance.value, y: feel.shiftY.value / feel.distance.value };
+      this.worlds!.update({ ...frame, enter: this.worlds!.enter, pointer: this.pointer, gaze: this.director.gaze, shot: this.director.weight, progress: this.director.progress, cue: this.cue, aside });
+    } else {
+      this.hub?.update(frame, realDt);
       this.pose(this.view);
       this.hub?.prepareDraw(realDt, onTwos);
     }
@@ -1438,6 +1499,7 @@ export class CellBreakEngine {
       return;
     }
     this.drawBase();
+    if (this.composer) this.sketch?.render(this.camera);
     this.frameBreak?.render();
   };
 
@@ -1509,6 +1571,7 @@ export class CellBreakEngine {
     this.worlds?.dispose();
     this.hub?.dispose();
     this.frameBreak?.dispose();
+    this.sketch?.dispose();
     this.composer?.dispose();
     this.particles?.dispose();
     this.live.dispose();

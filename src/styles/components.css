@@ -590,6 +590,24 @@
   min-width: 12.7rem;
 }
 
+/* L'oggetto si fa attendere: sopra la presentazione, senza spostarla, c'è scritto che cosa sta succedendo. */
+.arriving {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.8rem);
+  padding: 0.3rem 0.75rem;
+  background: var(--ink);
+  color: var(--chalk);
+  outline: 2px solid var(--chalk);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-stretch: 110%;
+  white-space: nowrap;
+}
+.arriving:empty {
+  display: none;
+}
+
 /* Con la scheda aperta il palco si libera: menu e squadra escono a sinistra. */
 .app[data-drawer='open'] .rail {
   transform: translateX(calc(-100% - 2 * var(--edge)));
@@ -1571,6 +1589,9 @@ label.deck-row:focus-within {
     bottom: calc(env(safe-area-inset-bottom) + 1.3rem);
     gap: 0.35rem;
   }
+  .arriving {
+    bottom: calc(100% + 0.35rem);
+  }
   .brief h2 {
     font-size: 1.2rem;
   }
@@ -1638,6 +1659,10 @@ label.deck-row:focus-within {
   }
   .brief p {
     display: none;
+  }
+  .arriving {
+    left: auto;
+    right: 0;
   }
   /* La striscia finisce dove cominciano i pulsanti, col taglio obliquo di tutto il sito. */
   .rail {

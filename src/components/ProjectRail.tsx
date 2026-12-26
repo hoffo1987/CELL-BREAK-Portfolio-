@@ -7,7 +7,12 @@ interface ProjectRailProps {
   activeId: string;
   onSelect(id: string): void;
   onHover(): void;
+  /** Qualcuno ci si è fermato sopra, o lo sta premendo: probabilmente lo sceglierà. */
+  onIntent(id: string): void;
 }
+
+/** Millisecondi di sosta oltre i quali un passaggio del mouse diventa un'intenzione. */
+const DWELL = 90;
 
 const PRINTS = `${import.meta.env.BASE_URL}stages/`;
 
@@ -26,8 +31,9 @@ function Clipping({ project }: { project: ProjectEntry }) {
 const fitStretch = (title: string): number => Math.max(52, Math.min(96, 96 - (title.length - 9) * 7));
 
 /** Menu diagonale: ogni voce arretra lungo l'angolo del taglio, quella attiva esce dal foglio. */
-export function ProjectRail({ projects, activeId, onSelect, onHover }: ProjectRailProps) {
+export function ProjectRail({ projects, activeId, onSelect, onHover, onIntent }: ProjectRailProps) {
   const list = useRef<HTMLUListElement>(null);
+  const dwell = useRef(0);
 
   // Su schermi stretti il menu scorre in orizzontale: la voce attiva resta al centro, anche quando arriva il font o si gira il telefono.
   useEffect(() => {
@@ -60,8 +66,14 @@ export function ProjectRail({ projects, activeId, onSelect, onHover }: ProjectRa
               aria-current={project.id === activeId}
               onClick={() => onSelect(project.id)}
               onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') onHover();
+                if (event.pointerType !== 'mouse') return;
+                onHover();
+                clearTimeout(dwell.current);
+                dwell.current = window.setTimeout(() => onIntent(project.id), DWELL);
               }}
+              onPointerLeave={() => clearTimeout(dwell.current)}
+              onPointerDown={() => onIntent(project.id)}
+              onFocus={() => onIntent(project.id)}
             >
               <b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>
               <span>{project.title}</span>

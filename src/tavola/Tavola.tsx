@@ -1,5 +1,5 @@
 import { Fragment, type PointerEvent as ReactPointerEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { detectCapabilities } from '../capabilities/detectCapabilities';
+import { detectCapabilities, savesData } from '../capabilities/detectCapabilities';
 import { createTitleRuler } from '../components/titleRuler';
 import { wildness } from '../engine/title/fit';
 import { PROJECTS } from '../state/projects';
@@ -52,7 +52,7 @@ const numberOf = ({ id, mode }: ProjectEntry): string =>
 
 /** Porta le stampe nella memoria del browser, una alla volta. */
 export async function preloadTavola(): Promise<void> {
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  if (savesData()) return;
   for (const { artifact } of PROJECTS) {
     for (const url of platesOf(FOLDER, artifact)) {
       try {

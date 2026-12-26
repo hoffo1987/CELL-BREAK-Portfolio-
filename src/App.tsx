@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type PlayOptions, RealAudioEngine } from './audio/RealAudioEngine';
 import { type AskAvailability, builtInAi } from './capabilities/builtInAi';
-import { detectCapabilities, runInBackground } from './capabilities/detectCapabilities';
+import { detectCapabilities, runInBackground, savesData } from './capabilities/detectCapabilities';
 import { dualsenseHid } from './capabilities/dualsenseHid';
 import { createGamepadController, type GamepadController } from './capabilities/gamepadController';
 import { multiScreenDeck } from './capabilities/multiScreenDeck';
@@ -53,6 +53,8 @@ interface CutTarget {
 const FLASH_COOLDOWN = 750;
 /** Sfogliando in fretta non si prepara nulla: conta il progetto su cui ci si ferma. */
 const SETTLE_MS = 500;
+/** Dopo quanto lo schizzo non basta più, e serve scritto che cosa si sta aspettando. */
+const LATE_MS = 1200;
 /** `?solo` in sviluppo: si lavora su un progetto senza preparare anche i due accanto. */
 const IS_SOLO = import.meta.env.DEV && new URLSearchParams(location.search).has('solo');
 const NO_CONTROLS: readonly ArtifactControl[] = [];
@@ -111,6 +113,7 @@ export function App() {
   const hotkeys = useApp((s) => s.hotkeys);
   const stage = useApp((s) => s.stage);
   const isPainted = useApp((s) => s.isPainted && s.stage === 'ready' && !s.flat);
+  const isAwaiting = useApp((s) => s.isAwaiting && !s.flat);
   const notice = useApp((s) => s.notice);
   const controls = useApp((s) => s.controls);
   const popoutView = useApp((s) => s.popout);
@@ -132,6 +135,8 @@ export function App() {
   const [audio] = useState(() => new RealAudioEngine(PROJECTS));
   const [bands] = useState(() => () => audio.bands());
   const [ask, setAsk] = useState<AskAvailability | null>(null);
+  /** L'oggetto si fa attendere. */
+  const [isLate, setLate] = useState(false);
   /** Sopra a tutto c'è ancora la copertina: i comandi aspettano fuori dallo schermo. */
   const [isCovered, setCovered] = useState(() => cover !== null);
   const popout = usePopOut();
@@ -161,7 +166,8 @@ export function App() {
   /** Pagina e palco passano insieme a un altro progetto. Si risolve quando il suo oggetto è in scena, o quando la sua immagine ne ha preso il posto. */
   const present = async (next: ProjectEntry, { mode, direction, blow }: Omit<CutTarget, 'projectId'> & { blow?: CutBlow }): Promise<void> => {
     if (next.mode === 'main') lastMain.current = next.id;
-    flushSync(() => store.set({ projectId: next.id, mode, exploded: false }));
+    // L'avviso di un oggetto non scaricato parla del progetto che si sta lasciando.
+    flushSync(() => store.set({ projectId: next.id, mode, exploded: false, ...(store.get().isMissing && { notice: null }) }));
     engine.current?.setExplode(0);
     try {
       await engine.current?.setProject(next, direction, blow === undefined, blow);
@@ -522,6 +528,7 @@ export function App() {
     },
     onControls: (next) => store.set({ controls: next }),
     onPainted: (painted) => store.set({ isPainted: painted }),
+    onAwait: (awaiting) => store.set({ isAwaiting: awaiting }),
     onWorld: (isLive) => store.set({ scene: isLive ? 'live' : sceneNow() }),
     freeArea,
     onWorldSignal: (name, value) => document.getElementById('scheda')?.style.setProperty(name, value.toFixed(3)),
@@ -549,7 +556,7 @@ export function App() {
     onRestart(error) {
       console.warn('[cell-break] WebGPU si è fermato, il palco riparte con WebGL2', error);
       engine.current = null;
-      store.set({ stage: 'loading', scene: sceneNow(), controls: [] });
+      store.set({ stage: 'loading', isAwaiting: false, scene: sceneNow(), controls: [] });
     },
     onFailure(error) {
       const wasRunning = store.get().stage === 'ready';
@@ -557,6 +564,7 @@ export function App() {
       engine.current = null;
       store.set({
         stage: 'failed',
+        isAwaiting: false,
         flat: true,
         scene: sceneNow(),
         controls: [],
@@ -582,6 +590,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!isAwaiting) return;
+    const timer = setTimeout(() => setLate(true), LATE_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [isAwaiting, projectId]);
+
+  useEffect(() => {
     // Sulla tavola indice si passa in fretta da una vignetta all'altra: lì si prepara solo quella su cui ci si ferma.
     if (stage === 'loading' || indexOpen) return;
     // Fermandosi su un progetto, il suo mondo e i due accanto si preparano: aprirli è immediato.
@@ -589,8 +606,10 @@ export function App() {
     const timer = setTimeout(
       () =>
         runInBackground(async () => {
+          // Prima gli schizzi, che pesano poco: da qui in poi anche chi va più svelto della rete vede subito dove sta andando.
+          if (!flat) await engine.current?.sharpen();
           const { previous, next } = neighbours(project);
-          for (const entry of new Set(IS_SOLO ? [project] : [project, next, previous])) {
+          for (const entry of new Set(IS_SOLO || savesData() ? [project] : [project, next, previous])) {
             if (isStale) return;
             await preloadPanel(entry.artifact);
             const isTall = innerWidth <= innerHeight;
@@ -809,7 +828,7 @@ export function App() {
         )}
       </div>
 
-      <StageCanvas project={project} flat={flat} ready={stage === 'ready'} hooks={stageHooks} />
+      <StageCanvas project={project} flat={flat} ready={stage === 'ready'} isVacant={isAwaiting && !isPainted} hooks={stageHooks} />
       {(!flat || exploded) && <CalloutLayer key={project.id} ref={callouts} project={project} isStill={flat} />}
       <Tavola ref={tavola} open={indexOpen} projectId={project.id} canLive={isPainted} hooks={tavolaHooks} />
 
@@ -861,6 +880,7 @@ export function App() {
           </div>
         </header>
         <div className="brief">
+          <output className="arriving">{isLate && 'Scarico l’oggetto 3D'}</output>
           <h2 key={`tipo:${project.id}`}>{project.kind}</h2>
           <p key={`frase:${project.id}`}>{project.tagline}</p>
           <div className="brief-actions">
@@ -878,6 +898,7 @@ export function App() {
           activeId={project.id}
           onSelect={(id) => dispatch(id === projectId ? { type: 'drawer', open: true } : { type: 'open', id })}
           onHover={hover}
+          onIntent={(id) => engine.current?.fetch(projectById(id))}
         />
         <p key={project.id} className="state">
           <b>{project.status}</b> <span>{project.period}</span>

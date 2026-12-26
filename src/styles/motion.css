@@ -44,6 +44,9 @@
     clip-path: polygon(0 0, calc(100% + 1rem) 0, 100% 100%, -1rem 100%);
   }
 }
+.arriving {
+  animation: tape-out 320ms var(--ease-snap-out);
+}
 .state > span,
 .state > b {
   display: inline-block;

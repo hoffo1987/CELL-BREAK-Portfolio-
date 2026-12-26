@@ -65,6 +65,9 @@ export function yieldToMain(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** Chi ha chiesto al browser di risparmiare dati scarica solo ciò che apre. */
+export const savesData = (): boolean => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
 /** Esegue un task non critico quando il main thread è libero. */
 export function runInBackground(task: () => void): void {
   const guarded = (): void => {

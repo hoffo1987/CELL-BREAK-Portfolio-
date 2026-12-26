@@ -80,6 +80,8 @@ export class HubStage {
   private pointerIdle = 99;
   private active: Slot | null = null;
   private wanted: ProjectEntry | null = null;
+  /** Titolo e taglio sono già di chi arriva, ma il suo oggetto non c'è ancora. */
+  private isAnnounced = false;
   private mode: PortfolioMode = 'main';
   private since = 0;
   private aspect = 1;
@@ -136,6 +138,10 @@ export class HubStage {
         console.warn(`[cell-break] set "${project.id}" non disponibile, resta la fascia a tinta piatta`, error);
         return null;
       })
+      .then((slot) => {
+        if (!slot && this.wanted?.id === project.id) this.options.materials.uniforms.blank.value = 0;
+        return slot;
+      })
       .finally(() => {
         this.building.delete(project.id);
         this.evict();
@@ -162,7 +168,7 @@ export class HubStage {
     }
     this.slots.set(project.id, slot);
     // È arrivato dopo il suo progetto: si monta davanti a chi guarda.
-    if (this.wanted?.id === project.id && !this.active) this.mount(slot, reducedMotion);
+    if (this.wanted?.id === project.id && !this.active && !this.isAnnounced) this.mount(slot, reducedMotion);
     return slot;
   }
 
@@ -182,8 +188,21 @@ export class HubStage {
 
   // ------------------------------------------------------------------ cambio di progetto
 
-  /** Il progetto in scena è questo. Se il suo set non è pronto, la fascia resta piatta finché arriva. */
+  /** Il progetto scelto si sta ancora scaricando: titolo e taglio sono già i suoi, la fascia è un foglio bianco. */
+  announce(project: ProjectEntry, direction: number, instant: boolean): void {
+    this.change(project, direction, instant);
+    this.isAnnounced = true;
+  }
+
+  /** Il progetto in scena è questo. Se il suo set non è pronto, la fascia resta un foglio bianco finché arriva. */
   show(project: ProjectEntry, direction: number, instant: boolean): void {
+    if (!this.isAnnounced || this.wanted?.id !== project.id) this.change(project, direction, instant);
+    this.isAnnounced = false;
+    const slot = this.slots.get(project.id);
+    if (slot) this.mount(slot, instant);
+  }
+
+  private change(project: ProjectEntry, direction: number, instant: boolean): void {
     this.wanted = project;
     this.mode = project.mode;
     this.title.setTitle(project, project.mode);
@@ -194,9 +213,8 @@ export class HubStage {
       this.active = null;
     }
     this.frameCut(instant);
-    const slot = this.slots.get(project.id);
-    this.options.materials.uniforms.hasSet.value = slot ? 1 : 0;
-    if (slot) this.mount(slot, instant);
+    this.options.materials.uniforms.hasSet.value = 0;
+    this.options.materials.uniforms.blank.value = 1;
   }
 
   private mount(slot: Slot, instant: boolean): void {

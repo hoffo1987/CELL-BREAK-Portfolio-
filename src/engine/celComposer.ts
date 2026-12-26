@@ -171,8 +171,8 @@ export function createCelComposer(
 
     // ---- set dipinto: contorno del colore stesso, più scuro, che si perde in lontananza
     const distance = smoothstep(7, 30, near.sub(u.back));
-    const accent = u.palLit.element(slotIndex('accent')) as unknown as Vec3Node;
-    const setColor = mix(accent, base.rgb.div(max(base.a, 0.001)), base.a);
+    const empty = mix(u.palLit.element(slotIndex('accent')) as unknown as Vec3Node, u.sheet, u.blank);
+    const setColor = mix(empty, base.rgb.div(max(base.a, 0.001)), base.a);
     const setInk = mix(setColor.mul(0.2), u.ink, 0.3);
     const setPainted = mix(setColor, setInk, edge.mul(mix(0.92, 0.16, distance))).mul(paperGrain.b.sub(0.5).mul(0.09).add(1));
 

@@ -1,6 +1,6 @@
 import audioFiles from 'virtual:audio-files';
 import { opfsStore } from '../capabilities/opfsStore';
-import { yieldToMain } from '../capabilities/detectCapabilities';
+import { savesData, yieldToMain } from '../capabilities/detectCapabilities';
 import { BGM, SFX, type SfxId } from '../data/audioManifest';
 import type { AudioBands } from '../engine/artifacts/types';
 import type { MixerLevels, PortfolioMode, ProjectEntry } from '../types/project';
@@ -155,7 +155,7 @@ export class RealAudioEngine {
 
   /** Scarica in sottofondo i file compressi: al primo gesto resta solo da decodificare. */
   async preload(): Promise<void> {
-    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    if (savesData()) return;
     const effects = Object.values(SFX).flatMap((slot) => slot.files);
     // I due brani pesano più di tutti gli effetti insieme: si scaricano solo per chi li ha accesi.
     const files = this.isMusicOn ? [BGM[this.mode].file, ...effects, ...Object.values(BGM).map((theme) => theme.file)] : effects;

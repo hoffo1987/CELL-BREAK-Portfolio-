@@ -31,6 +31,8 @@ export interface AppState {
   /** Palette rubata dal contagocce, null = quella del progetto. */
   palette: ThemeOverride | null;
   stage: 'loading' | 'ready' | 'failed';
+  /** L'oggetto del progetto scelto si sta ancora scaricando: sul palco c'è il suo schizzo. */
+  isAwaiting: boolean;
   /** Il palco 3D dipinge da sé sfondo e titolo: quelli della pagina restano solo per chi legge senza vederli. */
   isPainted: boolean;
   telemetry: Telemetry | null;
@@ -100,6 +102,7 @@ let state: AppState = {
   quality: 'auto',
   palette: null,
   stage: 'loading',
+  isAwaiting: false,
   isPainted: false,
   telemetry: null,
   notice: null,

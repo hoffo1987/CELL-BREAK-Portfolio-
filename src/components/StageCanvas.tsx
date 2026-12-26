@@ -22,6 +22,8 @@ export interface StageHooks {
   onSlash(direction: 1 | -1, angle: number): void;
   /** Il palco dipinge da sé sfondo e titolo: quelli in HTML si fanno da parte. */
   onPainted(isPainted: boolean): void;
+  /** L'oggetto scelto si sta ancora scaricando (true), o l'attesa è finita (false). */
+  onAwait(isAwaiting: boolean): void;
   onReady(engine: CellBreakEngine): void;
   /** WebGPU è caduto: il palco sta ripartendo con WebGL2. */
   onRestart(error: unknown): void;
@@ -33,6 +35,8 @@ interface StageCanvasProps {
   /** Flat Mode o motore non disponibile: resta l'illustrazione 2D. */
   flat: boolean;
   ready: boolean;
+  /** Il palco è vuoto e non sa disegnare lo schizzo di chi arriva: intanto si vede la sua immagine. */
+  isVacant: boolean;
   hooks: StageHooks;
 }
 
@@ -55,7 +59,7 @@ const CURSOR = { press: 'pointer', hold: 'pointer', 'drag-y': 'ns-resize' } as c
 /** Pixel al millisecondo oltre i quali un gesto sullo sfondo diventa un taglio. */
 const SLASH_SPEED = 0.7;
 
-export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
+export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const inkCanvas = useRef<HTMLCanvasElement>(null);
@@ -122,6 +126,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
             return title && title.offsetWidth > 0 ? { left: title.offsetLeft, top: title.offsetTop, width: title.offsetWidth, height: title.offsetHeight } : null;
           },
           onPainted: (isPainted) => latest.current.onPainted(isPainted),
+          onAwait: (isAwaiting) => latest.current.onAwait(isAwaiting),
           onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
           onArtifactEvent: (event) => latest.current.onArtifactEvent(event),
           onCallouts: (points, progress, bounds) => latest.current.onCallouts(points, progress, bounds),
@@ -280,7 +285,7 @@ export function StageCanvas({ project, flat, ready, hooks }: StageCanvasProps) {
     if (event.pointerType !== 'mouse') engine.current?.pointerLeave();
   };
 
-  const showPoster = flat || !ready;
+  const showPoster = flat || !ready || isVacant;
   const control = hover?.control ?? null;
   const cursor = flat || !hover ? 'crosshair' : control ? CURSOR[control.kind] : 'grab';
 

@@ -62,6 +62,7 @@ Questi file si rigenerano, non si ritoccano a mano. Gli script con Playwright vo
 | File | Come si rifà | Quando |
 | :-- | :-- | :-- |
 | `public/stages/`, `src/tavola/tones.json`, `src/data/anchors.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
+| `src/engine/sketch/sketches.json` | `node scripts/build-sketches.mjs` | cambia un oggetto |
 | `public/social.jpg`, `public/icons/` | `node scripts/build-social.mjs` | cambia la tavola indice o il segno |
 | `src/engine/title/glyphs.json` | `python3 scripts/export-glyphs.py` | un titolo usa una lettera nuova |
 | `src/styles/cursors.css` | `node scripts/build-cursors.mjs` | cambia un cursore |
@@ -78,6 +79,7 @@ src/
     sets/        un set dipinto per progetto, e gli attrezzi per costruirli
     title/       i titoli in rilievo, ricavati dal carattere variabile
     break/       il fotogramma che si rompe
+    sketch/      lo schizzo a matita di chi si sta ancora scaricando
   tavola/        l'indice: una pagina di manga con una vignetta per progetto
   worlds/        un mondo per progetto: scena, scheda, caratteri e stile suoi
   audio/         mixer Web Audio, solo registrazioni vere
@@ -88,5 +90,7 @@ src/
 ```
 
 ## Quando qualcosa manca
+
+Con la rete lenta il progetto scelto si annuncia subito: titolo, testi e uno schizzo a matita dell'oggetto, tracciato sul modello vero. Quando l'oggetto arriva, ci cade sopra. Chi ha acceso il risparmio dati del browser scarica solo i progetti che apre.
 
 Senza WebGPU, o se WebGPU si ferma, il sito usa WebGL2. Senza 3D restano le stesse schede con un'immagine ferma di ogni set e di ogni mondo; lo stesso succede scegliendo «Senza 3D» nelle impostazioni, o per un solo progetto se il suo oggetto non si scarica. Senza JavaScript resta l'elenco dei progetti. Chi chiede meno movimento al sistema operativo non vede né copertina né cocci: i progetti si alternano di netto. Contagocce, vibrazione, finestra in primo piano e modello AI locale compaiono solo nei browser che li hanno.

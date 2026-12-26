@@ -31,6 +31,7 @@ import {
 } from 'three/tsl';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../celPipeline';
 import type { CelMaterials } from '../celPipeline';
+import { asOverlay, compileOverlay, overlayScene, screenColor } from '../overlay';
 import { slotIndex } from '../palette';
 import { areaOf, type Blow, centerOf, shatter } from './shatter';
 
@@ -72,7 +73,7 @@ export interface BreakOptions extends Blow {
 }
 
 export class FrameBreak {
-  private readonly scene = new THREE.Scene();
+  private readonly scene = overlayScene();
   private readonly camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(Math.atan(1 / DISTANCE)) * 2, 1, 0.05, 20);
   private readonly geometry = new THREE.InstancedBufferGeometry();
   private readonly material = new THREE.NodeMaterial();
@@ -124,9 +125,6 @@ export class FrameBreak {
     const mesh = new THREE.Mesh(this.geometry, this.material);
     mesh.frustumCulled = false;
     this.scene.add(mesh);
-    // Su WebGPU una scena disegnata sul canvas ha il suo buffer multicampione, che non contiene la passata finale appena stesa:
-    // dichiarandosi a tutto schermo ci scrive sopra direttamente. L'antialias dei bordi lo fa lo shader.
-    Object.assign(this.scene, { isQuadMesh: true });
   }
 
   get isRunning(): boolean {
@@ -267,12 +265,9 @@ export class FrameBreak {
     this.image.value = plate.texture;
     // I colori della rottura sono quelli del progetto che esce.
     const u = this.materials.uniforms;
-    const paint = (into: THREE.Color, from: THREE.Vector3): void => {
-      into.setRGB(from.x, from.y, from.z).getRGB(into, renderer.outputColorSpace);
-    };
-    paint(this.ink.value, u.ink.value);
-    paint(this.paper.value, u.keyline.value);
-    paint(this.accent.value, u.bands.lit[slotIndex('accent')]!);
+    screenColor(renderer, this.ink.value, u.ink.value);
+    screenColor(renderer, this.paper.value, u.keyline.value);
+    screenColor(renderer, this.accent.value, u.bands.lit[slotIndex('accent')]!);
   }
 
   /** Al posto dell'ultimo fotogramma, un'immagine già pronta: la copertina di apertura. */
@@ -364,10 +359,24 @@ export class FrameBreak {
     this.apply();
   }
 
-  /** Tempo vero: il fermo immagine della fisica non lo riguarda. Il primo fotogramma paga gli shader della scena nuova, e non conta. */
-  step(realDt: number): void {
+  /** Secondi prima che i pezzi possano staccarsi: zero quando volano già. */
+  get crackLeft(): number {
+    return this.isRunning ? Math.max(0, CRACK_SECONDS - this.elapsed) : 0;
+  }
+
+  /** Il fotogramma è crepato ma ancora intero: dietro si può cambiare ciò che si vuole. */
+  get isWhole(): boolean {
+    return this.isRunning && this.elapsed <= CRACK_SECONDS;
+  }
+
+  /**
+   * Tempo vero: il fermo immagine della fisica conta solo finché il foglio è intero, e lì i pezzi aspettano insieme alla scena.
+   * Il primo fotogramma paga gli shader della scena nuova, e non conta.
+   */
+  step(realDt: number, isFrozen = false): void {
     if (!this.isRunning) return;
-    this.elapsed += this.isFirstStep ? 0 : Math.min(realDt, 1 / 24);
+    const next = this.elapsed + (this.isFirstStep ? 0 : Math.min(realDt, 1 / 24));
+    this.elapsed = this.isWhole && isFrozen ? Math.min(next, CRACK_SECONDS) : next;
     this.isFirstStep = false;
     this.apply();
   }
@@ -378,36 +387,23 @@ export class FrameBreak {
     this.reach.value = (this.elapsed / (CRACK_SECONDS * 0.75)) * 4;
   }
 
-  /** Sopra la scena appena disegnata. I colori sono già quelli dello schermo: Three non deve convertirli un'altra volta. */
+  /** Via tutti i pezzi: chi guardava ha smesso di guardare. */
+  stop(): void {
+    this.elapsed = SECONDS;
+  }
+
+  /** Sopra la scena appena disegnata. */
   render(): void {
-    if (!this.isRunning) return;
-    this.asOverlay(() => this.renderer.render(this.scene, this.camera));
+    if (this.isRunning) asOverlay(this.renderer, () => this.renderer.render(this.scene, this.camera));
   }
 
   /** Prepara lo shader prima della prima rottura, che così non inciampa. */
-  async compile(): Promise<void> {
-    let done: Promise<unknown> = Promise.resolve();
-    this.asOverlay(() => {
-      done = this.renderer.compileAsync(this.scene, this.camera);
-    });
-    await done;
-  }
-
-  private asOverlay(work: () => void): void {
-    const { renderer } = this;
-    const { autoClear, outputColorSpace } = renderer;
-    renderer.autoClear = false;
-    renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
-    try {
-      work();
-    } finally {
-      renderer.autoClear = autoClear;
-      renderer.outputColorSpace = outputColorSpace;
-    }
+  compile(): Promise<void> {
+    return compileOverlay(this.renderer, this.scene, this.camera);
   }
 
   dispose(): void {
-    this.elapsed = SECONDS;
+    this.stop();
     this.geometry.dispose();
     this.material.dispose();
     for (const plate of this.plates) plate.dispose();

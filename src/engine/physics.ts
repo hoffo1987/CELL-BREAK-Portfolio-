@@ -105,6 +105,12 @@ export class GameFeel {
     if (release) this.onRelease.push(release);
   }
 
+  /** Accorcia il fermo in corso: ciò che si aspettava è arrivato. */
+  thaw(ms: number): void {
+    // Mai a zero: è la fine del fermo a far partire i `release`.
+    if (this.freezeLeft > 0) this.freezeLeft = Math.min(this.freezeLeft, Math.max(ms, 1) / 1000);
+  }
+
   /** Schiaccia lungo Y e allarga lungo XZ: 0.92x / 1.08x a forza 1. */
   punch(strength = 1): void {
     this.squash.value = -0.08 * strength;
@@ -156,6 +162,15 @@ export class GameFeel {
     this.yaw.value = -direction * 1.1;
     this.yaw.velocity = direction * 9;
     this.pitch.snap(0);
+  }
+
+  /** L'artefatto cade dritto al suo posto, come un timbro. */
+  land(): void {
+    this.entrance.snap(1);
+    this.entrance.value = 1.26;
+    this.yaw.snap(0);
+    this.pitch.snap(0);
+    this.punch(1.4);
   }
 
   update(realDt: number): FeelFrame {
