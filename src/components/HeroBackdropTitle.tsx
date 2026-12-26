@@ -1,22 +1,22 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { composeTitle, type FittedLine, wildness } from '../engine/title/fit';
-import type { PortfolioMode, ProjectEntry } from '../types/project';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { type FittedLine, wildness } from '../engine/title/fit';
+import { composeAround } from '../engine/title/shadow';
+import type { ProjectEntry } from '../types/project';
+import { restOn, titleBox, watchSpace } from './titlePlace';
 import { createTitleRuler } from './titleRuler';
 
-/** Il titolo riempie sempre la fascia: è la larghezza delle lettere a cambiare, non lo spazio attorno. */
-export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mode: PortfolioMode }) {
+/**
+ * Il titolo gigante. Riempie sempre la fascia e fa posto all'oggetto: a cambiare è la larghezza delle lettere, non lo spazio attorno.
+ * Quando lo dipinge il palco (`isPainted`) qui restano il testo per chi non lo vede e il riquadro in cui metterlo.
+ */
+export function HeroBackdropTitle({ project, isPainted }: { project: ProjectEntry; isPainted: boolean }) {
   const box = useRef<HTMLHeadingElement>(null);
   const ruler = useRef<HTMLSpanElement>(null);
   const [{ measure, forget }] = useState(() => createTitleRuler(() => ruler.current!));
-  const [bounds, setBounds] = useState({ width: 0, height: 0 });
-  const [fontReady, setFontReady] = useState(false);
+  const [isFontReady, setFontReady] = useState(false);
+  const [lines, setLines] = useState<FittedLine[]>([]);
 
   useLayoutEffect(() => {
-    const element = box.current!;
-    const read = (): void => setBounds({ width: element.clientWidth, height: element.clientHeight });
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    read();
     let alive = true;
     document.fonts
       .load('900 100px Anybody')
@@ -27,39 +27,39 @@ export function HeroBackdropTitle({ project, mode }: { project: ProjectEntry; mo
       });
     return () => {
       alive = false;
-      observer.disconnect();
     };
   }, [forget]);
 
-  const isWild = mode === 'bsides';
-  const [lines, setLines] = useState<FittedLine[]>([]);
   useLayoutEffect(() => {
-    if (!fontReady || bounds.width === 0) return;
-    const width = bounds.width * (isWild ? 0.97 : 0.995);
-    setLines(composeTitle(project.title, project.titleLines, width, bounds.height, measure));
-  }, [project, bounds, fontReady, isWild, measure]);
+    if (!isFontReady || isPainted) return;
+    const element = box.current!;
+    return watchSpace(element, () => {
+      const at = titleBox();
+      if (at) setLines(composeAround(project, { box: at, ...restOn(element, project.artifact) }, measure));
+    });
+  }, [project, isFontReady, isPainted, measure]);
 
-  const letters = useMemo(() => lines.map((line) => (isWild ? [...line.text] : [])), [lines, isWild]);
-
+  const isWild = project.mode === 'bsides';
   return (
     <h1 ref={box} className="hero-title" aria-label={project.title}>
       <span ref={ruler} className="hero-ruler" aria-hidden="true" />
-      {lines.map((line, i) => (
-        <span
-          key={line.text}
-          className="hero-line"
-          aria-hidden="true"
-          style={{ '--size': `${line.size}px`, '--stretch': `${line.stretch}%`, '--y': `${line.y}px` } as React.CSSProperties}
-        >
-          {isWild
-            ? letters[i]!.map((letter, j) => (
-                <span key={j} style={{ '--wild': wildness(line.text, j) } as React.CSSProperties}>
-                  {letter === ' ' ? '\u00a0' : letter}
-                </span>
-              ))
-            : line.text}
-        </span>
-      ))}
+      {!isPainted &&
+        lines.map((line, i) => (
+          <span
+            key={i}
+            className="hero-line"
+            aria-hidden="true"
+            style={{ '--size': `${line.size}px`, '--stretch': `${line.stretch}%`, '--x': `${line.x}px`, '--y': `${line.y}px`, '--air': `${line.tracking}em` } as React.CSSProperties}
+          >
+            {isWild
+              ? [...line.text].map((letter, j) => (
+                  <span key={j} style={{ '--wild': wildness(line.text, j) } as React.CSSProperties}>
+                    {letter === ' ' ? '\u00a0' : letter}
+                  </span>
+                ))
+              : line.text}
+          </span>
+        ))}
     </h1>
   );
 }

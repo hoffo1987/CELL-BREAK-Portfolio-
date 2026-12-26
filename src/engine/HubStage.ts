@@ -9,8 +9,9 @@ import { clamp, Spring } from './physics';
 import { loadSet } from './sets';
 import { type SetHit, SetKit } from './sets/kit';
 import type { HubSet } from './sets/types';
-import { type TitleBox, TitleRig } from './title/TitleRig';
+import { TitleRig } from './title/TitleRig';
 import type { GlyphFile } from './title/letters';
+import type { TitlePlace } from './title/shadow';
 
 /**
  * Il regista della base: tiene in scena il set del progetto, l'ombra dell'oggetto, il taglio tra dipinto e disegnato
@@ -189,23 +190,23 @@ export class HubStage {
   // ------------------------------------------------------------------ cambio di progetto
 
   /** Il progetto scelto si sta ancora scaricando: titolo e taglio sono già i suoi, la fascia è un foglio bianco. */
-  announce(project: ProjectEntry, direction: number, instant: boolean): void {
-    this.change(project, direction, instant);
+  announce(project: ProjectEntry, direction: number, instant: boolean, place: TitlePlace | null): void {
+    this.change(project, direction, instant, place);
     this.isAnnounced = true;
   }
 
   /** Il progetto in scena è questo. Se il suo set non è pronto, la fascia resta un foglio bianco finché arriva. */
-  show(project: ProjectEntry, direction: number, instant: boolean): void {
-    if (!this.isAnnounced || this.wanted?.id !== project.id) this.change(project, direction, instant);
+  show(project: ProjectEntry, direction: number, instant: boolean, place: TitlePlace | null): void {
+    if (!this.isAnnounced || this.wanted?.id !== project.id) this.change(project, direction, instant, place);
     this.isAnnounced = false;
     const slot = this.slots.get(project.id);
     if (slot) this.mount(slot, instant);
   }
 
-  private change(project: ProjectEntry, direction: number, instant: boolean): void {
+  private change(project: ProjectEntry, direction: number, instant: boolean, place: TitlePlace | null): void {
     this.wanted = project;
     this.mode = project.mode;
-    this.title.setTitle(project, project.mode);
+    this.title.set(project, place);
     if (!instant) this.title.slam(direction, 0.06);
     if (this.active) {
       this.active.set.onLeave?.();
@@ -269,9 +270,9 @@ export class HubStage {
     this.frameCut(true);
   }
 
-  /** Mette il titolo 3D dove la pagina ha il suo `h1`, visto dalla camera a riposo. */
-  layoutTitle(box: TitleBox, viewport: { width: number; height: number }, camera: { x: number; y: number; distance: number }): void {
-    this.title.layout(box, viewport, camera, this.options.materials.uniforms.tanHalfFov.value);
+  /** Rimette il titolo 3D dove la pagina ha il suo `h1`, visto dalla camera a riposo. */
+  layoutTitle(place: TitlePlace | null): void {
+    if (this.wanted) this.title.set(this.wanted, place);
   }
 
   private frameCut(instant: boolean): void {

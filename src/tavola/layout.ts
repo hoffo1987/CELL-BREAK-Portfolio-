@@ -1,4 +1,5 @@
 import { clamp, Spring } from '../engine/physics';
+import { frameInHub, type Screen, squareOf } from '../engine/rest';
 import type { PortfolioMode, ProjectEntry } from '../types/project';
 
 /**
@@ -250,9 +251,8 @@ export interface StillFrame {
   height: number;
 }
 
-/** La stessa posa di `.stage-poster` nel CSS: in orizzontale riempie l'altezza, sul telefono sta tra la testata e il menu. */
-export function stillOnStage({ width, height }: Size): StillFrame {
-  if (width > height) return { x: width / 2, y: height / 2, height };
-  const size = Math.min(1.254 * width, 1.254 * (height - 310));
-  return { x: width / 2, y: height / 2 - Math.max(0.05 * height, size / 2.508 + 240 - height / 2), height: size };
+/** La camera della base davanti a un oggetto qualsiasi: in orizzontale l'immagine riempie l'altezza, sul telefono sta tra la testata e il menu. */
+export function stillOnStage(screen: Screen): StillFrame {
+  const { left, top, side } = squareOf(screen, frameInHub(screen, null, null));
+  return { x: left + side / 2, y: top + side / 2, height: side };
 }

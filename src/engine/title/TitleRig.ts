@@ -1,24 +1,23 @@
 import * as THREE from 'three/webgpu';
 import { attribute, fract, int, max, mix, mrt, packNormalToRGB, positionGeometry, step, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
-import type { PortfolioMode, ProjectEntry } from '../../types/project';
+import type { ProjectEntry } from '../../types/project';
 import type { AudioBands } from '../artifacts/types';
 import type { CelMaterials } from '../celPipeline';
-import { slotIndex } from '../palette';
+import { linearToOklch, oklchToLinear, slotIndex } from '../palette';
 import { clamp, Spring } from '../physics';
-import { atStretch, CAP, composeTitle, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
+import { atStretch, CAP, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
 import { type GlyphFile, Letters } from './letters';
+import { composeAround, type TitlePlace } from './shadow';
 
 /**
- * Il titolo gigante, in piedi nella scena. Ogni lettera è un solido con le sue molle, e la sua larghezza è l'asse `wdth`
- * del font interpolato nel vertex shader: allargarne una stringe le vicine, e la riga resta sempre piena.
+ * Il titolo gigante, in piedi nella scena dietro l'oggetto, a cui fa posto. Ogni lettera è un solido con le sue molle, e la sua larghezza è
+ * l'asse `wdth` del font interpolato nel vertex shader: allargarne una stringe le vicine, e la riga resta sempre piena.
  */
 
 /** Il titolo più lungo ha 23 lettere. */
 const MAX_LETTERS = 40;
 /** Distanza dietro l'oggetto, in unità mondo. */
 export const TITLE_DEPTH = 4.5;
-/** Aria massima tra due lettere, in em, quando la riga alla larghezza massima non basta a riempire la fascia. */
-const MAX_TRACKING = 0.34;
 /** Estrusione obliqua, in em: sempre in basso a destra, come l'ombra di un'insegna dipinta. */
 const DROP = [0.042, -0.05, -0.05] as const;
 /**
@@ -41,14 +40,6 @@ const LETTER_SPRINGS = {
   slam: { stiffness: 420, damping: 24 },
   up: { stiffness: 520, damping: 34 },
 } as const;
-
-/** Riquadro del titolo in pixel CSS, dall'angolo in alto a sinistra del palco. */
-export interface TitleBox {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
 
 interface Letter {
   char: string;
@@ -78,11 +69,14 @@ interface Letter {
   tall: number;
 }
 
+/** Una riga, o uno dei due pezzi ai lati dell'oggetto. Unità mondo, dal centro del riquadro. */
 interface Line {
   size: number;
-  /** Linea di base, in unità mondo rispetto al centro del riquadro. */
+  left: number;
   baseline: number;
   tracking: number;
+  /** Quale bordo resta fermo quando le lettere respirano: 0 il sinistro, 1 il destro, 0.5 nessuno dei due. */
+  anchor: number;
   letters: Letter[];
 }
 
@@ -99,8 +93,8 @@ export class TitleRig {
   private mesh: THREE.Mesh | null = null;
   private lines: Line[] = [];
   private all: Letter[] = [];
-  private text: { title: string; titleLines?: readonly string[]; mode: PortfolioMode } | null = null;
-  private box: { width: number; height: number } = { width: 1, height: 1 };
+  private project: ProjectEntry | null = null;
+  private placed: { place: TitlePlace; key: string } | null = null;
   private isFolded = false;
   /** Un'onda che attraversa le lettere: parte da un colpo sull'oggetto. */
   private readonly waves: { x: number; y: number; age: number; strength: number }[] = [];
@@ -151,48 +145,40 @@ export class TitleRig {
     return material;
   }
 
-  /** Cambia parola. Le lettere restano fuori scena finché non arriva `slam`. */
-  setTitle({ title, titleLines }: Pick<ProjectEntry, 'title' | 'titleLines'>, mode: PortfolioMode): void {
-    this.text = { title, titleLines, mode };
-    this.compose();
+  /** Il titolo di questo progetto, a questo posto. Senza `place` resta dov'era. */
+  set(project: ProjectEntry, place: TitlePlace | null): void {
+    const isNew = project !== this.project;
+    const key = place ? JSON.stringify(place) : this.placed?.key;
+    if (key === undefined || (!isNew && key === this.placed?.key)) return;
+    this.project = project;
+    if (place) this.placed = { place, key };
+    this.compose(project, this.placed!.place, isNew);
   }
 
-  /** `box` in pixel; `distance` è quanto dista la camera a riposo dall'oggetto. */
-  layout(box: TitleBox, viewport: { width: number; height: number }, camera: { x: number; y: number; distance: number }, tanHalfFov: number): void {
-    const depth = camera.distance + TITLE_DEPTH;
-    const unit = (2 * depth * tanHalfFov) / viewport.height;
-    this.root.position.set(
-      camera.x + (box.left + box.width / 2 - viewport.width / 2) * unit,
-      camera.y - (box.top + box.height / 2 - viewport.height / 2) * unit,
-      -TITLE_DEPTH,
-    );
-    const next = { width: box.width * unit, height: box.height * unit };
-    if (Math.abs(next.width - this.box.width) < 1e-4 && Math.abs(next.height - this.box.height) < 1e-4) return;
-    this.box = next;
-    this.compose();
-  }
-
-  private compose(): void {
-    if (!this.text || this.box.width <= 1e-3) return;
-    const { title, titleLines, mode } = this.text;
-    const isWild = mode === 'bsides';
-    const { width, height } = this.box;
-    const fitted = composeTitle(title, titleLines, width * (isWild ? 0.98 : 1), height, this.letters.measure);
-    const before = this.all;
+  private compose(project: ProjectEntry, place: TitlePlace, isNew: boolean): void {
+    const { box, screen, framing } = place;
+    const isWild = project.mode === 'bsides';
+    // Dai pixel della pagina al piano del titolo, visto dalla camera a riposo.
+    const unit = (2 * (framing.distance + TITLE_DEPTH) * this.materials.uniforms.tanHalfFov.value) / screen.height;
+    this.root.position.set(framing.x + (box.left + box.width / 2 - screen.width / 2) * unit, framing.y - (box.top + box.height / 2 - screen.height / 2) * unit, -TITLE_DEPTH);
+    const fitted = composeAround(project, place, this.letters.measure);
+    const before = this.all.map(({ char }) => char).join('');
+    // Al ridimensionamento la parola è la stessa: le molle in corso si tengono. Gli spazi vanno e vengono con i tagli delle righe.
+    const known = isNew ? [] : this.all.filter(({ isBlank }) => !isBlank);
+    let order = 0;
     this.all = [];
-    this.lines = fitted.map((line, row) => {
+    this.lines = fitted.map((line, index) => {
       const chars = [...line.text].map((char) => this.letters.known(char));
       const letters = chars.map((char, i): Letter => {
         const wild = isWild ? wildness(line.text, i) : 0;
-        const known = before[this.all.length + i];
-        // Al ridimensionamento la parola è la stessa: le molle in corso si tengono.
-        const kept = known && known.char === char && before.length > 0 ? known : null;
+        const isBlank = char === ' ';
+        const kept = isBlank ? undefined : known[order++];
         const letter: Letter = {
           char,
           advance: this.letters.advance(char, chars[i + 1]),
           width: this.letters.width(char),
-          line: row,
-          isBlank: char === ' ',
+          line: index,
+          isBlank,
           tilt: wild * -0.087,
           lift: wild * 0.035,
           rest: line.stretch,
@@ -205,32 +191,37 @@ export class TitleRig {
           x: 0,
           y: 0,
           half: 0,
-          tall: (line.size * CAP) / 2,
+          tall: (line.size * unit * CAP) / 2,
         };
         letter.stretch.target = line.stretch;
-        if (!kept) letter.stretch.snap(line.stretch);
         return letter;
       });
       this.all.push(...letters);
-      const used = letters.reduce((sum, letter) => sum + atStretch(letter.advance, line.stretch), 0) * line.size;
-      const gaps = Math.max(1, letters.length - 1);
+      const isTail = line.x > 0;
+      const isHead = !isTail && (fitted[index + 1]?.x ?? 0) > 0;
       return {
-        size: line.size,
-        baseline: height / 2 - line.y - line.size * CAP,
-        tracking: clamp((width - used) / gaps / line.size, 0, MAX_TRACKING),
+        size: line.size * unit,
+        left: (line.x - box.width / 2) * unit,
+        baseline: (box.height / 2 - line.y - line.size * CAP) * unit,
+        tracking: line.tracking,
+        anchor: isTail ? 1 : isHead ? 0 : 0.5,
         letters,
       };
     });
-    if (this.all.length > MAX_LETTERS) console.warn(`[cell-break] titolo troppo lungo: "${title}"`);
+    if (this.all.length > MAX_LETTERS) console.warn(`[cell-break] titolo troppo lungo: "${project.title}"`);
     this.all.length = Math.min(this.all.length, MAX_LETTERS);
-    this.all.forEach((letter, i) => {
-      // Sul lato B ogni terza lettera ha un altro colore, come in un volantino ritagliato.
-      const inLine = this.lines[letter.line]!.letters.indexOf(letter);
-      const tone = this.tones[isWild && inLine % 3 === 1 ? 1 : 0]!;
-      this.toneOf[i]!.set(tone.x, tone.y, tone.z, 1);
-    });
-    if (this.all.map((l) => l.char).join('') !== before.map((l) => l.char).join('') || !this.mesh) this.rebuild();
+    if (this.all.map(({ char }) => char).join('') !== before || !this.mesh) this.rebuild();
+    this.paint();
     this.write();
+  }
+
+  /** Sul lato B ogni terza lettera ha un altro colore, come in un volantino ritagliato. */
+  private paint(): void {
+    const isWild = this.project?.mode === 'bsides';
+    this.all.forEach((letter, i) => {
+      const { x, y, z } = this.tones[isWild && this.lines[letter.line]!.letters.indexOf(letter) % 3 === 1 ? 1 : 0]!;
+      this.toneOf[i]!.set(x, y, z, this.toneOf[i]!.w);
+    });
   }
 
   private rebuild(): void {
@@ -246,12 +237,12 @@ export class TitleRig {
   setTheme(): void {
     const { lit } = this.materials.uniforms.bands;
     this.tones[0]!.copy(lit[slotIndex('chalk')]!);
-    // Una tinta scura sparirebbe nel fondo.
-    this.tones[1]!.copy(lit[slotIndex('secondary')]!);
-    const light = this.tones[1]!.dot(new THREE.Vector3(0.2126, 0.7152, 0.0722));
-    if (light < 0.16) this.tones[1]!.lerp(new THREE.Vector3(1, 1, 1), 0.16 - light + 0.06);
+    // Una tinta scura sparirebbe nel fondo. È la stessa regola di `.hero-line`: si schiarisce, ma resta della sua tinta.
+    const { x, y, z } = lit[slotIndex('secondary')]!;
+    const second = linearToOklch([x, y, z]);
+    this.tones[1]!.set(...oklchToLinear({ ...second, l: Math.max(second.l, 0.6) })).max(new THREE.Vector3());
     this.shade.value.copy(this.materials.uniforms.ink.value);
-    if (this.text) this.compose();
+    this.paint();
   }
 
   /** Il titolo si ripiega come una fila di cartoncini e lascia il posto alla tavola indice. Resta giù finché non lo si rialza, anche se cambia parola. */
@@ -333,6 +324,7 @@ export class TitleRig {
       const reach = line.size * 0.62;
       // Una riga già stretta ha poco da cedere: la lettera sotto il puntatore si allarga di quanto le vicine possono fare posto.
       const room = line.letters.reduce((sum, letter) => sum + atStretch(letter.advance, letter.rest) * (1 + SQUEEZE) - atStretch(letter.advance, STRETCH_MIN), 0);
+      const isAlone = line.letters.length === 1;
       let excess = 0;
       let slack = 0;
       const wants = line.letters.map((letter) => {
@@ -343,13 +335,15 @@ export class TitleRig {
       });
       line.letters.forEach((letter, i) => {
         const gain = atStretch(letter.advance, Math.min(STRETCH_MAX, letter.rest + GROWTH)) - atStretch(letter.advance, letter.rest);
-        const goal = clamp(letter.rest + wants[i]! * GROWTH * Math.min(1, (room * 0.8) / Math.max(gain, 0.01)), STRETCH_MIN, STRETCH_MAX);
+        // Una lettera sola nel suo pezzo non chiede posto a nessuno: cresce verso l'oggetto.
+        const share = isAlone ? 0.6 : Math.min(1, (room * 0.8) / Math.max(gain, 0.01));
+        const goal = clamp(letter.rest + wants[i]! * GROWTH * share, STRETCH_MIN, STRETCH_MAX);
         excess += atStretch(letter.advance, goal) - atStretch(letter.advance, letter.rest);
         slack += 1 - wants[i]!;
         letter.stretch.target = goal;
       });
       // Ciò che una lettera guadagna le altre lo cedono: la riga resta lunga uguale.
-      if (excess > 1e-4 && slack > 0.01) {
+      if (excess > 1e-4 && slack > 0.01 && !isAlone) {
         line.letters.forEach((letter, i) => {
           const perUnit = (letter.advance[2] - letter.advance[0]) / (STRETCH_MAX - STRETCH_MIN);
           const share = (excess * (1 - wants[i]!)) / slack;
@@ -390,8 +384,8 @@ export class TitleRig {
         widths[i]! *= gives[i]!;
       });
       total -= squeeze * pool;
-      // La riga parte dal bordo sinistro del riquadro; respirando si allarga da entrambi i lati.
-      let x = -this.box.width / 2 + (rest - total) / 2;
+      // Respirando la riga si allarga da entrambi i lati; i due pezzi ai lati dell'oggetto solo verso di lui.
+      let x = line.left + (rest - total) * line.anchor;
       line.letters.forEach((letter, i) => {
         if (index >= MAX_LETTERS) return;
         const half = atStretch(letter.width, letter.stretch.value) / 2;

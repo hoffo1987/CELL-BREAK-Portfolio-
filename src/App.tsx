@@ -818,7 +818,7 @@ export function App() {
           <i />
           <i />
         </div>
-        <HeroBackdropTitle project={project} mode={mode} />
+        <HeroBackdropTitle project={project} isPainted={isPainted} />
         {/* Il mondo senza 3D: la sua immagine ferma, in Flat Mode o finché la scena vera non è pronta. */}
         {scene === 'still' && (
           <div

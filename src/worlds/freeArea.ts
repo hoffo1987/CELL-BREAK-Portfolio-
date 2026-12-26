@@ -1,4 +1,4 @@
-import type { FreeArea, HubGap } from '../engine/CellBreakEngine';
+import type { FreeArea, HubGap, Screen } from '../engine/rest';
 
 /** Posizione nell'impaginazione, ignorando le trasformazioni: durante l'entrata il pannello è ancora fuori posto. */
 function layoutBox(element: HTMLElement): { x: number; y: number; w: number; h: number } {
@@ -9,6 +9,15 @@ function layoutBox(element: HTMLElement): { x: number; y: number; w: number; h: 
     y += node.offsetTop;
   }
   return { x, y, w: element.offsetWidth, h: element.offsetHeight };
+}
+
+/** Quanto vale un rem adesso: cambia con la finestra. */
+export const remNow = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+/** Il palco in cui sta un elemento della base: lo stesso rettangolo che riempie il canvas. */
+export function screenOf(element: HTMLElement): Screen {
+  const layer = element.offsetParent ?? document.documentElement;
+  return { width: layer.clientWidth, height: layer.clientHeight, rem: remNow() };
 }
 
 /** Lo spazio che un mondo lascia all'oggetto lo decide il suo CSS, con un riquadro vuoto `data-window`. */

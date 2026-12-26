@@ -1,6 +1,7 @@
 import { clamp, Spring } from '../engine/physics';
 import { CAP, composeTitle, type FittedLine, type Measure } from '../engine/title/fit';
 import type { ProjectEntry } from '../types/project';
+import { remNow } from '../worlds/freeArea';
 import { type Box, type Cell, dive, Grid, RESTING, type Size, stageIn, type StillFrame, stillOnStage, TAN, type View, visibleBox } from './layout';
 import { PagePrinter, type Print } from './PagePrinter';
 
@@ -178,7 +179,7 @@ export class Sheet {
     const { clientWidth: width, clientHeight: height } = layer;
     if (width < 1 || height < 1) return;
     this.screen = { width, height };
-    this.still = stillOnStage(this.screen);
+    this.still = stillOnStage({ ...this.screen, rem: remNow() });
     const isTall = height > width;
     if (!this.grid || this.grid.isTall !== isTall) {
       const projects = this.panels.map(({ project }) => project);
@@ -207,7 +208,7 @@ export class Sheet {
     const wide = this.grid.isTall ? w * 0.92 : Math.max(w * 0.74, Math.min(w * 0.97, cell.h * 0.72));
     // Sul lato B le lettere sono staccate e storte: occupano un po' più di quanto misura la parola.
     const slack = project.mode === 'bsides' ? 0.9 : 1;
-    const lines = composeTitle(project.title, project.titleLines, wide * slack, tall, this.hooks.measure, NARROWEST + small * 10);
+    const lines = composeTitle(project.title, project.titleLines, wide * slack, tall, this.hooks.measure, { narrowest: NARROWEST + small * 10 });
     const last = lines.at(-1)!;
     return { lines, height: last.y + last.size * CAP };
   }

@@ -62,7 +62,7 @@ Questi file si rigenerano, non si ritoccano a mano. Gli script con Playwright vo
 | File | Come si rifà | Quando |
 | :-- | :-- | :-- |
 | `public/stages/`, `src/tavola/tones.json`, `src/data/anchors.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
-| `src/engine/sketch/sketches.json` | `node scripts/build-sketches.mjs` | cambia un oggetto |
+| `src/engine/silhouettes.json`, `src/engine/sketch/sketches.json` | `node scripts/build-sketches.mjs` | cambia un oggetto |
 | `public/social.jpg`, `public/icons/` | `node scripts/build-social.mjs` | cambia la tavola indice o il segno |
 | `src/engine/title/glyphs.json` | `python3 scripts/export-glyphs.py` | un titolo usa una lettera nuova |
 | `src/styles/cursors.css` | `node scripts/build-cursors.mjs` | cambia un cursore |
@@ -88,6 +88,12 @@ src/
   state/         stato, comandi, scorciatoie, collegamento con la regia
   styles/        base in CSS stabile, movimento in motion.css, novità 2025-2026 in cutting-edge.css
 ```
+
+## Titolo e oggetto
+
+L'oggetto sta davanti al titolo, e il titolo si compone attorno a lui. Ogni riga può restare intera o aprirsi in due pezzi ai suoi lati, ciascuno con la sua larghezza di carattere: tra le composizioni possibili vince quella di cui si leggono più lettere, e poi la più grande. Le regole sono in `src/engine/title/fit.ts`, le sagome degli oggetti in `src/engine/silhouettes.json`.
+
+Dove sta l'oggetto a riposo lo dice una funzione sola, `frameInHub` in `src/engine/rest.ts`. La usano la camera, il titolo in 3D, quello in HTML, l'immagine ferma e le vignette dell'indice: per spostare l'oggetto si cambia lì, e il resto lo segue.
 
 ## Quando qualcosa manca
 

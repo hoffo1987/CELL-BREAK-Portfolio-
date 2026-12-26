@@ -110,10 +110,11 @@
 }
 .hero-line {
   position: absolute;
-  left: 0;
+  left: var(--x, 0);
   display: block;
   font-size: var(--size, 20vh);
   font-stretch: var(--stretch, 100%);
+  letter-spacing: var(--air, 0);
   line-height: 1;
   /* Metriche di Anybody: con interlinea 1 le maiuscole iniziano a 0.09em dal bordo della riga. */
   top: calc(var(--y, 0px) - 0.09em);
@@ -126,6 +127,8 @@
   position: absolute;
   visibility: hidden;
   font-size: 100px;
+  /* Uno spazio in fondo a ciò che si misura conta. */
+  white-space: pre;
 }
 .app[data-mode='bsides'] .hero-line span {
   rotate: calc(var(--wild) * 5deg);
@@ -169,34 +172,10 @@
   pointer-events: none;
 }
 .stage-poster {
-  /* Stessa inquadratura della camera 3D: la scena vera la sostituisce senza salti. Sugli schermi meno larghi si ferma prima della presentazione. */
-  --poster: min(100vh, (50vw - var(--edge) - var(--brief-w, 21.6rem) - 0.9rem - var(--poster-x, 0px)) / var(--poster-reach, 0.41));
+  /* Dove e quanto grande lo decide StageCanvas, con gli stessi conti della camera 3D. */
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--poster);
-  height: var(--poster);
-  translate: calc(-50% + var(--poster-x, 0px)) -50%;
   pointer-events: none;
   user-select: none;
-  transition: translate var(--t-in) var(--ease-snap-out), scale var(--t-in) var(--ease-snap-out);
-}
-/* Come la camera 3D: con la scheda aperta l'oggetto si centra nella parte di schermo che resta. */
-@media (min-aspect-ratio: 1/1) {
-  /* Il braccio del microfono pende tutto da una parte. */
-  .app[data-artifact='voxshow'] {
-    --poster-x: -2.5vw;
-    --poster-reach: 0.445;
-  }
-  .app[data-drawer='open'] .stage-poster {
-    --poster: 100vh;
-    translate: calc(-50% - min(27vw, 29rem)) -50%;
-  }
-}
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
-  .app[data-drawer='open'] .stage-poster {
-    scale: 0.76;
-  }
 }
 .stage-tip {
   position: absolute;
@@ -1411,9 +1390,6 @@ label.deck-row:focus-within {
 /* ================================================================== schermi stretti */
 
 @media (max-width: 1400px) and (min-aspect-ratio: 1/1) {
-  .app {
-    --brief-w: 17.2rem;
-  }
   .brief h2 {
     font-size: 1.25rem;
   }
@@ -1430,9 +1406,6 @@ label.deck-row:focus-within {
 }
 
 @media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .app {
-    --brief-w: 11.1rem;
-  }
   .brief-actions kbd {
     display: none;
   }
@@ -1561,7 +1534,8 @@ label.deck-row:focus-within {
 
 @media (max-aspect-ratio: 1/1) {
   .hero-title {
-    inset: 9.5vh var(--edge) auto;
+    /* Mai sotto la testata: sui telefoni bassi è lei a decidere. */
+    inset: max(9.5vh, 4.8rem) var(--edge) auto;
     height: 26vh;
   }
   .hud-top {
@@ -1613,22 +1587,6 @@ label.deck-row:focus-within {
   .brief-actions kbd {
     display: none;
   }
-  .stage-poster {
-    /* Stessa posa della camera sui telefoni: tra la testata e il menu, mai sotto. */
-    --poster: min(125.4vw, 1.254 * (100vh - 20.7rem));
-    width: var(--poster);
-    height: var(--poster);
-    translate: calc(-50% + var(--poster-x, 0px)) calc(-50% - max(5vh, var(--poster) / 2.508 + 16rem - 50vh));
-  }
-  /* Il braccio del microfono pende tutto da una parte. */
-  .app[data-artifact='voxshow'] {
-    --poster-x: -7vw;
-  }
-  .app[data-drawer='open'] .stage-poster {
-    top: calc(19vh + 2rem);
-    translate: -50% -50%;
-    scale: 0.5;
-  }
   .app[data-drawer='open'] :is(.rail, .brief) {
     transform: translateY(60vh);
   }
@@ -1672,9 +1630,5 @@ label.deck-row:focus-within {
   }
   .rail ul {
     padding-inline: 34%;
-  }
-  /* Come la camera: l'oggetto si alza quanto basta per lasciare libera la riga in fondo. */
-  .app:not([data-drawer='open']) .stage-poster {
-    translate: -50% calc(-50% - max(0px, 4.2rem - 10.1vh));
   }
 }

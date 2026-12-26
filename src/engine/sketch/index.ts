@@ -1,9 +1,7 @@
 import type { ArtifactType } from '../../types/project';
-import type { Girth } from '../rest';
 
 /** Le linee di un oggetto visto dalla base, ricavate dal modello da scripts/build-sketches.mjs. */
 export interface Sketch {
-  girth: Omit<Girth, 'feet'> & { feet: readonly (readonly [left: number, right: number])[] };
   /** La sagoma e i suoi buchi: anelli chiusi. */
   outer: readonly Line[];
   /** I confini tra un pezzo e l'altro. */

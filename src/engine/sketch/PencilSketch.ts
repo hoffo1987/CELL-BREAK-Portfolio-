@@ -26,7 +26,7 @@ import {
 import type { CelMaterials, FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../celPipeline';
 import { asOverlay, compileOverlay, overlayScene, screenColor } from '../overlay';
 import { hexToLinear } from '../palette';
-import { type Girth, REST_DISTANCE, REST_TAN } from '../rest';
+import { REST_DISTANCE, REST_TAN } from '../rest';
 import { GRID, type Line, type Sketch } from './index';
 
 /**
@@ -91,7 +91,7 @@ export class PencilSketch {
   private readonly progress = uniform(0);
   private readonly colors = { paper: uniform(new THREE.Color()), border: uniform(new THREE.Color()), outer: uniform(new THREE.Color()), inner: uniform(new THREE.Color()) };
   private clock = 0;
-  private subject: Girth | null = null;
+  private isShown = false;
   /** L'oggetto è arrivato: del disegno restano solo le linee, che se ne stanno andando. */
   private isLeaving = false;
   private isCompiled = false;
@@ -111,11 +111,6 @@ export class PencilSketch {
       this.figure.add(mesh);
     });
     this.scene.add(this.figure);
-  }
-
-  /** Quanto posto occupa l'oggetto disegnato, null se non c'è nessun disegno. Serve a inquadrarlo come se fosse già lui. */
-  get girth(): Girth | null {
-    return this.subject;
   }
 
   // ------------------------------------------------------------------ materiali
@@ -194,14 +189,13 @@ export class PencilSketch {
     this.isLeaving = false;
     this.clock = this.reducedMotion ? SECONDS : 0;
     this.advance();
-    const { girth } = sketch;
-    this.subject = { ...girth, feet: girth.feet.map(([left, right]) => ({ left, right })) };
+    this.isShown = true;
   }
 
   /** Il ritaglio sparisce. `isLanding`: al suo posto c'è l'oggetto, e le linee gli si ritirano da sopra. */
   hide(isLanding = false): void {
-    this.isLeaving = isLanding && this.subject !== null;
-    this.subject = null;
+    this.isLeaving = isLanding && this.isShown;
+    this.isShown = false;
     this.clock = Math.min(this.clock, SECONDS);
     this.border.visible = this.paper.visible = false;
   }
@@ -289,7 +283,7 @@ export class PencilSketch {
 
   /** `lift` è di quanto galleggia l'oggetto. Il disegno avanza a dodici al secondo, come tutto ciò che è fatto a mano. */
   step(dt: number, onTwos: boolean, lift: number): void {
-    if (!this.subject && !this.isLeaving) return;
+    if (!this.isShown && !this.isLeaving) return;
     this.clock += this.isLeaving ? -dt * RETREAT : dt;
     if (!onTwos || this.reducedMotion) return;
     this.figure.position.y = lift;
@@ -306,7 +300,7 @@ export class PencilSketch {
 
   /** Sopra la scena appena disegnata. */
   render(camera: THREE.Camera): void {
-    if (this.subject || this.isLeaving) asOverlay(this.renderer, () => this.renderer.render(this.scene, camera));
+    if (this.isShown || this.isLeaving) asOverlay(this.renderer, () => this.renderer.render(this.scene, camera));
   }
 
   /** I colori sono quelli dello schermo: vanno riletti quando cambia il tema, che porta il suo filetto. */
@@ -324,7 +318,7 @@ export class PencilSketch {
 
   /** Prepara gli shader prima del primo cambio di progetto. */
   async compile(sketch: Sketch, camera: THREE.Camera): Promise<void> {
-    if (this.subject || this.isLeaving || this.isCompiled) return;
+    if (this.isShown || this.isLeaving || this.isCompiled) return;
     this.isCompiled = true;
     this.build(sketch);
     this.border.visible = this.paper.visible = true;

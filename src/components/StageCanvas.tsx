@@ -1,10 +1,12 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
-import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type FreeArea, type HoverInfo } from '../engine/CellBreakEngine';
+import { type CalloutBounds, type CalloutPoint, CellBreakEngine, type HoverInfo } from '../engine/CellBreakEngine';
 import type { ArtifactControl, ArtifactEvent } from '../engine/artifacts/types';
+import { type FreeArea, squareOf } from '../engine/rest';
 import type { ProjectEntry } from '../types/project';
 import { hubGap } from '../worlds/freeArea';
 import { InkSlash } from './inkSlash';
+import { restOn, titleBox, watchSpace } from './titlePlace';
 
 export interface StageHooks {
   /** Si è entrati nel mondo di un progetto (true) o se ne sta uscendo (false). */
@@ -63,6 +65,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const inkCanvas = useRef<HTMLCanvasElement>(null);
+  const poster = useRef<HTMLImageElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const engine = useRef<CellBreakEngine | null>(null);
   const ink = useRef<InkSlash | null>(null);
@@ -120,11 +123,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
           },
           freeArea: () => latest.current.freeArea(),
           hubGap,
-          titleBox: () => {
-            // Misure di impaginazione, non di schermo: valgono anche quando il palco è rimpicciolito dentro la tavola indice.
-            const title = document.querySelector<HTMLElement>('.hero-title');
-            return title && title.offsetWidth > 0 ? { left: title.offsetLeft, top: title.offsetTop, width: title.offsetWidth, height: title.offsetHeight } : null;
-          },
+          titleBox,
           onPainted: (isPainted) => latest.current.onPainted(isPainted),
           onAwait: (isAwaiting) => latest.current.onAwait(isAwaiting),
           onWorldSignal: (name, value) => latest.current.onWorldSignal(name, value),
@@ -285,7 +284,18 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
     if (event.pointerType !== 'mouse') engine.current?.pointerLeave();
   };
 
+  // Stessa inquadratura della camera 3D: la scena vera prende il posto dell'immagine senza salti.
   const showPoster = flat || !ready || isVacant;
+  useLayoutEffect(() => {
+    const image = poster.current;
+    if (!showPoster || !image) return;
+    return watchSpace(image, () => {
+      const { screen, framing } = restOn(image, project.artifact);
+      const { left, top, side } = squareOf(screen, framing);
+      Object.assign(image.style, { left: `${left}px`, top: `${top}px`, width: `${side}px`, height: `${side}px` });
+    });
+  }, [showPoster, project]);
+
   const control = hover?.control ?? null;
   const cursor = flat || !hover ? 'crosshair' : control ? CURSOR[control.kind] : 'grab';
 
@@ -307,6 +317,7 @@ export function StageCanvas({ project, flat, ready, isVacant, hooks }: StageCanv
         {showPoster && (
           <img
             key={project.id}
+            ref={poster}
             className="stage-poster"
             src={`${import.meta.env.BASE_URL}posters/${project.artifact}.webp`}
             alt=""

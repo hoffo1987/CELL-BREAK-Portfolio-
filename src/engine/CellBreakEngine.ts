@@ -13,12 +13,12 @@ import { HubStage } from './HubStage';
 import { LiveTextures, type LiveTheme } from './liveTextures';
 import { createParticles, type ParticleSystem } from './particles';
 import { clamp, GameFeel, staggeredExplode } from './physics';
-import { bandOf, type Girth, girthOf, HUB_VIEW, REST_DISTANCE, REST_TAN } from './rest';
+import { EXPLODED_ZOOM, frameInArea, frameInHub, type FreeArea, type Framing, HUB_VIEW, type HubGap, REST_DISTANCE, REST_TAN, type Screen, silhouetteOf } from './rest';
 import { loadSet } from './sets';
 import { loadSketches, sketchOf } from './sketch';
 import { PencilSketch } from './sketch/PencilSketch';
 import type { GlyphFile } from './title/letters';
-import type { TitleBox } from './title/TitleRig';
+import type { TitleBox, TitlePlace } from './title/shadow';
 import { loadWorld } from '../worlds/scenes';
 import { Director, type Pose, type ReadingMark } from './worlds/Director';
 import type { WorldHand, WorldTarget, WorldView } from './worlds/types';
@@ -89,58 +89,17 @@ export interface EngineHooks {
 }
 
 const SILENCE: AudioBands = { live: false, bass: 0, mid: 0, high: 0, spectrum: new Float32Array(16) };
-/** Metà larghezza e metà altezza che devono sempre stare nell'inquadratura. */
-const FRAME_HALF_W = 1.95;
-const FRAME_HALF_H = 1.95;
 /** Quanto si sposta la camera seguendo il puntatore, in unità mondo. L'oggetto resta quasi fermo, il set scorre. */
 const PARALLAX = { x: 0.46, y: 0.2, hold: 0.62 };
 const HUB_POSE: Readonly<Pose> = { x: 0, y: 0, z: 0, distance: 1, elevation: 0, orbit: 0, yaw: HUB_VIEW.yaw, pitch: HUB_VIEW.pitch, roll: 0, fov: 38 };
 /** Entrando in un mondo la camera parte un po' più lontana e si avvicina. */
 const ARRIVAL = 1.16;
-/** Aperto, l'oggetto si allarga: la camera arretra per tenerlo tutto nello schermo. In verticale sopra e sotto servono anche le schede. */
-const EXPLODED_ZOOM = { landscape: 0.17, portrait: 0.6 };
-/** Metà ingombro dell'oggetto aperto, in unità mondo. */
-const EXPLODED_HALF_W = 2.9;
-const EXPLODED_HALF_H = 2.45;
-/** Pixel che le schede occupano a sinistra e a destra, o sopra e sotto in verticale. Seguono le misure di `.callout`. */
-function calloutMargin(width: number, height: number, rem: number): number {
-  if (width < height) return (height > 720 ? 17.3 : 14) * rem;
-  return Math.max(12.3 * rem, width * 0.2 + 1.4 * rem);
-}
-/** In verticale, i rem occupati in alto dalla testata e in basso da menu, presentazione e bottoni. Seguono `.rail` e `.brief`, e `.stage-poster` segue loro. */
-const PHONE_HUD = { top: 4.7, bottom: 16 };
-/** Fino a quest'altezza in pixel un telefono è sdraiato: menu e pulsanti stanno su una riga sola, alta tanti rem. */
-const LOW_HUD = { height: 520, bottom: 4.2 };
-/** Aria tra l'oggetto e i testi accanto, in rem: comprende il suo bordo bianco e il suo dondolio. */
-const ELBOW_ROOM = 1.5;
-/** Se non basta spostarsi, la camera arretra al massimo di tanto. */
-const STEP_BACK = 1.2;
 /** Per quanto le crepe aspettano un oggetto non ancora scaricato: se arriva prima, il posto vuoto non si vede mai. */
 const HOLD_MS = 220;
 const TICK = 1 / 12;
 /** Quanti fotogrammi possono aspettare la GPU: abbastanza per gli schermi veloci, pochi se ognuno dura più di `SLOW_MS`. */
 const MAX_IN_FLIGHT = { fast: 4, slow: 2 };
 const SLOW_MS = 50;
-
-/** La parte di schermo che il pannello lascia all'oggetto, in frazioni 0-1 dall'angolo in alto a sinistra. */
-export interface FreeArea {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** I due blocchi di testo ai lati dell'oggetto, nella base: `edge` è il bordo che guarda verso di lui, `top` dove cominciano. */
-export interface HubGap {
-  menu: { edge: number; top: number } | null;
-  brief: { edge: number; top: number };
-}
-
-interface Framing {
-  x: number;
-  y: number;
-  distance: number;
-}
 
 interface RigSlot {
   rig: ArtifactRig;
@@ -151,8 +110,6 @@ interface RigSlot {
   hulls: THREE.Mesh[];
   /** Solidi e superfici di cui si proietta l'ingombro. */
   meshes: THREE.Mesh[];
-  /** Quanto è largo nella base e dove sta il suo centro: sui telefoni è la larghezza a decidere la distanza. */
-  girth: Girth;
 }
 
 /** Dove e come cade il taglio che cambia progetto: frazioni di schermo dall'alto a sinistra, e la direzione del gesto se c'è. */
@@ -548,7 +505,7 @@ export class CellBreakEngine {
     this.awaited = project;
     this.applyTheme();
     if (composer) {
-      this.hub?.announce(project, direction, reducedMotion);
+      this.hub?.announce(project, direction, reducedMotion, this.titlePlace());
       this.draft(project);
     }
     this.updateFraming(reducedMotion);
@@ -560,7 +517,7 @@ export class CellBreakEngine {
     if (isBreaking) this.breakFrame(blow, direction, HOLD_MS);
   }
 
-  /** Lo schizzo di chi arriva, e il titolo messo dove starà con lui. */
+  /** Lo schizzo di chi arriva. */
   private draft(project: ProjectEntry): void {
     const sketch = sketchOf(project.artifact);
     if (sketch) this.sketch?.show(sketch);
@@ -568,12 +525,9 @@ export class CellBreakEngine {
       this.sketch?.hide();
       // Al primissimo cambio può mancare anche lui: quando c'è, si comincia a disegnare.
       void loadSketches().then(() => {
-        if (this.awaited !== project || this.disposed || !sketchOf(project.artifact)) return;
-        this.draft(project);
-        this.updateFraming();
+        if (this.awaited === project && !this.disposed && sketchOf(project.artifact)) this.draft(project);
       });
     }
-    this.layoutTitle();
   }
 
   /** L'attesa è finita, in un modo o nell'altro. `isLanding`: l'oggetto sta cadendo sul suo schizzo. */
@@ -624,9 +578,9 @@ export class CellBreakEngine {
 
   /** Il set segue l'oggetto. Se non è ancora pronto, l'oggetto entra lo stesso e il set gli si monta intorno. */
   private showSet(project: ProjectEntry, slot: RigSlot, direction: number, isInstant: boolean): void {
+    const place = this.titlePlace();
     if (!this.hub || !this.composer) return;
-    this.hub.show(project, direction, isInstant);
-    this.layoutTitle();
+    this.hub.show(project, direction, isInstant, place);
     if (!this.hub.has(project)) void this.hub.prepare(project, slot.rig);
   }
 
@@ -821,7 +775,7 @@ export class CellBreakEngine {
       object.geometry.computeBoundingBox();
       meshes.push(object);
     });
-    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [], meshes, girth: girthOf(rig.root, meshes) };
+    const slot: RigSlot = { rig, kit, holder, byPart: new Map(rig.parts.map((p) => [p.id, p])), hulls: [], meshes };
     this.rigs.set(project.id, slot);
     if (this.stats.outline === 'hull') this.addHulls(slot);
     return slot;
@@ -961,7 +915,7 @@ export class CellBreakEngine {
     }
     this.applyLineWeights();
     this.hub?.resize(this.width, this.height);
-    this.layoutTitle();
+    this.hub?.layoutTitle(this.titlePlace());
     this.updateFraming(!this.ready);
   }
 
@@ -992,11 +946,11 @@ export class CellBreakEngine {
     u.cutDots.value = 21 * scale;
   }
 
-  /** Il titolo 3D sta dove la pagina ha il suo `h1`: si rilegge quando cambia la finestra o il progetto. */
-  layoutTitle(): void {
+  /** Dove va il titolo 3D: al posto dell'`h1` della pagina. Si rilegge quando cambia la finestra o il progetto, insieme allo spazio tra i testi. */
+  private titlePlace(): TitlePlace | null {
     this.gap = this.hooks.hubGap();
     const box = this.hooks.titleBox();
-    if (box && this.hub) this.hub.layoutTitle(box, { width: this.width, height: this.height }, this.framing(HUB_VIEW, null, 0));
+    return box && { box, screen: this.screen, framing: this.framing(HUB_VIEW, null, 0) };
   }
 
   private updateFraming(snap = false): void {
@@ -1013,60 +967,15 @@ export class CellBreakEngine {
     }
   }
 
-  /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio libero. */
-  private framing(view: WorldView, area: FreeArea | null, open = this.feel.explode.target): Framing {
-    const aspect = this.width / this.height;
-    const tan = REST_TAN;
-    // In verticale l'oggetto deve stare nella larghezza, in orizzontale nell'altezza.
-    const rest = Math.max(REST_DISTANCE, FRAME_HALF_W / (tan * aspect));
-    const girth = this.active?.girth ?? this.sketch?.girth;
-    if (area) {
-      const freeW = clamp(area.right - area.left, 0.15, 1);
-      const freeH = clamp(area.bottom - area.top, 0.15, 1);
-      // Aperto l'oggetto è più largo e la camera arretra (`pullBack`): contano entrambi per centrarlo nello spazio libero.
-      const pull = 1 + open * (this.width < this.height ? EXPLODED_ZOOM.portrait : EXPLODED_ZOOM.landscape);
-      const halfW = FRAME_HALF_W + (EXPLODED_HALF_W * 1.1 - FRAME_HALF_W) * open;
-      const halfH = FRAME_HALF_H + (EXPLODED_HALF_H - FRAME_HALF_H) * open;
-      const distance = Math.max(REST_DISTANCE, halfW / (tan * aspect * freeW * pull), halfH / (tan * freeH * pull)) * (view.distance ?? 1);
-      return {
-        x: (1 - area.left - area.right) * distance * pull * tan * aspect,
-        y: (area.top + area.bottom - 1) * distance * pull * tan,
-        distance,
-      };
-    }
-    const portrait = aspect < 0.95;
-    const { rem } = this;
-    const between = Math.max(0.3, 1 - ((PHONE_HUD.top + PHONE_HUD.bottom) * rem) / this.height);
-    const base = portrait && girth ? Math.max(rest, girth.half / (tan * aspect), FRAME_HALF_H / (tan * between)) : rest;
-    // Chiuso, l'oggetto sta un po' più in alto del centro, quanto basta per non finire sotto il menu; aperto scende e lascia sopra il posto alle schede.
-    const clearing = (foot: number): number => FRAME_HALF_H / (base * tan) + (2 * foot * rem) / this.height - 1;
-    const lift = portrait ? Math.max(0.1, clearing(PHONE_HUD.bottom)) : this.height <= LOW_HUD.height ? Math.max(0, clearing(LOW_HUD.bottom)) : 0;
-    const y = -base * tan * lift * (1 - open);
-    // Aperto, l'oggetto deve stare in mezzo alle schede: dove lo spazio è poco la camera arretra ancora.
-    const upright = aspect < 1;
-    const free = 1 - (2 * calloutMargin(this.width, this.height, rem)) / (upright ? this.height : this.width);
-    const need = upright ? EXPLODED_HALF_H / (1 + EXPLODED_ZOOM.portrait) : EXPLODED_HALF_W / aspect / (1 + EXPLODED_ZOOM.landscape);
-    const fit = Math.max(1, need / (tan * base * Math.max(0.25, free)));
-    if (portrait || !girth) return { x: (girth?.center ?? 0) * (1 - open), y, distance: base * (1 + (fit - 1) * open) };
-    const { x, stepBack } = this.elbow(girth, base, tan * aspect);
-    return { x: x * (1 - open), y, distance: base * (stepBack + (fit - stepBack) * open) };
+  private get screen(): Screen {
+    return { width: this.width, height: this.height, rem: this.rem };
   }
 
-  /** Sugli schermi larghi i testi stanno ai lati: se la base dell'oggetto ci finirebbe sotto, la camera si sposta quanto basta. */
-  private elbow({ feet }: Girth, base: number, reach: number): { x: number; stepBack: number } {
-    const { gap, width, height, rem } = this;
-    if (!gap) return { x: 0, stepBack: 1 };
-    const below = (top: number): Girth['feet'][number] => feet[bandOf(1 - (2 * top) / height)]!;
-    const near = REST_DISTANCE / base;
-    const side = (px: number): number => ((2 * px) / width - 1) * reach;
-    const [from, to] = [gap.menu ? side(gap.menu.edge + ELBOW_ROOM * rem) : -reach, side(gap.brief.edge - ELBOW_ROOM * rem)];
-    const [left, right] = [gap.menu ? below(gap.menu.top).left * near : 0, below(gap.brief.top).right * near];
-    const stepBack = clamp((right - left) / Math.max(to - from, 0.01), 1, STEP_BACK);
-    const over = right / stepBack - to;
-    const under = from - left / stepBack;
-    // Se non ci sta comunque, si divide il fastidio a metà.
-    const shift = over > 0 && under > 0 ? (over - under) / 2 : over > 0 ? over : under > 0 ? -under : 0;
-    return { x: shift * base * stepBack, stepBack };
+  /** Quanto arretrare e di quanto spostarsi perché l'oggetto stia tutto nello spazio libero. */
+  private framing(view: WorldView, area: FreeArea | null, open = this.feel.explode.target): Framing {
+    if (area) return frameInArea(this.screen, area, view.distance ?? 1, open);
+    const project = this.shownProject ?? this.awaited ?? this.activeProject;
+    return frameInHub(this.screen, project && silhouetteOf(project.artifact), this.gap, open);
   }
 
   // ------------------------------------------------------------------ puntatore
