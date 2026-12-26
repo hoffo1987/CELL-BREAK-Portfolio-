@@ -51,6 +51,13 @@ export function linearToOklch([r, g, b]: Rgb): Oklch {
   return { l: L, c: Math.hypot(A, B), h: (h + 360) % 360 };
 }
 
+/**
+ * La tinta con cui un colore arretra: scura, e mai del tutto satura. Un giallo scurito e basta diventa verde oliva: lo si porta verso l'ocra, come farebbe un pennello.
+ */
+export function recede({ c, h }: Oklch): Oklch {
+  return { l: 0.4, c: Math.min(c, 0.13), h: h > 70 && h < 115 ? h - 34 : h };
+}
+
 const srgbToLinear = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const linearToSrgb = (v: number): number => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 

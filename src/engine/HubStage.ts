@@ -382,6 +382,7 @@ export class HubStage {
     this.presence += ((this.pointerIdle < 4 ? 1 : 0) - this.presence) * Math.min(1, realDt * 4);
     this.pointer.lerp(this.pointerGoal, 1 - Math.exp(-realDt * 9));
 
+    this.title.setBack(frame.explode > 0.35);
     this.title.update(frame.dt, this.presence > 0.3 ? this.onTitlePlane : null, frame.audio);
 
     const { active } = this;

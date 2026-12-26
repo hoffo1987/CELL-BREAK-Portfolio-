@@ -140,6 +140,14 @@
   color: oklch(from var(--secondary) max(l, 0.6) c h);
 }
 
+/* Con l'oggetto smontato il titolo arretra nelle tinte del set: il bianco resta ai fili e alle targhette. */
+.app[data-exploded='true'] .hero-line {
+  color: var(--far);
+}
+.app[data-exploded='true'][data-mode='bsides'] .hero-line span:nth-child(3n + 2) {
+  color: var(--far-secondary);
+}
+
 /* ================================================================== palco */
 
 .stage {

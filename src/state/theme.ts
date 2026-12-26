@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { fitGamut, linearToHex, parseOklch } from '../engine/palette';
+import { fitGamut, formatOklch, linearToHex, parseOklch, recede } from '../engine/palette';
 import type { ProjectEntry, ThemeOverride } from '../types/project';
 
 const hasOklch = CSS.supports('color', 'oklch(0 0 0)');
@@ -19,6 +19,9 @@ export function applyTheme({ documentElement }: Document, project: ProjectEntry,
   const { style } = documentElement;
   style.setProperty('--accent', hasOklch ? theme.accentOklch : theme.accentHex);
   style.setProperty('--secondary', color(theme.secondaryOklch));
+  // Le tinte del titolo quando arretra: sul palco 3D le calcola `TitleRig` con la stessa regola.
+  style.setProperty('--far', color(formatOklch(recede(parseOklch(theme.accentOklch)))));
+  style.setProperty('--far-secondary', color(formatOklch(recede(parseOklch(theme.secondaryOklch)))));
   style.setProperty('--bg', color(theme.bgOklch));
   style.setProperty('--ink', project.theme.inkHex);
   // Dove il CSS sa derivarlo da solo, il colore del testo sull'accento non va fissato da qui.

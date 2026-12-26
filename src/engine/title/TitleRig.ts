@@ -3,7 +3,7 @@ import { attribute, fract, int, max, mix, mrt, packNormalToRGB, positionGeometry
 import type { ProjectEntry } from '../../types/project';
 import type { AudioBands } from '../artifacts/types';
 import type { CelMaterials } from '../celPipeline';
-import { linearToOklch, oklchToLinear, slotIndex } from '../palette';
+import { linearToOklch, oklchToLinear, recede, slotIndex } from '../palette';
 import { clamp, Spring } from '../physics';
 import { atStretch, CAP, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
 import { type GlyphFile, Letters } from './letters';
@@ -33,6 +33,9 @@ const GROWTH = 58;
 /** Quanto le altre si lasciano schiacciare di lato quando sono già alla larghezza minima. */
 const SQUEEZE = 0.12;
 
+/** Con l'oggetto smontato il titolo arretra, e il bianco resta ai fili e alle targhette. Le lettere cambiano inchiostro a partire dall'oggetto: l'ultima dopo questi secondi. */
+const SWEEP = 0.24;
+
 const LETTER_SPRINGS = {
   stretch: { stiffness: 210, damping: 15 },
   rise: { stiffness: 330, damping: 17 },
@@ -61,6 +64,10 @@ interface Letter {
   up: Spring;
   /** Secondi prima che parta l'entrata. */
   wait: number;
+  /** Arretrata, nelle tinte del set. */
+  isBack: boolean;
+  /** Secondi prima che cambi inchiostro. */
+  dye: number;
   /** Centro nel piano del titolo, aggiornato a ogni fotogramma. */
   x: number;
   y: number;
@@ -87,6 +94,7 @@ export class TitleRig {
   private readonly place = Array.from({ length: MAX_LETTERS }, () => new THREE.Vector4(0, 0, 0, 100));
   private readonly motion = Array.from({ length: MAX_LETTERS }, () => new THREE.Vector4(0, 1, 0, 0));
   private readonly tones = [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)];
+  private readonly backTones = [new THREE.Vector3(), new THREE.Vector3()];
   /** Colore, e in `w` quanto la lettera si lascia schiacciare di lato. */
   private readonly toneOf = Array.from({ length: MAX_LETTERS }, () => new THREE.Vector4(1, 1, 1, 1));
   private readonly shade = uniform(new THREE.Vector3());
@@ -96,6 +104,7 @@ export class TitleRig {
   private project: ProjectEntry | null = null;
   private placed: { place: TitlePlace; key: string } | null = null;
   private isFolded = false;
+  private isBack = false;
   /** Un'onda che attraversa le lettere: parte da un colpo sull'oggetto. */
   private readonly waves: { x: number; y: number; age: number; strength: number }[] = [];
 
@@ -188,6 +197,8 @@ export class TitleRig {
           slam: kept?.slam ?? new Spring(LETTER_SPRINGS.slam, 1),
           up: kept?.up ?? new Spring(LETTER_SPRINGS.up, this.isFolded ? 0 : 1),
           wait: kept?.wait ?? 0,
+          isBack: kept?.isBack ?? this.isBack,
+          dye: kept?.dye ?? 0,
           x: 0,
           y: 0,
           half: 0,
@@ -219,9 +230,22 @@ export class TitleRig {
   private paint(): void {
     const isWild = this.project?.mode === 'bsides';
     this.all.forEach((letter, i) => {
-      const { x, y, z } = this.tones[isWild && this.lines[letter.line]!.letters.indexOf(letter) % 3 === 1 ? 1 : 0]!;
+      const tones = letter.isBack ? this.backTones : this.tones;
+      const { x, y, z } = tones[isWild && this.lines[letter.line]!.letters.indexOf(letter) % 3 === 1 ? 1 : 0]!;
       this.toneOf[i]!.set(x, y, z, this.toneOf[i]!.w);
     });
+  }
+
+  /** Il titolo lascia la scena ai pezzi dell'oggetto, o se la riprende. */
+  setBack(isBack: boolean): void {
+    if (this.isBack === isBack) return;
+    this.isBack = isBack;
+    const reach = this.all.reduce((far, letter) => Math.max(far, Math.abs(letter.x)), 0.01);
+    for (const letter of this.all) {
+      if (this.reducedMotion) letter.isBack = isBack;
+      else letter.dye = 0.01 + (Math.abs(letter.x) / reach) * SWEEP;
+    }
+    this.paint();
   }
 
   private rebuild(): void {
@@ -241,6 +265,10 @@ export class TitleRig {
     const { x, y, z } = lit[slotIndex('secondary')]!;
     const second = linearToOklch([x, y, z]);
     this.tones[1]!.set(...oklchToLinear({ ...second, l: Math.max(second.l, 0.6) })).max(new THREE.Vector3());
+    (['accent', 'secondary'] as const).forEach((slot, i) => {
+      const { x: r, y: g, z: b } = lit[slotIndex(slot)]!;
+      this.backTones[i]!.set(...oklchToLinear(recede(linearToOklch([r, g, b])))).max(new THREE.Vector3());
+    });
     this.shade.value.copy(this.materials.uniforms.ink.value);
     this.paint();
   }
@@ -319,6 +347,18 @@ export class TitleRig {
       }
     }
     while (this.waves[0] && this.waves[0].age > 1.6) this.waves.shift();
+
+    let hasDyed = false;
+    for (const letter of this.all) {
+      if (letter.dye <= 0) continue;
+      letter.dye -= dt;
+      if (letter.dye > 0) continue;
+      hasDyed = true;
+      letter.isBack = this.isBack;
+      // Il colpo del timbro.
+      letter.rise.kick(-3.2);
+    }
+    if (hasDyed) this.paint();
 
     for (const line of this.lines) {
       const reach = line.size * 0.62;
