@@ -49,8 +49,13 @@ export class Calendar {
   private stop = '';
   private step = 0;
   private beat = 0;
+  private enter = 0;
 
-  update(dt: number, shot: (name: string) => number): void {
+  /** `enter` dice quanto si è dentro: mentre si esce il tempo sta fermo, perché la base è già stata fotografata con questa luce. */
+  update(dt: number, shot: (name: string) => number, enter: number): void {
+    const isLeaving = enter < this.enter;
+    this.enter = enter;
+    if (isLeaving) return;
     if (isFlowing && this.own && getMoment() !== this.own) setFlowing(false);
     if (!isFlowing) {
       // Quando riparte riprende dalla tappa in cui si è.

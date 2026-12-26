@@ -437,7 +437,7 @@ function createWorld({ rig, camera, reducedMotion, signal, emit, project }: Worl
       if (!reducedMotion) clock.value = now;
       flights.weight = shot;
       // Se non si deve muovere niente il tempo cambia solo arrivando in un posto nuovo.
-      calendar.update(reducedMotion ? 0 : dt, shot);
+      calendar.update(reducedMotion ? 0 : dt, shot, frame.enter);
       follow();
       answer(dt, frame);
       u.sweep.value = Math.min(SWEEP_SECONDS, u.sweep.value + dt);
