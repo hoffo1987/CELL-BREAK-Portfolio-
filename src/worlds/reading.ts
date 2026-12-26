@@ -11,6 +11,8 @@ const HOLD = 0.4;
 const MIN_GAP = 0.1;
 /** Girato il telefono, la pagina ci mette qualche fotogramma ad assestarsi. */
 const SETTLE_MS = 500;
+/** Quanto resta lasciata, come minimo, una parola ritoccata col dito: qualche fotogramma. */
+const AGAIN_MS = 140;
 
 interface Section {
   shot: string;
@@ -187,12 +189,15 @@ export function followReveals(scroller: HTMLElement, isCalm: boolean): () => voi
 
 /**
  * Le parole indicano le cose: passando (o col fuoco) su un elemento `data-cue="nome"` la scena riceve quel nome in `frame.cue`.
- * Col dito il nome resta acceso finché non se ne tocca un altro.
+ * Col dito il nome resta acceso finché non se ne tocca un altro; ritoccare lo stesso lo spegne un attimo e lo riaccende.
  */
 export function followCues(root: HTMLElement, onCue: (name: string | null) => void): () => void {
   let current: string | null = null;
   /** Dove sta il mouse, o dove si è posato il dito l'ultima volta. */
   let pointed: string | null = null;
+  /** Che cosa era indicato quando il dito ha toccato: il fuoco, che cambia prima del clic, non deve contare. */
+  let touched: string | null = null;
+  let again = 0;
   const cueOf = (target: EventTarget | null): string | null => (target instanceof Element ? target.closest<HTMLElement>('[data-cue]')?.dataset.cue : null) ?? null;
   const say = (name: string | null): void => {
     if (name === current) return;
@@ -200,19 +205,32 @@ export function followCues(root: HTMLElement, onCue: (name: string | null) => vo
     onCue(name);
   };
   const point = (target: EventTarget | null): void => {
+    clearTimeout(again);
+    again = 0;
     pointed = cueOf(target);
     say(pointed);
+  };
+  /** Col dito una parola resta indicata finché non se ne tocca un'altra: ritoccarla vale come lasciarla e riprenderla. */
+  const tap = (target: EventTarget | null): void => {
+    const isAgain = touched !== null && touched === cueOf(target);
+    point(isAgain ? null : target);
+    if (!isAgain) return;
+    // Dove il 3D va piano in quel tempo può non esserci stato nemmeno un fotogramma: se ne aspetta comunque uno.
+    const mine = (again = window.setTimeout(() => requestAnimationFrame(() => again === mine && point(target)), AGAIN_MS));
   };
   const stop = new AbortController();
   const { signal } = stop;
   root.addEventListener('pointerover', (event) => event.pointerType !== 'touch' && point(event.target), { signal });
   root.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && point(null), { signal });
-  root.addEventListener('click', (event) => (event as PointerEvent).pointerType === 'touch' && point(event.target), { signal });
+  root.addEventListener('pointerdown', () => (touched = current), { signal });
+  root.addEventListener('click', (event) => (event as PointerEvent).pointerType === 'touch' && tap(event.target), { signal });
   root.addEventListener('focusin', (event) => say(cueOf(event.target)), { signal });
   // Dopo un clic il pulsante perde il fuoco apposta (vedi `useShortcuts`): chi lo sta ancora indicando non ha smesso di farlo.
   root.addEventListener('focusout', (event) => event.relatedTarget === null && say(pointed), { signal });
   return () => {
     stop.abort();
+    clearTimeout(again);
+    again = 0;
     say(null);
   };
 }

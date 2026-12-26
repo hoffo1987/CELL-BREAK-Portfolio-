@@ -160,6 +160,18 @@
     white-space: nowrap;
   }
 }
+/* Nei telefoni più stretti i cinque tasti stanno su una riga solo stringendosi: «Chiudi» non deve finire fuori. */
+@media (max-width: 400px) {
+  .lb-bar > div {
+    gap: 0.2rem;
+  }
+  .lb-bar span {
+    min-width: 0;
+  }
+  .lb-bar button {
+    padding-inline: 0.2rem;
+  }
+}
 
 /* Nella scheda: chi ha un mouse vede che si può aprire. */
 .world [data-zoom] {
