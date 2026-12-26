@@ -366,7 +366,7 @@ function createFsr4({ kit, live, interactSfx, emit }: ArtifactContext): Artifact
     controls: [
       { id: 'modalita', partId: 'guida', label: 'Gira il selettore', kind: 'press' },
       { id: 'camera', partId: 'guida', label: 'Tieni per correre', kind: 'hold' },
-      { id: 'fantasma', partId: 'guida', label: 'Rifai il fantasma', kind: 'press' },
+      { id: 'fantasma', partId: 'guida', label: 'Rifai il fantasma', kind: 'press', isOn: false },
     ],
     update({ dt, onTwos, reducedMotion }: ArtifactFrame) {
       isCalm = reducedMotion;
@@ -421,6 +421,7 @@ function createFsr4({ kit, live, interactSfx, emit }: ArtifactContext): Artifact
         isDirty = true;
       } else if (id === 'fantasma') {
         isGhost = !isGhost;
+        emit({ type: 'control', id, isOn: isGhost });
         flip.target = isGhost ? 0.55 : -0.55;
         emit({ type: 'sfx', id: 'mic_switch', rate: isGhost ? 0.8 : 1.1 });
       }

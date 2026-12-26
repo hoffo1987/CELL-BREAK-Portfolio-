@@ -4,6 +4,7 @@ import { PAINT } from './diorama';
 import type { Brick } from './bricks';
 import type { Kit } from './kit';
 import { INK, Print, strip, widthOf } from './prints';
+import { settings } from './settings';
 import { KIND } from './voxels';
 
 /**
@@ -92,8 +93,10 @@ export class Hotbar {
   /** `rise` 0-1: la barra sale dal bordo, a scatti. */
   update(rise: number): void {
     const { pane, sim } = this.kit;
-    if (this.mode !== sim.mode) {
-      this.mode = sim.mode;
+    // Con FSR spento il mondo si disegna intero, come alla prima modalità.
+    const mode = settings().isOn ? sim.mode : 0;
+    if (this.mode !== mode) {
+      this.mode = mode;
       this.sizes.draw();
     }
     const cell = Math.min(52, (pane.w - 16) / SLOTS.length);

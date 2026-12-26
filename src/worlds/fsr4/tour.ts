@@ -111,7 +111,6 @@ export class Tour implements Place {
   private readonly local = new THREE.Ray();
   private readonly spot = new THREE.Vector3();
   private signed = -2;
-  private launched = 0;
   private readonly weights = { tour: 0, night: 0 };
   private isNight = false;
   /** Il comando è partito: di notte lo si lancia a mano, di giorno parte quando si arriva. */
@@ -228,10 +227,11 @@ export class Tour implements Place {
     glide(this.yaw, dt, kit.isCalm);
     glide(this.tilt, dt, kit.isCalm);
     const weight = Math.max(weights.tour, weights.night);
-    const { launches } = settings();
-    if (launches !== this.launched) {
-      this.launched = launches;
-      if (launches > 0 && weight > 0.5) this.launch();
+    const { launchAt } = settings();
+    // Il tasto della scheda si vede prima che la camera sia qui: chiesto allora, il comando aspetta che lo si possa vedere.
+    if (launchAt && frame.shot(launchAt) > ARRIVED) {
+      change({ launchAt: null });
+      this.launch();
     }
     if (!isNight && !this.isRunning && weight > ARRIVED) {
       this.isRunning = true;
@@ -259,6 +259,7 @@ export class Tour implements Place {
 
   reset(): void {
     this.now.value = -1;
+    this.night.value = 0;
     this.isRunning = false;
     this.isNight = false;
     this.seconds = 0;
@@ -310,10 +311,10 @@ export class Tour implements Place {
     else this.launch(this.find(ray));
   }
 
-  /** Fa partire il comando dalla prima dimensione, o da quella toccata. */
+  /** Fa partire il comando dalla prima dimensione, o da quella toccata. Con meno movimento le ha già visitate tutte. */
   launch(from = -1): void {
     this.isRunning = true;
-    this.now.value = Math.max(-1, from - 1);
+    this.now.value = this.kit.isCalm ? TOUR.stops : Math.max(-1, from - 1);
     this.kit.emit({ type: 'sfx', id: 'ui_confirm', gain: 0.5 });
     if (this.isNight) change({ isLaunched: true });
   }

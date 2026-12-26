@@ -47,6 +47,8 @@ const CLICK = 0.09;
 const NAMED = 2.5;
 /** I quadretti che attraversano il vuoto in viaggio: a quanti pixel al secondo ci sono tutti, quanto scorrono, in quanto arrivano e se ne vanno. */
 const RUSH = { full: 1500, pace: 460, rise: 16, fall: 5 };
+/** Ciò che si va a vedere qui lo fa la ricostruzione: chi arriva con FSR spento lo trova riacceso, o scheda e tabellone parlerebbero di cose che non ci sono. */
+const REBUILT: readonly string[] = ['vettori', 'fantasma', 'rotta'];
 
 export function loadScene(): Promise<WorldFactory> {
   return Promise.resolve(createWorld);
@@ -83,7 +85,8 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     },
     keep,
   };
-  rig.root.traverse((node) => node instanceof THREE.Mesh && motion.track(node));
+  // Anche i gruppi: è da loro che i pixel delle lastre e le tacche del banco sanno dov'erano.
+  rig.root.traverse((node) => motion.track(node));
 
   const plates = new Plates(kit, project);
   const desk = new Desk(kit);
@@ -212,7 +215,7 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     holdThread(isThere ? split : camera.aspect < 1 ? REST.tall : REST.split);
     if (!isThere) place = '';
     if (settings().place !== place) {
-      change({ place });
+      change(REBUILT.includes(place) ? { place, isOn: true } : { place });
       // Chi va altrove posa la lastra che aveva in mano.
       rig.onLeave?.();
     }
@@ -231,8 +234,8 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     rig.root.visible = isRigHere;
     plates.group.visible = isRigHere;
     desk.group.visible = isRigHere;
-    // Dal selettore le lastre sono fuori dal quadro: calcolarle sarebbe lavoro che nessuno vede.
-    sim.isAsleep = !isRigHere || frame.shot('selettore') > ARRIVED;
+    // Dal selettore le lastre sono fuori dal quadro: calcolarle sarebbe lavoro che nessuno vede. Smontato l'oggetto, la camera torna a guardarlo tutto.
+    sim.isAsleep = !isRigHere || frame.shot('selettore') * shut > ARRIVED;
   };
 
   /** Il selettore va da solo fino alla modalità chiesta, uno scatto alla volta. */
@@ -255,15 +258,6 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
     rush.value += (goal - rush.value) * (1 - Math.exp(-dt * (goal > rush.value ? RUSH.rise : RUSH.fall)));
     drift.value.addScaledVector(flow.value, dt * RUSH.pace * upscaler!.unit.value);
   };
-
-  // Per l'uscita il motore fotografa la base mentre qui si è ancora in un posto, magari con l'oggetto nascosto o una lastra in mano.
-  // Appena l'oggetto lascia questa scena torna quindi intero; al passo dopo ognuno è di nuovo dov'era.
-  environment.addEventListener('added', () => {
-    environment.parent!.addEventListener('childremoved', () => {
-      rig.root.visible = true;
-      plates.putBack();
-    });
-  });
 
   const canGrab = (ray: THREE.Raycaster): boolean => settings().isOn && thread.hits(ray);
   const stage = renderer.domElement.parentElement!;
@@ -360,6 +354,11 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
         place.clear?.();
       }
     },
+    release() {
+      // Qui l'oggetto può essere nascosto, o avere una lastra in mano: alla base è intero.
+      rig.root.visible = true;
+      plates.putBack();
+    },
     update(frame) {
       const { dt, time, enter, explode, pointer, cue, shot: reading } = frame;
       if (!upscaler) return;
@@ -437,12 +436,14 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
       rigBefore.copy(rig.root.matrixWorld);
       motion.shift(spot, moved, travel);
       const pixels = Math.hypot(travel.x * camera.aspect, travel.y) * drawing.y * 0.5;
-      push.copy(travel).multiplyScalar(60);
+      push.copy(travel);
       if (!pointer.equals(lastPointer) && isRigHere && !thread.isHeld && plates.look(pointer)) {
         // Solo sopra le lastre: chi legge la scheda non deve vedere il fondo muoversi con il mouse.
-        push.x += (pointer.x - lastPointer.x) * 9;
-        push.y -= (pointer.y - lastPointer.y) * 9;
+        push.x += (pointer.x - lastPointer.x) * 0.15;
+        push.y -= (pointer.y - lastPointer.y) * 0.15;
       }
+      // Al secondo, non a fotogramma: su uno schermo più svelto ogni passo è più corto, e la stessa mano conterebbe meno.
+      push.multiplyScalar(dt > 0 ? 1 / dt : 0);
       lastPointer.copy(pointer);
       if (sim.isRunning) push.x -= 0.9;
       if (push.length() > 1) push.normalize();

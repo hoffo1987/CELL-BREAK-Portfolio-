@@ -22,8 +22,9 @@ export interface Settings {
   tries: number;
   /** La versione che rompeva l'immagine è stata scartata. */
   isDropped: boolean;
-  /** Quante volte dalla scheda si è lanciato il comando che visita le dimensioni, e passato il turno tra OpenGL e DirectX 12. */
-  launches: number;
+  /** Il posto per cui dalla scheda si è chiesto di lanciare il comando che visita le dimensioni: parte quando la camera ci arriva. */
+  launchAt: 'corridoio' | 'notte' | null;
+  /** Quante volte dalla scheda si è passato il turno tra OpenGL e DirectX 12. */
   turns: number;
   /** Quante volte si è toccato un pezzo nell'elenco: anche quello già nominato torna in mano. */
   calls: number;
@@ -40,7 +41,7 @@ export const TRIES = 5;
 
 const START: Settings = {
   isOn: true, sharpness: 2, isLagLow: true, mode: 1, wanted: null, split: null,
-  tries: 0, isDropped: false, launches: 0, turns: 0, calls: 0,
+  tries: 0, isDropped: false, launchAt: null, turns: 0, calls: 0,
   isLaunched: false, turn: 0, place: '',
 };
 let current = START;

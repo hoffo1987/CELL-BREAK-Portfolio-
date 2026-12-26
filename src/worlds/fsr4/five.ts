@@ -83,7 +83,7 @@ export class Five implements Place {
   private since = Infinity;
   /** Il centro dell'immagine sullo schermo, dall'angolo in alto a sinistra, e quanti pixel è lunga un'unità. */
   private readonly spread = { x: 0, y: 0, zoom: 1 };
-  private readonly shown = { mode: -1, hovered: -1, isNarrow: false };
+  private readonly shown = { mode: -1, hovered: -1, isNarrow: false, isOn: true };
 
   constructor(private readonly kit: Kit) {
     const { eye, light, picked, sweep, yaw, tilt } = this;
@@ -102,7 +102,7 @@ export class Five implements Place {
     this.overlay = new Overlay(kit);
     this.labels = MODES.map(({ name }, i) => {
       const print = new Print(kit, LABEL.w, LABEL.h, (ctx) => {
-        const isHere = settings().mode === i;
+        const isHere = settings().isOn && settings().mode === i;
         const isLit = this.hovered === i;
         const ink = isLit ? '#000001' : isHere ? INK.green : INK.text;
         const back = isLit ? INK.text : INK.strip;
@@ -187,7 +187,7 @@ export class Five implements Place {
     eyeOf(kit, this.plain, eye.value).sub(AT);
     this.overlay.update();
 
-    const { mode } = settings();
+    const { mode, isOn } = settings();
     if (mode !== shown.mode && shown.mode >= 0 && !kit.isCalm) {
       this.picked.value = mode;
       this.since = 0;
@@ -199,10 +199,11 @@ export class Five implements Place {
     if (done > 1.2) this.picked.value = -1;
 
     const isNarrow = kit.pane.w < 500;
-    const isNew = mode !== shown.mode || this.hovered !== shown.hovered || isNarrow !== shown.isNarrow;
+    const isNew = mode !== shown.mode || this.hovered !== shown.hovered || isNarrow !== shown.isNarrow || isOn !== shown.isOn;
     shown.mode = mode;
     shown.hovered = this.hovered;
     shown.isNarrow = isNarrow;
+    shown.isOn = isOn;
     // La indica la mano sullo stendardo, o la riga della scheda.
     const named = this.hovered >= 0 ? this.hovered : kit.cued;
     for (let i = 0; i < 5; i++) {

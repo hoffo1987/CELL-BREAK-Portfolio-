@@ -80,6 +80,8 @@ export class Game implements Place {
   private tried = 0;
   /** Secondi dall'ultima correzione provata. */
   private since = 9;
+  /** Quanto il comando dell'oggetto mostrava il fantasma al passo prima. */
+  private lastGhost = 0;
   private isHeld = false;
   private readonly pressed = { slot: -1, row: -1 };
   private readonly local = new THREE.Ray();
@@ -268,7 +270,7 @@ export class Game implements Place {
     glide(this.yaw, dt, kit.isCalm);
     glide(this.tilt, dt, kit.isCalm);
     if (onTwos) {
-      this.blades.rotation.z = -(kit.isCalm ? MILL.still : tick12 % 2048) * MILL.turn;
+      this.blades.rotation.z = -(kit.isCalm ? MILL.still : tick12) * MILL.turn;
       if (this.fresh.tick < LANDING.length) this.settle();
     }
 
@@ -302,8 +304,10 @@ export class Game implements Place {
       if (tries > 0) this.kit.emit({ type: 'sfx', id: tries > TRIES ? 'ui_confirm' : 'ui_click', gain: 0.5, rate: 1 + tries * 0.05 });
     }
     this.since += dt;
-    // Chi rifà il fantasma con il comando dell'oggetto lo rivuole anche qui.
-    if (this.kit.sim.ghost > 0 && tries > TRIES) change({ tries: 0 });
+    // Chi rifà il fantasma con il comando dell'oggetto lo rivuole anche qui. Conta quando lo accende: finché resta acceso, qui si può togliere lo stesso.
+    const { ghost } = this.kit.sim;
+    if (ghost > this.lastGhost && tries > TRIES) change({ tries: 0 });
+    this.lastGhost = ghost;
     // Tutto a scatti: la copia trema a ogni tentativo inutile; con le misure giuste cresce fino a coincidere con l'immagine, e non c'è più.
     const grown = tries > TRIES ? Math.floor(clamp(this.since / FIX.grow, 0, 1) * 7) / 7 : 0;
     const flash = tries > 0 && tries <= TRIES && this.since < FIX.flash ? (Math.floor(this.since * 12) % 2 === 0 ? 1.7 : 0.5) : 1;
@@ -417,6 +421,9 @@ export class Game implements Place {
     const seat = this.seat();
     const i = this.nextBuilt;
     this.nextBuilt = (i + 1) % ROOM;
+    // Con due tocchi svelti quello di prima sta ancora arrivando: lo si finisce adesso, o resterebbe a metà.
+    const before = this.built[this.fresh.i];
+    if (before) this.placed.set(this.fresh.i, before);
     // Per i blocchi con l'erba `a` è l'altezza della zolla.
     this.built[i] = { at: seat.toArray(), size: [BLOCK, BLOCK, BLOCK], tint, b, a: seat.y + BLOCK / 2 };
     this.fresh.i = i;

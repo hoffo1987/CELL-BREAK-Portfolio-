@@ -168,7 +168,6 @@ export function Choices() {
 
 /** Una casella per dimensione: si accendono al passo del comando nella scena. */
 export function Cells() {
-  const { launches } = useSettings();
   return (
     <div className="fs4-tool fs4-cells" data-reveal>
       <ol aria-hidden="true">
@@ -181,7 +180,7 @@ export function Cells() {
       <p aria-hidden="true">
         <span /> <b>errori {TOUR.errors}</b>
       </p>
-      <button type="button" onClick={() => change({ launches: launches + 1 })}>
+      <button type="button" onClick={() => change({ launchAt: 'corridoio' })}>
         Rilancia il comando
       </button>
     </div>
@@ -218,10 +217,10 @@ export function Version() {
 }
 
 export function Command() {
-  const { launches, isLaunched } = useSettings();
+  const { isLaunched } = useSettings();
   return (
     <div className="fs4-tool fs4-outcome" data-reveal>
-      <button type="button" onClick={() => change({ launches: launches + 1 })}>
+      <button type="button" onClick={() => change({ launchAt: 'notte' })}>
         {isLaunched ? 'Rilancia' : 'Lancia'} il comando
       </button>
     </div>
