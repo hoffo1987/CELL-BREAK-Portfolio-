@@ -1,0 +1,108 @@
+/* Il visore: la schermata è una vignetta con la cornice d'inchiostro e l'ombra rigida, e le linee le corrono incontro dai bordi. */
+
+.lightbox[data-world='plus-ultra'] {
+  --accent: var(--pu-spot, #ffe600);
+  --on-accent: #0b0c10;
+  --lb-back: #fcfbf7;
+  --lb-ink: #0b0c10;
+  --lb-face: #fcfbf7;
+  --lb-line: #0b0c10;
+  --lb-font: 500 1.0625rem/1.45 'Zen Kaku Gothic New', 'Segoe UI', sans-serif;
+  --lb-edge: 0 0 0 5px #0b0c10, 17px 17px 0 5px #0b0c10;
+}
+.lightbox[data-world='plus-ultra']::backdrop {
+  background: url('./burst.svg') 50% 44% / 200% 200%, #fcfbf7;
+}
+.lightbox[data-world='plus-ultra'] .lb-slide {
+  padding-bottom: 0.6rem;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar {
+  background: none;
+}
+/* La didascalia è il riquadro di chi racconta: ha la sua carta, anche quando l'immagine ingrandita ci passa sotto. */
+.lightbox[data-world='plus-ultra'] .lb-bar p {
+  flex: 0 1 auto;
+  padding: 0.6rem 1.1rem 0.7rem;
+  border: 3px solid #0b0c10;
+  background: #fcfbf7;
+  box-shadow: 5px 5px 0 #0b0c10;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar > div {
+  gap: 0.9rem;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar span {
+  padding: 0.35rem 0.7rem;
+  background: #0b0c10;
+  color: #fcfbf7;
+  font-weight: 900;
+  transform: skewX(-12deg);
+}
+.lightbox[data-world='plus-ultra'] .lb-bar button {
+  min-height: 2.9rem;
+  border: 3px solid #0b0c10;
+  box-shadow: 4px 4px 0 #0b0c10, inset 0 0 0 #0b0c10;
+  font: 400 1rem/1.1 'Dela Gothic One', 'Arial Black', sans-serif;
+  transform: skewX(-12deg);
+  transition: box-shadow 90ms, background-color 90ms;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar button:focus-visible:not(:disabled) {
+  border-color: #0b0c10;
+}
+@media (hover: hover) {
+  .lightbox[data-world='plus-ultra'] .lb-bar button:hover:not(:disabled) {
+    border-color: #0b0c10;
+  }
+}
+.lightbox[data-world='plus-ultra'] .lb-bar button:focus-visible {
+  outline: 3px solid #0b0c10;
+  outline-offset: 5px;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar button:active {
+  box-shadow: 0 0 0 #0b0c10, inset 4px 4px 0 #0b0c10;
+}
+.lightbox[data-world='plus-ultra'] .lb-bar button:disabled {
+  opacity: 1;
+  color: #5d5f66;
+  border-color: #9a9ba0;
+  box-shadow: none;
+}
+/* Su un telefono quattro tasti riempiono la riga: il conto diventa la linguetta della didascalia. */
+@media (max-width: 40rem) {
+  .lightbox[data-world='plus-ultra'] {
+    --lb-edge: 0 0 0 4px #0b0c10, 10px 10px 0 4px #0b0c10;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lightbox[data-world='plus-ultra'] .lb-bar > div {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .lightbox[data-world='plus-ultra'] .lb-bar span {
+    position: absolute;
+    right: calc(var(--edge) + 1rem);
+    top: 0.2rem;
+    padding-block: 0.15rem;
+  }
+  .lightbox[data-world='plus-ultra'] .lb-bar button {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+/* Telefono di traverso: didascalia e tasti su una riga sola, il resto è della schermata. */
+@media (max-height: 590px) and (min-aspect-ratio: 1/1) {
+  .lightbox[data-world='plus-ultra'] .lb-bar {
+    flex-wrap: nowrap;
+    gap: 1.4rem;
+    padding-block: 0.3rem 0.9rem;
+  }
+  .lightbox[data-world='plus-ultra'] .lb-bar p {
+    padding: 0.3rem 0.8rem 0.4rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .lightbox[data-world='plus-ultra'] .lb-bar :is(button, span) {
+    min-width: 0;
+    padding-inline: 0.7rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}

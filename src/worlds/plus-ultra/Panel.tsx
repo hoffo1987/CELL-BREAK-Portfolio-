@@ -1,19 +1,49 @@
 import './fonts.css';
 import './panel.css';
-import { type CSSProperties, useEffect, useState } from 'react';
+import './menabo.css';
+import './tags.css';
+import './vignettes.css';
+import './figures.css';
+import './measures.css';
+import './closing.css';
+import './viewer.css';
+import './narrow.css';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import type { ProjectFeature } from '../../types/project';
+import { CuedText } from '../cues';
 import { ShotImage } from '../Lightbox';
-import { ControlButton, ExitButton, Links, Pager } from '../parts';
+import { ControlButton, ExitButton, Links, Pager, PiecesButton } from '../parts';
 import type { PanelProps } from '../types';
+import { Count } from './Counts';
+import { Deals, Life, Odds, Pane, Plates, Rays, Ruler, TenBlocks } from './Figures';
+import { PixelIcon } from './Marks';
+import { Menabo } from './Menabo';
 import { POWERS } from './powers';
+import { followPages } from './sheet';
+import { useSignal, writeSignal } from './signals';
+import { StillInk } from './StillInk';
+
+/** Le vignette della scheda nell'ordine di projects.json: che tavola aprono e quali loro parole indicano qualcosa in quella tavola. */
+const MOVES: readonly { id: string; cues: Readonly<Record<string, string>> }[] = [
+  { id: 'sorteggio', cues: { 'nessun potere': 'niente' } },
+  { id: 'diagnosi', cues: { 'Una sola articolazione': 'una', Due: 'due' } },
+  { id: 'fiala', cues: { 'Dieci parallelepipedi': 'dieci', 'il liquido ne prende il colore': 'colore' } },
+  { id: 'patto', cues: {} },
+  { id: 'costo', cues: { '-100': 'freddo', '+100': 'caldo', 'zona di cortocircuito': 'corto', 'pesi sollevati': 'pesi' } },
+  { id: 'interfaccia', cues: { 'inclinati di 12 gradi': 'gradi', "bordo d'inchiostro": 'bordo', 'ombra rigida': 'ombra', 'retino a puntini': 'retino' } },
+  { id: 'colpo', cues: { '48 linee cinetiche': 'linee', '60% della vita massima': 'vita' } },
+];
+const [MATERIAL, STORIES, NOTICE] = ['Materiale della mod', "Com'è andata", 'Avviso ai lettori'];
 
 /** PLUS ULTRA: a sinistra la tavola con l'interfaccia della mod sotto, a destra la pagina che si legge. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
-  const power = usePower();
-  // Senza 3D non c'è nessuna scena a scrivere il potere scelto: lo scrive il bottone, nello stesso posto.
+  const power = Math.min(POWERS.length - 1, Math.round(useSignal('--pu-power', 0)));
+  // Senza 3D non c'è nessuna scena a scrivere i valori: li scrive la scheda, nello stesso posto.
   const isStill = controls.length === 0;
+  useEffect(() => (isStill ? followPages((place) => writeSignal('--pu-page', place)) : undefined), [isStill]);
   const choose = (next: number): void => {
     dispatch({ type: 'control', id: `potere:${next}`, phase: 'down' });
-    if (isStill) document.getElementById('scheda')?.style.setProperty('--pu-power', String(next));
+    if (isStill) writeSignal('--pu-power', next);
   };
   const control = (id: string) => controls.find((one) => one.id === id);
   const charge = control('carica');
@@ -55,9 +85,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         <div className="pu-keys">
           {charge && <ControlButton control={charge} dispatch={dispatch} className="pu-key pu-charge" />}
           {shake && <ControlButton control={shake} dispatch={dispatch} className="pu-key" />}
-          <button type="button" className="pu-key" aria-pressed={isExploded} onClick={() => dispatch({ type: 'explode' })}>
-            {isExploded ? 'Ricomponi' : 'Smonta'}
-          </button>
+          <PiecesButton className="pu-key" isExploded={isExploded} dispatch={dispatch} />
         </div>
       </div>
 
@@ -72,10 +100,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         </ul>
       )}
 
-      <div className="pu-strip" aria-hidden="true" />
+      <Menabo names={['Copertina', ...project.features.map(({ title }) => title), MATERIAL, STORIES, NOTICE]} />
       <div className="pu-sheet" data-scroll tabIndex={-1}>
         <article>
-          <header className="pu-cover">
+          <header className="pu-vig pu-cover" data-shot="" data-reveal>
             <h2 aria-label={project.title}>
               {(project.titleLines ?? [project.title]).map((line) => (
                 <span key={line} aria-hidden="true">
@@ -90,9 +118,10 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <span>{project.status}</span>
           </p>
           <p className="pu-lede">{project.summary}</p>
+          {!isStill && <p className="pu-try">{project.interactiveHint}</p>}
 
           {isExploded && (
-            <dl className="pu-parts">
+            <dl className="pu-parts" data-pieces>
               {project.explodedCallouts.map(({ partId, label, detail }) => (
                 <div key={partId}>
                   <dt>{label}</dt>
@@ -103,13 +132,14 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           )}
 
           <dl className="pu-facts">
-            {project.facts.map(({ label, value }) => {
+            {project.facts.map(({ label, value }, i) => {
               const [, count, rest] = /^([\d.]+)\s*,?\s*(.*)$/.exec(value) ?? [null, value, ''];
               return (
-                <div key={label}>
+                <div key={label} className="pu-vig" data-reveal style={{ '--i': i } as CSSProperties}>
                   <dt>{label}</dt>
                   <dd>
                     <b>{count}</b> <span>{rest}</span>
+                    <Count index={i} value={value} />
                   </dd>
                 </div>
               );
@@ -117,34 +147,35 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           </dl>
 
           <section className="pu-moves" aria-label="Cosa c'è nella mod">
-            {project.features.map(({ title, text }) => (
-              <div key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </div>
+            {project.features.map((feature, i) => (
+              <Move key={feature.title} {...feature} {...MOVES[i]!} isStill={isStill} />
             ))}
           </section>
 
-          <section className="pu-shots" aria-label="Materiale della mod">
+          <section className="pu-shots" data-shot="materiale" aria-label={MATERIAL}>
             {project.shots.map((shot, i) => (
-              <figure key={shot.src}>
-                <ShotImage shots={project.shots} index={i} />
+              <figure key={shot.src} className="pu-vig" data-reveal data-cue={`foto${i + 1}`}>
+                <div className="pu-photo">
+                  <ShotImage shots={project.shots} index={i} />
+                </div>
                 <figcaption>{shot.alt}</figcaption>
               </figure>
             ))}
           </section>
 
-          <section className="pu-stories">
-            <h3>Com'è andata</h3>
-            {project.stories.map((story) => (
-              <p key={story}>{story}</p>
+          <section className="pu-stories" data-shot="storie">
+            <h3>{STORIES}</h3>
+            {project.stories.map((story, i) => (
+              <p key={story} data-reveal data-cue={`storia${i + 1}`}>
+                {story}
+              </p>
             ))}
           </section>
-          <p className="pu-shout">
+          <p className="pu-shout" data-reveal>
             <span>{project.aside}</span>
           </p>
 
-          <section className="pu-staff">
+          <section className="pu-vig pu-staff">
             <h3>Autori</h3>
             <dl>
               {project.credits.map(({ who, did }) => (
@@ -157,101 +188,46 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p>Strumenti: {project.stack.join(', ')}.</p>
           </section>
 
-          <section className="pu-notice">
-            <h3>Avviso ai lettori</h3>
+          <section className="pu-vig pu-notice" data-shot="avviso" data-reveal>
+            <h3>{NOTICE}</h3>
             {project.limits.map((limit) => (
               <p key={limit}>{limit}</p>
             ))}
           </section>
-          <Links project={project} />
-          {ask}
-          <Pager project={project} dispatch={dispatch} />
+
+          <footer className="pu-end" data-shot="">
+            <Links project={project} />
+            {ask}
+            <Pager project={project} dispatch={dispatch} />
+          </footer>
         </article>
       </div>
     </>
   );
 }
 
-/** Un quadrato per pixel acceso, uniti in un solo tracciato. */
-const pixels = (rows: readonly string[]): string =>
-  rows.flatMap((row, y) => [...row].flatMap((cell, x) => (cell === '#' ? [`M${x} ${y}h1v1h-1z`] : []))).join('');
+/** Il disegno di ogni vignetta. */
+const ART: Readonly<Record<string, (text: string, isStill: boolean) => ReactNode>> = {
+  sorteggio: (text) => <Odds text={text} />,
+  diagnosi: (_, isStill) => <Plates isStill={isStill} />,
+  fiala: () => <TenBlocks />,
+  patto: (_, isStill) => <Deals isStill={isStill} />,
+  costo: (_, isStill) => <Ruler isStill={isStill} />,
+  interfaccia: () => <Pane />,
+  colpo: () => <Rays />,
+};
 
-function PixelIcon({ rows }: { rows: readonly string[] }) {
+function Move({ title, text, id, cues, isStill }: ProjectFeature & (typeof MOVES)[number] & { isStill: boolean }) {
   return (
-    <svg viewBox={`-1 -1 ${rows.length + 2} ${rows.length + 2}`} shapeRendering="crispEdges" aria-hidden="true">
-      <path d={pixels(rows)} />
-    </svg>
+    <div className="pu-vig pu-move" data-move={id} data-shot={id} data-reveal>
+      <div className="pu-text">
+        <h3>{title}</h3>
+        <p>
+          <CuedText text={text} cues={cues} className="pu-cue" />
+        </p>
+        {id === 'colpo' && <Life text={text} />}
+      </div>
+      {ART[id]!(text, isStill)}
+    </div>
   );
-}
-
-/** Dove l'immagine ferma ha stampato la saetta: la faccia del selettore, nella vignetta grande e nel dettaglio. In pixel dell'immagine. */
-const STILLS = [
-  {
-    shape: 'wide',
-    viewBox: '0 0 1600 900',
-    fit: 'xMinYMid slice',
-    faces: [
-      { cut: '288,552 438,595 422,690 275,644', icon: 'matrix(8.6 2.5 -1.1 8.2 314 561)' },
-      { cut: '806,484 901,512 901,667 771,605', icon: 'matrix(12.7 4.4 -2.4 12.3 748 464)' },
-    ],
-  },
-  {
-    shape: 'tall',
-    viewBox: '0 0 720 1507',
-    fit: 'xMidYMin slice',
-    faces: [
-      { cut: '222,482 364,511 347,597 206,564', icon: 'matrix(8 1.7 -1.5 7.6 249 487)' },
-      { cut: '628,417 720,447 720,629 591,565', icon: 'matrix(14 5 -2.9 13.8 566 399)' },
-    ],
-  },
-] as const;
-
-/** Il bianco della carta, lo stesso `--pu-paper` del CSS. */
-const PAPER = [252 / 255, 251 / 255, 247 / 255] as const;
-
-/** Senza 3D la tavola è un'immagine in nero e giallo: qui cambia inchiostro, e sul selettore va l'icona del potere scelto. */
-function StillInk({ power }: { power: number }) {
-  const { hex, icon } = POWERS[power]!;
-  // Il blu manca solo dove c'è il giallo: lì entra la tinta nuova, mentre carta e nero restano come sono.
-  const rows = PAPER.map((paper, i) => {
-    const ink = Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
-    return `${ink} 0 ${(paper - PAPER[0] * ink) / PAPER[2]} 0 0`;
-  });
-  return (
-    <>
-      <svg className="pu-still" aria-hidden="true">
-        <filter id="pu-inchiostro" colorInterpolationFilters="sRGB">
-          <feColorMatrix values={`${rows.join(' ')} 0 0 0 1 0`} />
-        </filter>
-      </svg>
-      {STILLS.map(({ shape, viewBox, fit, faces }) => (
-        <svg key={shape} className="pu-still" data-shape={shape} viewBox={viewBox} preserveAspectRatio={fit} aria-hidden="true">
-          {faces.map(({ cut, icon: place }, i) => (
-            <g key={cut} clipPath={`url(#pu-faccia-${shape}-${i})`}>
-              <clipPath id={`pu-faccia-${shape}-${i}`}>
-                <polygon points={cut} />
-              </clipPath>
-              <polygon points={cut} fill={hex} />
-              <path d={pixels(icon)} transform={place} />
-            </g>
-          ))}
-        </svg>
-      ))}
-    </>
-  );
-}
-
-/** Il potere lo cambia anche il selettore dell'oggetto: sta scritto in `--pu-power`, qui lo si rilegge. */
-function usePower(): number {
-  const [power, setPower] = useState(0);
-  useEffect(() => {
-    const sheet = document.getElementById('scheda');
-    if (!sheet) return;
-    const read = (): void => setPower(Math.min(POWERS.length - 1, Math.round(Number(sheet.style.getPropertyValue('--pu-power')) || 0)));
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(sheet, { attributes: true, attributeFilter: ['style'] });
-    return () => observer.disconnect();
-  }, []);
-  return power;
 }

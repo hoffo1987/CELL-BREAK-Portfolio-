@@ -1,0 +1,308 @@
+/* La seconda metà della pagina: schermate vere, fumetti, colophon, quarta di copertina e voltapagina. */
+
+/* ------------------------------------------------------------ materiale: stampato in due passate */
+
+.pu-shots {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 2rem;
+}
+.pu-shots figure {
+  --pu-cut: 0 0, 100% 0.9rem, 100% 100%, 0 calc(100% - 0.7rem);
+  padding-bottom: 1.5rem;
+}
+.pu-shots figure:nth-child(even) {
+  --pu-cut: 0 0.9rem, 100% 0, 100% calc(100% - 0.7rem), 0 100%;
+}
+.pu-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 3px;
+  clip-path: polygon(var(--pu-cut-photo, 0 0, 100% 0.9rem, 100% 100%, 0 100%));
+}
+.pu-shots figure:nth-child(even) .pu-photo {
+  --pu-cut-photo: 0 0.9rem, 100% 0, 100% 100%, 0 100%;
+}
+.pu-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* La foto è ritagliata nella vignetta, e un contorno suo non si vedrebbe: il fuoco lo mostra la cornice. */
+.pu-shots figure:has(img:focus-visible) {
+  outline: 3px solid var(--pu-ink);
+  outline-offset: 5px;
+}
+.pu-photo::before,
+.pu-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3rem;
+  pointer-events: none;
+}
+/* Prima passata: il rullo nero scopre l'immagine senza colore. */
+.pu-photo::before {
+  z-index: 2;
+  background: linear-gradient(100deg, #0000 0 1rem, var(--pu-ink) 1rem 3rem, var(--pu-paper) 3rem);
+  translate: 110% 0;
+}
+/* Seconda passata: il grigio neutro toglie la tinta a ciò che ha sotto, finché il colore non lo raggiunge. */
+.pu-photo::after {
+  z-index: 1;
+  background: #808080;
+  mix-blend-mode: saturation;
+  translate: 110% 0;
+}
+[data-seen] .pu-photo::before {
+  animation: pu-roll 520ms 60ms cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+[data-seen] .pu-photo::after {
+  animation: pu-roll 620ms 620ms cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+@keyframes pu-roll {
+  from {
+    translate: 0 0;
+  }
+}
+.pu-shots figcaption {
+  padding: 0.7rem 1.2rem 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------ com'è andata: tre fumetti che si gonfiano dalla coda */
+
+.pu-stories {
+  display: grid;
+  gap: 1.7rem;
+  margin-top: 2.6rem;
+}
+.pu-stories h3 {
+  padding: 0.35rem 1.1rem 0.45rem;
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+}
+.pu-stories p {
+  position: relative;
+  width: 94%;
+  padding: 1.5rem 2rem 1.6rem;
+  border: 3px solid var(--pu-ink);
+  border-radius: 48% 52% 50% 50% / 26% 30% 24% 28%;
+  background: var(--pu-paper);
+  box-shadow: 0 0 0 var(--pu-ink);
+  transform-origin: 40% 105%;
+  transition: box-shadow 120ms;
+}
+.pu-stories p:nth-of-type(even) {
+  justify-self: end;
+  transform-origin: 60% 105%;
+}
+@media (hover: hover) {
+  .pu-stories p:hover {
+    box-shadow: 7px 7px 0 var(--pu-ink);
+  }
+}
+/* La coda copre il bordo e lo riapre. */
+.pu-stories p::after {
+  content: '';
+  position: absolute;
+  left: 38%;
+  top: calc(100% - 2px);
+  width: 32px;
+  height: 25px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 25'%3E%3Cpath d='M2 0v21L29 0' fill='%23fcfbf7' stroke='%230b0c10' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.pu-stories p:nth-of-type(even)::after {
+  left: auto;
+  right: 38%;
+  scale: -1 1;
+}
+.pu-stories p[data-seen] {
+  animation: pu-pop 240ms var(--pu-snap) backwards;
+}
+@keyframes pu-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+/* Il fumetto urlato: punte d'inchiostro tutto intorno. */
+.pu-shout {
+  --pu-burst-cut:
+    3% 22%, 11% 17%, 9% 3%, 22% 11%, 31% 0, 41% 9%, 52% 1%, 61% 10%, 74% 0, 80% 11%,
+    93% 4%, 90% 18%, 100% 25%, 93% 41%, 100% 55%, 93% 67%, 99% 84%, 86% 84%, 82% 98%, 70% 89%,
+    57% 100%, 48% 90%, 35% 99%, 27% 89%, 12% 97%, 11% 83%, 0 78%, 6% 62%, 0 46%, 7% 37%;
+  position: relative;
+  isolation: isolate;
+  margin: 2.6rem -0.4rem 0;
+  padding: 4.2rem 4.4rem 4.1rem;
+  font: 400 1.18rem/1.5 'Reggae One', var(--pu-text);
+  text-align: center;
+}
+.pu-shout::before,
+.pu-shout::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--pu-ink);
+  clip-path: polygon(var(--pu-burst-cut));
+}
+.pu-shout::after {
+  inset: 6px 8px;
+  z-index: -1;
+  background: var(--pu-paper);
+}
+.pu-shout[data-seen] {
+  animation: pu-slam 280ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+/* ------------------------------------------------------------ chiusura del numero */
+
+.pu-staff {
+  --pu-cut: 0 0, 100% 0, 100% 100%, 0 100%;
+  margin-top: 2.4rem;
+  padding: 1.4rem 1.4rem 1.5rem;
+}
+.pu-staff dl {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0.8rem 0 1.1rem;
+}
+.pu-staff dt {
+  font-size: 1.05rem;
+}
+.pu-staff dd {
+  text-wrap: pretty;
+}
+.pu-staff > p {
+  padding-top: 0.9rem;
+  border-top: 3px solid var(--pu-ink);
+}
+/* La quarta di copertina: nera, con la cornice tratteggiata degli avvisi. */
+.pu-notice {
+  --pu-cut: 0 0.7rem, 100% 0, 100% 100%, 0 calc(100% - 0.7rem);
+  --pu-back:
+    linear-gradient(var(--pu-ink) 0 0) center / calc(100% - 2.4rem) calc(100% - 3.4rem) no-repeat,
+    repeating-linear-gradient(115deg, var(--pu-paper) 0 5px, var(--pu-ink) 5px 14px);
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.3rem;
+  padding: 3.6rem 2.8rem;
+  color: var(--pu-paper);
+}
+.pu-notice h3 {
+  font-size: clamp(1.7rem, 7.4cqw, 2.9rem);
+  color: var(--pu-spot);
+}
+.pu-notice[data-seen] {
+  animation: pu-open 420ms var(--pu-snap) backwards;
+}
+.pu-end {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 2.2rem;
+}
+
+/* Due pagine da voltare: passandoci sopra l'angolo si piega di più. */
+@property --pu-fold {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 18px;
+}
+.world[data-world='plus-ultra'] .w-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.world[data-world='plus-ultra'] .w-pager button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  min-height: 6.4rem;
+  padding: 0.9rem 1rem 1.5rem;
+  background: none;
+  border: 0;
+  color: var(--pu-ink);
+  font-size: 1.12rem;
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+  transition: --pu-fold 200ms var(--pu-snap);
+}
+@media (hover: hover) {
+  .world[data-world='plus-ultra'] .w-pager button:hover {
+    --pu-fold: 46px;
+  }
+}
+.world[data-world='plus-ultra'] .w-pager button:active {
+  --pu-fold: 74px;
+}
+.w-pager button::before,
+.w-pager button::after {
+  z-index: -1;
+}
+.world[data-world='plus-ultra'] .w-pager button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-paper);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pu-fold)), calc(100% - var(--pu-fold)) 100%, 0 100%);
+}
+/* Metà del quadretto è il risvolto, l'altra metà è la pagina che c'è sotto. */
+.world[data-world='plus-ultra'] .w-pager button::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--pu-fold);
+  height: var(--pu-fold);
+  background: linear-gradient(to bottom right, var(--pu-ink) 52%, var(--pu-spot) 53%);
+}
+.world[data-world='plus-ultra'] .w-pager button:first-child {
+  text-align: end;
+}
+.world[data-world='plus-ultra'] .w-pager button:first-child::before {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--pu-fold) 100%, 0 calc(100% - var(--pu-fold)));
+}
+.world[data-world='plus-ultra'] .w-pager button:first-child::after {
+  right: auto;
+  left: 0;
+  background: linear-gradient(to bottom left, var(--pu-ink) 52%, var(--pu-spot) 53%);
+}
+.world[data-world='plus-ultra'] .w-pager small {
+  display: block;
+  font: 900 0.9375rem/1.5 var(--pu-text);
+}
+
+/* ------------------------------------------------------------ le domande: la posta dei lettori */
+
+.world[data-world='plus-ultra'] .ask {
+  padding: 1.4rem 1.4rem 1.6rem;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-paper);
+  color: var(--pu-ink);
+  color-scheme: light;
+}
+.world[data-world='plus-ultra'] .ask h3 {
+  margin-bottom: 0.5rem;
+}
+.world[data-world='plus-ultra'] .ask button {
+  padding: 0.5rem 1.1rem;
+  border-radius: 0;
+  font-size: 1rem;
+}
+.world[data-world='plus-ultra'] .ask input {
+  border-color: var(--pu-ink);
+  background: var(--pu-paper);
+  color: var(--pu-ink);
+}
+.world[data-world='plus-ultra'] .ask-log p[data-from='user'] {
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+}

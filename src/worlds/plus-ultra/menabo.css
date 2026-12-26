@@ -1,0 +1,150 @@
+/*
+ * Il menabò: una striscia ferma in cima alla pagina con tutte le tavole in piccolo. La lettura le passa sotto,
+ * così non arriva mai ai bottoni del sito, che stanno in alto a destra. In verticale non c'è posto.
+ */
+.pu-strip {
+  display: none;
+}
+@media not (max-aspect-ratio: 1/1) {
+  .pu-strip {
+    --pu-cut: 0 0, 100% 0, 100% 100%, 0 calc(100% - 0.8rem);
+    display: block;
+    position: absolute;
+    inset: 0 0 auto var(--pu-left);
+    z-index: 1;
+    height: 6rem;
+    container-type: inline-size;
+    clip-path: polygon(var(--pu-cut));
+    background: var(--pu-paper);
+    transition: transform 340ms var(--pu-snap) 400ms, opacity 1ms 400ms;
+  }
+  .pu-strip::before,
+  .pu-strip::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0.5rem 1.2rem;
+    clip-path: polygon(var(--pu-cut));
+    background: var(--pu-ink);
+  }
+  .pu-strip::after {
+    inset: 0 0 calc(0.5rem + 3px) calc(1.2rem + 3px);
+    /* Un foglio di retino adesivo tagliato col coltello, a dodici gradi. */
+    background:
+      linear-gradient(102deg, var(--pu-paper) 67%, #0000 calc(67% + 1px)),
+      var(--pu-dots) 0 0 / 8px 8px, var(--pu-dots) 4px 4px / 8px 8px, var(--pu-paper);
+  }
+  .pu-strip ol {
+    position: absolute;
+    left: 1.9rem;
+    top: 0.75rem;
+    z-index: 1;
+    display: flex;
+    gap: max(0.5rem, 8px);
+  }
+  .pu-strip button {
+    display: block;
+    /* Undici pagine, i loro dieci spazi e il posto dei bottoni del sito: quel che resta si divide. */
+    width: clamp(1.3rem, (100cqw - 15.6rem - 80px) / 11, 1.75rem);
+    height: 2.15rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .pu-strip svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    background: var(--pu-paper);
+    outline: 2px solid var(--pu-ink);
+    transition: translate 120ms var(--pu-snap), box-shadow 120ms var(--pu-snap);
+  }
+  .pu-strip path {
+    fill: var(--pu-paper);
+    stroke: var(--pu-ink);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  .pu-strip path[data-ink='nero'] {
+    fill: var(--pu-ink);
+  }
+  .pu-strip [aria-current] path[data-ink='colore'] {
+    fill: var(--pu-spot);
+  }
+  @media (hover: hover) {
+    .pu-strip button:hover path[data-ink='colore'] {
+      fill: var(--pu-spot);
+    }
+  }
+  /* Si alza il foglietto, non il tasto. */
+  .pu-strip [aria-current] svg {
+    translate: -2px -2px;
+    box-shadow: 5px 5px 0 2px var(--pu-ink);
+  }
+  @media (hover: hover) {
+    .pu-strip button:hover svg {
+      translate: -2px -2px;
+      box-shadow: 5px 5px 0 2px var(--pu-ink);
+    }
+  }
+  .pu-strip button:active svg {
+    translate: 0 0;
+    box-shadow: 0 0 0 var(--pu-ink);
+  }
+  .pu-strip p {
+    position: absolute;
+    left: 1.8rem;
+    bottom: 1.6rem;
+    z-index: 1;
+    font-weight: 900;
+    font-size: 0.9375rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .pu-strip b {
+    margin-right: 0.3rem;
+  }
+  /* Più strette di così non si toccano: resta il nome della pagina aperta. */
+  @container (max-width: 35.2rem) {
+    .pu-strip ol {
+      display: none;
+    }
+    .pu-strip p {
+      top: 0;
+      right: calc(var(--edge) + 10.6rem);
+      bottom: 1rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-content: center;
+      font-size: 1rem;
+      line-height: 1.15;
+      white-space: normal;
+      text-wrap: balance;
+    }
+  }
+  @container (max-width: 19rem) {
+    .pu-strip p {
+      font-size: 0.8125rem;
+      letter-spacing: -0.02em;
+    }
+    .pu-strip b {
+      display: none;
+    }
+  }
+  /* Accanto ai bottoni del sito qui non ci sta una parola: resta il numero della pagina. */
+  @container (max-width: 16rem) {
+    .pu-strip p {
+      font-size: 0;
+    }
+    .pu-strip b {
+      display: block;
+      font-size: 1.15rem;
+    }
+  }
+  .pu-sheet {
+    top: 5.2rem;
+    scroll-padding-top: 1.2rem;
+  }
+}

@@ -1,22 +1,21 @@
-/* PLUS ULTRA: pagina di manga stampata in nero e in un colore. `--pu-charge`, `--pu-ghost`, `--pu-burst` arrivano dalla scena. */
-
-@property --pu-spot {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ffe600;
-}
+/*
+ * PLUS ULTRA: pagina di manga stampata in nero e in un colore. Qui i colori, dove stanno le cose e i comandi sotto alla tavola.
+ * `--pu-charge`, `--pu-ghost`, `--pu-burst` e gli altri numeri arrivano dalla scena.
+ */
 
 .world[data-world='plus-ultra'] {
   --pu-ink: #0b0c10;
   --pu-paper: #fcfbf7;
   --pu-spot: #ffe600;
+  --pu-crimson: #c8102e;
   --pu-dots: radial-gradient(circle at center, var(--pu-ink) 0 24%, #0000 27%);
   --pu-head: 'Dela Gothic One', 'Arial Black', sans-serif;
   --pu-text: 'Zen Kaku Gothic New', 'Segoe UI', sans-serif;
   --pu-left: 57.5vw;
+  /* Arriva di colpo e si ferma: è così che si muove tutto ciò che è stampato. */
+  --pu-snap: cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--pu-ink);
   font: 500 1.0625rem/1.55 var(--pu-text);
-  transition: --pu-spot 160ms;
 }
 .world[data-world='plus-ultra']:has([data-power='1']) {
   --pu-spot: #6ce5ff;
@@ -30,12 +29,6 @@
 .world[data-world='plus-ultra'] :is(h2, h3, b, dt, button) {
   font-family: var(--pu-head);
   font-weight: 400;
-}
-.world[data-world='plus-ultra'] h3 {
-  font-size: 1.3rem;
-  line-height: 1.15;
-  transform: skewX(-12deg);
-  transform-origin: 0 100%;
 }
 
 /* ------------------------------------------------------------ dove stanno le cose */
@@ -51,9 +44,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.8rem 1.6rem;
   align-items: center;
-  padding: 0.3rem 1.6rem 0 1.9rem;
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1) 420ms, opacity 1ms 420ms;
+  padding: 0.3rem 1.6rem 0 max(1.9rem, env(safe-area-inset-left) + 0.5rem);
+  transition: transform 260ms var(--pu-snap) 420ms, opacity 1ms 420ms;
 }
+/* Il foglio si apre con un taglio inclinato come le vignette, dal bordo destro. */
 .pu-sheet {
   position: absolute;
   inset: 0 0 0 var(--pu-left);
@@ -62,96 +56,64 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pu-ink) transparent;
   outline: none;
-  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1) 400ms, opacity 1ms 400ms;
+  clip-path: polygon(0 0, calc(100% + 21vh) 0, calc(100% + 21vh) 100%, -21vh 100%);
+  transition: clip-path 460ms var(--pu-snap) 380ms, visibility 1ms 380ms;
 }
 .pu-sheet article {
   container-type: inline-size;
   padding: 1.35rem var(--edge) 2.5rem 1.2rem;
 }
-.world[data-open='false'] :is(.pu-hud, .pu-sheet, .pu-strip, .pu-exit, .pu-tags) {
+.world[data-open='false'] :is(.pu-hud, .pu-strip, .pu-exit, .pu-tags) {
   opacity: 0;
   transition: transform 90ms, opacity 1ms 90ms;
 }
-.world[data-open='false'] :is(.pu-sheet, .pu-strip) {
+.world[data-open='false'] .pu-sheet {
+  visibility: hidden;
+  clip-path: polygon(calc(100% + 21vh) 0, calc(100% + 21vh) 0, calc(100% + 21vh) 100%, 100% 100%);
+  transition: clip-path 160ms cubic-bezier(0.7, 0, 0.84, 0), visibility 1ms 160ms;
+}
+.world[data-open='false'] .pu-strip {
   transform: translateX(3rem);
 }
 .world[data-open='false'] .pu-hud {
   transform: translateY(2rem);
 }
-@starting-style {
-  .pu-hud {
-    opacity: 0;
-    transform: translateY(2rem);
-  }
-  .pu-sheet,
-  .pu-strip {
-    opacity: 0;
-    transform: translateX(3rem);
-  }
-}
-
-/* Una vignetta: inchiostro sotto, carta sopra, tagliati con la stessa sagoma storta. */
-.pu-cover,
-.pu-facts > div,
-.pu-moves > div,
-.pu-shots figure,
-.pu-staff,
-.pu-notice {
-  position: relative;
-  isolation: isolate;
-}
-:is(.pu-cover, .pu-facts > div, .pu-moves > div, .pu-shots figure, .pu-staff, .pu-notice)::before,
-:is(.pu-cover, .pu-facts > div, .pu-moves > div, .pu-shots figure, .pu-staff, .pu-notice)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--pu-ink);
-  clip-path: polygon(var(--pu-cut));
-}
-:is(.pu-cover, .pu-facts > div, .pu-moves > div, .pu-shots figure, .pu-staff, .pu-notice)::after {
-  inset: 3px;
-  z-index: -1;
-  background: var(--pu-back, var(--pu-paper));
-}
 
 /* ------------------------------------------------------------ comandi: l'interfaccia della mod */
 
+/* Premuto, il tasto non si sposta: l'ombra rientra e il bordo scava dall'altra parte. */
 .pu-exit,
 .pu-key,
 .pu-slot,
-.world[data-world='plus-ultra'] .w-pager button,
 .world[data-world='plus-ultra'] .ask button {
-  position: relative;
   min-height: 2.9rem;
   border: 3px solid var(--pu-ink);
   background: var(--pu-paper);
   color: var(--pu-ink);
-  box-shadow: 4px 4px 0 var(--pu-ink);
+  box-shadow: 4px 4px 0 var(--pu-ink), inset 0 0 0 var(--pu-ink);
   transform: skewX(-12deg);
   cursor: pointer;
-  transition: translate 90ms, box-shadow 90ms, background-color 90ms;
+  transition: box-shadow 90ms, background-color 90ms;
 }
-:is(.pu-exit, .pu-key, .pu-slot):hover,
-.world[data-world='plus-ultra'] :is(.w-pager, .ask) button:hover {
-  background: var(--pu-spot);
+@media (hover: hover) {
+  :is(.pu-exit, .pu-key, .pu-slot):hover,
+  .world[data-world='plus-ultra'] .ask button:hover:not(:disabled) {
+    background-color: var(--pu-spot);
+  }
 }
 :is(.pu-exit, .pu-key, .pu-slot):active,
-.world[data-world='plus-ultra'] :is(.w-pager, .ask) button:active,
-.pu-key[aria-pressed='true'],
-.pu-slot[aria-pressed='true'] {
-  translate: 4px 4px;
-  box-shadow: 0 0 0 var(--pu-ink);
+.world[data-world='plus-ultra'] .ask button:active,
+:is(.pu-key, .pu-slot):is([aria-pressed='true'], [data-on='true']) {
+  box-shadow: 0 0 0 var(--pu-ink), inset 4px 4px 0 var(--pu-ink);
 }
-.world[data-world='plus-ultra'] :is(button, a, input):focus-visible {
-  outline: 3px solid var(--pu-ink);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 4px var(--pu-paper), 4px 4px 0 4px var(--pu-ink);
+.world[data-world='plus-ultra'] :is(button, a, input, [role='button']):focus-visible {
+  outline: 3px solid var(--pu-focus, var(--pu-ink));
+  outline-offset: 5px;
 }
 .pu-exit {
   position: absolute;
-  left: 1.9rem;
-  top: 1.1rem;
+  left: max(1.9rem, env(safe-area-inset-left) + 0.5rem);
+  top: calc(env(safe-area-inset-top) + 1.1rem);
   z-index: 2;
   padding: 0 1.3rem;
   background: var(--pu-ink);
@@ -159,8 +121,17 @@
   box-shadow: 0 0 0 3px var(--pu-paper);
   font-size: 1rem;
 }
-.pu-exit:hover {
-  color: var(--pu-ink);
+@media (hover: hover) {
+  .pu-exit:hover {
+    color: var(--pu-ink);
+  }
+}
+.pu-exit:active {
+  box-shadow: 0 0 0 3px var(--pu-paper), inset 4px 4px 0 var(--pu-ink);
+}
+/* Sotto a questi c'è la tavola, bianca o nera: il fuoco porta con sé la sua carta. */
+.world[data-world='plus-ultra'] .pu-exit:focus-visible {
+  box-shadow: 0 0 0 8px var(--pu-paper);
 }
 .pu-slots {
   display: flex;
@@ -176,9 +147,19 @@
   width: 100%;
   height: 100%;
   fill: currentColor;
+  transition: translate 90ms;
 }
+/* Sotto il puntatore ogni tasto fa già vedere il suo inchiostro. */
 .pu-slot[aria-pressed='true'] {
-  background: var(--pu-tint);
+  background-color: var(--pu-tint);
+}
+@media (hover: hover) {
+  .pu-slot:hover {
+    background-color: var(--pu-tint);
+  }
+}
+.pu-slot:is(:active, [aria-pressed='true']) svg {
+  translate: 2px 2px;
 }
 .pu-gauge p {
   display: flex;
@@ -187,7 +168,7 @@
   width: fit-content;
   margin: 0 0 0.25rem -0.3rem;
   padding: 0 0.3rem 0.1rem;
-  /* Allo scoppio le saette arrivano fin qui sotto. */
+  /* Al colpo e allo scoppio le linee arrivano fin qui sotto. */
   background: var(--pu-paper);
   line-height: 1.1;
 }
@@ -271,768 +252,27 @@
   white-space: nowrap;
   touch-action: none;
 }
-.pu-key[aria-pressed='true'] {
-  background: var(--pu-ink);
+.pu-key:is([aria-pressed='true'], [data-on='true']) {
+  background-color: var(--pu-ink);
   color: var(--pu-paper);
 }
 .pu-charge {
   flex: 1;
-  background: linear-gradient(90deg, var(--pu-spot) calc(var(--pu-charge, 0) * 100%), #0000 0) var(--pu-paper);
+  background-image: linear-gradient(90deg, var(--pu-spot) calc(var(--pu-charge, 0) * 100%), #0000 0);
 }
-.pu-charge:hover {
-  background-color: var(--pu-paper);
-}
-.pu-charge:active {
-  translate: 4px 4px;
-}
-
-/* ------------------------------------------------------------ pezzi smontati: didascalie in due colonne, un filo fino al pezzo */
-
-.pu-tags {
-  position: absolute;
-  inset: 0 calc(100% - var(--pu-left)) 20% 0;
-  isolation: isolate;
-  /* Durante il fermo immagine si guarda la tavola. */
-  opacity: calc(1 - var(--pu-burst, 0));
-}
-.pu-tags li {
-  --pu-wide: 11.5rem;
-  --pu-from: 13.4rem;
-  /* Dov'è il pezzo sullo schermo, e quanto dista dal bordo del riquadro. */
-  --pu-at-x: calc(var(--pu-x, 0.3) * 100vw);
-  --pu-at-y: calc(var(--pu-y, 0.3) * 100vh);
-  --pu-dx: calc(var(--pu-at-x) - var(--pu-from));
-  --pu-dy: calc(var(--pu-at-y) - var(--pu-slot) * var(--pu-tall, 80vh) - 1.2rem);
-  position: absolute;
-  left: calc(var(--pu-from) - var(--pu-wide));
-  top: calc(var(--pu-slot) * 100%);
-  width: var(--pu-wide);
-  padding: 0.45rem 0.7rem 0.55rem;
-  background: var(--pu-ink);
-  color: var(--pu-paper);
-  box-shadow: 0 0 0 2px var(--pu-paper);
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-.pu-tags li:nth-child(n + 4) {
-  --pu-from: calc(var(--pu-left) - 13rem);
-  left: var(--pu-from);
-}
-.pu-tags b {
-  display: block;
-  font-size: 1rem;
-}
-.pu-tags li::before,
-.pu-tags li::after {
-  content: '';
-  position: absolute;
-  left: 100%;
-  top: 1.2rem;
-}
-.pu-tags li:nth-child(n + 4)::before,
-.pu-tags li:nth-child(n + 4)::after {
-  left: 0;
-}
-.pu-tags li::before {
-  /* Passa dietro ai riquadri: il testo resta leggibile anche se il pezzo ci finisce sotto. */
-  z-index: -1;
-  width: hypot(var(--pu-dx), var(--pu-dy));
-  height: 3px;
-  translate: 0 -50%;
-  background: var(--pu-ink);
-  box-shadow: 0 0 0 2px var(--pu-paper);
-  transform-origin: 0 50%;
-  transform: rotate(atan2(var(--pu-dy), var(--pu-dx)));
-}
-.pu-tags li::after {
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 3px solid var(--pu-ink);
-  background: var(--pu-spot);
-  box-shadow: 0 0 0 2px var(--pu-paper);
-  translate: calc(var(--pu-dx) - 50%) calc(var(--pu-dy) - 50%);
-}
-/* A sinistra tappo, vetro e liquido; a destra aste e selettore: l'ordine è quello di projects.json. */
-.pu-tags [data-part='aste'] {
-  --pu-x: var(--pu-x1);
-  --pu-y: var(--pu-y1);
-  --pu-slot: 0.3;
-}
-.pu-tags [data-part='vetro'] {
-  --pu-x: var(--pu-x2);
-  --pu-y: var(--pu-y2);
-  --pu-slot: 0.44;
-}
-.pu-tags [data-part='liquido'] {
-  --pu-x: var(--pu-x3);
-  --pu-y: var(--pu-y3);
-  --pu-slot: 0.72;
-}
-.pu-tags [data-part='selettore'] {
-  --pu-x: var(--pu-x4);
-  --pu-y: var(--pu-y4);
-  --pu-slot: 0.74;
-}
-.pu-tags [data-part='tappo'] {
-  --pu-x: var(--pu-x5);
-  --pu-y: var(--pu-y5);
-  --pu-slot: 0.15;
-}
-/* Senza 3D i pezzi non li segue nessuno: sono punti dell'immagine ferma, che riempie lo schermo a partire da sinistra. */
-.app:is([data-scene='still'], [data-flat='true']) .pu-tags li {
-  --pu-at-x: calc(var(--pu-u) * max(100vw, 100vh * 16 / 9));
-  --pu-at-y: max(1rem, 50vh + (var(--pu-v) - 0.5) * max(100vh, 100vw * 9 / 16));
-}
-.pu-tags [data-part='tappo'] {
-  --pu-u: 0.268;
-  --pu-v: 0.1;
-}
-.pu-tags [data-part='vetro'] {
-  --pu-u: 0.274;
-  --pu-v: 0.24;
-}
-.pu-tags [data-part='liquido'] {
-  --pu-u: 0.28;
-  --pu-v: 0.45;
-}
-.pu-tags [data-part='aste'] {
-  --pu-u: 0.36;
-  --pu-v: 0.33;
-}
-.pu-tags [data-part='selettore'] {
-  --pu-u: 0.32;
-  --pu-v: 0.72;
-}
-.pu-parts {
-  display: none;
-}
-
-/* L'immagine ferma ristampata con il colore del potere scelto. */
-.app:has(.pu-still) .world-still {
-  filter: url(#pu-inchiostro);
-}
-.pu-still {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: var(--pu-ink);
-}
-.pu-still[data-shape='tall'] {
-  display: none;
-}
-.world[data-open='false'] .pu-still {
-  visibility: hidden;
-}
-
-/* ------------------------------------------------------------ copertina */
-
-.pu-cover {
-  --pu-cut: 0 0, 100% 0, calc(100% - 1.6rem) 100%, 0 calc(100% - 1.7rem);
-  --pu-back: radial-gradient(56% 62% at 44% 52%, var(--pu-paper) 55%, #0000 100%),
-    repeating-conic-gradient(from 1deg at 44% 52%, var(--pu-ink) 0 0.9deg, #0000 0.9deg 3.1deg, var(--pu-ink) 3.1deg 3.5deg, #0000 3.5deg 7deg, var(--pu-ink) 7deg 8.6deg, #0000 8.6deg 11deg),
-    var(--pu-paper);
-  margin-right: calc(var(--edge) * -1);
-  margin-top: -1.35rem;
-  padding: 3.2rem 1rem 4.7rem 1.7rem;
-}
-.pu-cover h2 {
-  display: grid;
-  justify-items: start;
-  font-size: clamp(2.7rem, 17.5cqw, 6.4rem);
-  line-height: 0.93;
-  letter-spacing: -0.01em;
-  transform: skewX(-12deg) rotate(-3deg);
-  color: var(--pu-paper);
-  -webkit-text-stroke: 0.15em var(--pu-ink);
-  paint-order: stroke fill;
-  filter: drop-shadow(0.09em 0.09em 0 var(--pu-spot));
-}
-.pu-cover h2 span:last-child {
-  margin-left: 0.55em;
-}
-.pu-kind {
-  position: absolute;
-  right: 3.6rem;
-  bottom: 1.35rem;
-  padding: 0.3rem 0.9rem;
-  background: var(--pu-ink);
-  color: var(--pu-paper);
-  font: 400 1.05rem/1.3 var(--pu-head);
-  transform: skewX(-12deg);
-}
-/* Colonna stretta: la targhetta va su due righe e il titolo le lascia il posto. */
-@media not (max-aspect-ratio: 1/1) {
-  @container (max-width: 22rem) {
-    .world[data-world='plus-ultra'] .pu-cover {
-      padding-bottom: 5.8rem;
-    }
-    .world[data-world='plus-ultra'] .pu-facts {
-      grid-template-columns: 1fr;
-    }
-    .world[data-world='plus-ultra'] .pu-facts > div {
-      min-height: 0;
-    }
+/* Il colore qui dice quanto è carica: passandoci sopra resta la carta, e si alza l'ombra. */
+@media (hover: hover) {
+  .pu-charge:hover {
+    background-color: var(--pu-paper);
+    box-shadow: 6px 6px 0 var(--pu-ink), inset 0 0 0 var(--pu-ink);
   }
 }
-.pu-when {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 1.6rem;
-  margin-top: 0.9rem;
-  font-weight: 900;
-  font-size: 1rem;
-}
-/* Allo scoppio qualche saetta passa sotto al testo. */
-.pu-when span,
-.pu-lede {
-  background: var(--pu-paper);
-}
-.pu-lede {
-  margin-top: 0.8rem;
-  padding: 1rem 1.2rem;
-  border: 3px solid var(--pu-ink);
-  font-size: 1.125rem;
-}
 
-/* ------------------------------------------------------------ numeri: quattro vignette tagliate di sbieco */
-
-.pu-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 1rem;
-}
-.pu-facts > div {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  min-height: 9.4rem;
-  padding: 0.9rem 1.1rem 1.4rem;
-}
-.pu-facts dt {
-  font-size: 1.06rem;
-  line-height: 1.25;
-}
-/* Prima il numero, poi che cosa conta, poi il resto. */
-.pu-facts dd {
-  display: contents;
-  line-height: 1.3;
-}
-.pu-facts dd span {
-  order: 1;
-  text-wrap: balance;
-}
-.pu-facts dd b {
-  order: -1;
-  font-size: clamp(2.5rem, 13cqw, 4rem);
-  line-height: 1;
-  transform: skewX(-12deg);
-  transform-origin: 0 100%;
-}
-.pu-facts > div:nth-child(1) {
-  --pu-cut: 0 0, 100% 0, calc(100% - 2.2rem) calc(100% - 0.9rem), 0 100%;
-  margin-right: -0.7rem;
-  padding-right: 2.9rem;
-}
-.pu-facts > div:nth-child(2) {
-  --pu-cut: 2.2rem 0, 100% 0, 100% calc(100% - 1.7rem), 0 calc(100% - 0.8rem);
-  --pu-back: var(--pu-dots) 0 0 / 7px 7px, var(--pu-paper);
-  margin-left: -0.7rem;
-  padding-left: 2.9rem;
-}
-.pu-facts > div:nth-child(2) :is(dt, span) {
-  background: var(--pu-paper);
-  padding: 0 0.35rem;
-}
-.pu-facts > div:nth-child(3) {
-  --pu-cut: 0 0.9rem, calc(100% - 2.2rem) 0, 100% 100%, 0 100%;
-  --pu-back: var(--pu-ink);
-  margin: -0.35rem 1rem 0 0;
-  color: var(--pu-paper);
-}
-.pu-facts > div:nth-child(4) {
-  --pu-cut: 0 0.7rem, 100% 0, 100% 100%, 2.2rem 100%;
-  --pu-back: var(--pu-spot);
-  margin: -0.6rem 0 0 -2.6rem;
-  padding: 1.4rem 0.6rem 1.2rem 3.2rem;
-}
-.pu-facts > div:nth-child(4) b {
-  font-size: clamp(1.9rem, 9.4cqw, 3.3rem);
-}
-
-/* ------------------------------------------------------------ cosa c'è: una tavola di vignette */
-
-.pu-moves {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.6rem;
-}
-.pu-moves > div {
-  --pu-cut: 0 0.5rem, 100% 0, 100% calc(100% - 0.4rem), 0 100%;
-  padding: 1.4rem 1.3rem 1.5rem;
-}
-.pu-moves h3 {
-  margin-bottom: 0.4rem;
-}
-.pu-moves > div:nth-child(even) {
-  --pu-cut: 0 0, 100% 0.6rem, 100% 100%, 0 calc(100% - 0.5rem);
-}
-/* Come in una tavola vera, non tutte le vignette arrivano ai margini. */
-.pu-moves > div:nth-child(3n + 1) {
-  margin-right: 12%;
-}
-.pu-moves > div:nth-child(5) {
-  margin-left: 9%;
-}
-/* La diagnosi: la striscia nera con le linee che corrono. */
-.pu-moves > div:nth-child(2) {
-  --pu-back: repeating-linear-gradient(-6deg, #0000 0 0.9rem, #f4f1ea26 0.9rem calc(0.9rem + 2px), #0000 calc(0.9rem + 2px) 2.1rem), var(--pu-ink);
-  color: var(--pu-paper);
-}
-/* La fiala: il colore di chi c'è dentro. */
-.pu-moves > div:nth-child(3) {
-  --pu-back: linear-gradient(to top, var(--pu-spot) 0 1.3rem, #0000 0);
-  padding-bottom: 2.6rem;
-}
-.pu-moves > div:nth-child(3)::after {
-  background-color: var(--pu-paper);
-}
-/* L'interfaccia: retino e ombra rigida. */
-.pu-moves > div:nth-child(6) {
-  --pu-back: linear-gradient(100deg, var(--pu-paper) 78%, #0000 100%), var(--pu-dots) 0 0 / 7px 7px, var(--pu-paper);
-  padding-right: 5.5rem;
-}
-/* Il colpo: linee dai bordi. */
-.pu-moves > div:nth-child(7) {
-  --pu-cut: 0 1.4rem, 100% 0, 100% 100%, 0 calc(100% - 0.6rem);
-  --pu-back: radial-gradient(66% 74% at 45% 50%, var(--pu-paper) 72%, #0000 100%),
-    repeating-conic-gradient(from 2deg at 45% 50%, var(--pu-ink) 0 1.4deg, #0000 1.4deg 3deg, var(--pu-ink) 3deg 3.6deg, #0000 3.6deg 7.5deg),
-    var(--pu-paper);
-  padding: 2.6rem 2.2rem 2.4rem;
-}
-
-/* ------------------------------------------------------------ materiale vero, in bianco e nero finché non lo si guarda */
-
-.pu-shots {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.6rem;
-}
-.pu-shots figure {
-  --pu-cut: 0 0, 100% 0.9rem, 100% 100%, 0 calc(100% - 0.7rem);
-  padding: 3px 3px 1.3rem;
-}
-.pu-shots figure:nth-child(even) {
-  --pu-cut: 0 0.9rem, 100% 0, 100% calc(100% - 0.7rem), 0 100%;
-}
-.pu-shots img {
-  display: block;
-  width: 100%;
-  height: auto;
-  mix-blend-mode: multiply;
-  filter: grayscale(1) contrast(1.15);
-  transition: filter 200ms;
-}
-.pu-shots figure:hover img {
-  filter: none;
-}
-.pu-shots figcaption {
-  padding: 0.7rem 1.2rem 0;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-/* ------------------------------------------------------------ storie: tre fumetti */
-
-.pu-stories {
-  display: grid;
-  gap: 1.5rem;
-  margin-top: 2.2rem;
-}
-.pu-stories p {
-  position: relative;
-  width: 94%;
-  padding: 1.5rem 2rem 1.6rem;
-  border: 3px solid var(--pu-ink);
-  border-radius: 48% 52% 50% 50% / 26% 30% 24% 28%;
-  background: var(--pu-paper);
-}
-.pu-stories p:nth-of-type(even) {
-  justify-self: end;
-}
-/* La coda del fumetto: copre il bordo e lo riapre. */
-.pu-stories p::after {
-  content: '';
-  position: absolute;
-  left: 38%;
-  top: calc(100% - 2px);
-  width: 32px;
-  height: 25px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 25'%3E%3Cpath d='M2 0v21L29 0' fill='%23fcfbf7' stroke='%230b0c10' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-.pu-stories p:nth-of-type(even)::after {
-  left: auto;
-  right: 38%;
-  scale: -1 1;
-}
-/* Il fumetto urlato: punte d'inchiostro tutto intorno. */
-.pu-shout {
-  --pu-burst-cut: 3% 22%, 11% 17%, 9% 3%, 22% 11%, 31% 0, 41% 9%, 52% 1%, 61% 10%, 74% 0, 80% 11%, 93% 4%, 90% 18%, 100% 25%, 93% 41%, 100% 55%, 93% 67%, 99% 84%, 86% 84%, 82% 98%, 70% 89%, 57% 100%, 48% 90%, 35% 99%, 27% 89%, 12% 97%, 11% 83%, 0 78%, 6% 62%, 0 46%, 7% 37%;
-  position: relative;
-  isolation: isolate;
-  margin: 2.4rem -0.4rem 0;
-  padding: 4.2rem 4.4rem 4.1rem;
-  font: 400 1.18rem/1.5 'Reggae One', var(--pu-text);
-  text-align: center;
-}
-.pu-shout::before,
-.pu-shout::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--pu-ink);
-  clip-path: polygon(var(--pu-burst-cut));
-}
-.pu-shout::after {
-  inset: 6px 8px;
-  z-index: -1;
-  background: var(--pu-paper);
-}
-
-/* ------------------------------------------------------------ chiusura del numero */
-
-.pu-staff {
-  --pu-cut: 0 0, 100% 0, 100% 100%, 0 100%;
-  margin-top: 2rem;
-  padding: 1.4rem 1.4rem 1.5rem;
-}
-.pu-staff dl {
-  display: grid;
-  gap: 0.8rem;
-  margin: 0.8rem 0 1.1rem;
-}
-.pu-staff dt {
-  font-size: 1.05rem;
-}
-.pu-staff > p {
-  padding-top: 0.9rem;
-  border-top: 3px solid var(--pu-ink);
-}
-.pu-notice {
-  --pu-cut: 0 0, 100% 0, 100% calc(100% - 1.4rem), calc(100% - 1.4rem) 100%, 0 100%;
-  --pu-back: var(--pu-ink);
-  display: grid;
-  gap: 0.8rem;
-  margin-top: 0.9rem;
-  padding: 1.5rem 1.4rem 1.7rem;
-  color: var(--pu-paper);
-}
-.world[data-world='plus-ultra'] .w-pager {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin: 2.2rem 0.8rem 0 0.4rem;
-}
-.world[data-world='plus-ultra'] .w-pager button {
-  min-height: 4.4rem;
-  padding: 0.5rem 1rem;
-  font-size: 1.02rem;
-  line-height: 1.2;
-  text-align: start;
-}
-.world[data-world='plus-ultra'] .w-pager small {
-  display: block;
-  font: 900 0.9375rem/1.3 var(--pu-text);
-}
-.world[data-world='plus-ultra'] .ask {
-  margin-top: 2rem;
-  padding: 1.3rem 1.4rem 1.5rem;
-  border: 3px solid var(--pu-ink);
-  background: var(--pu-paper);
-  color: var(--pu-ink);
-  color-scheme: light;
-}
-.world[data-world='plus-ultra'] .ask button {
-  padding: 0.5rem 1.1rem;
+/* Muto e impostazioni sono del sito, ma finché si sta qui sono ritagliati nella stessa carta. */
+.app[data-drawer='open'][data-artifact='plus-ultra'] .hud-top .btn {
+  --face: #fcfbf7;
+  --label: #0b0c10;
+  border: 3px solid #0b0c10;
   border-radius: 0;
-  font-size: 1rem;
-}
-.world[data-world='plus-ultra'] .ask input {
-  border-color: var(--pu-ink);
-  background: var(--pu-paper);
-  color: var(--pu-ink);
-}
-.world[data-world='plus-ultra'] .ask-log p[data-from='user'] {
-  background: var(--pu-ink);
-  color: var(--pu-paper);
-}
-
-/* ------------------------------------------------------------ in orizzontale: in alto a destra stanno i bottoni del sito */
-
-/* Una vignetta ferma, tagliata dal bordo della pagina: la lettura le passa sotto e non arriva mai ai bottoni. */
-.pu-strip {
-  display: none;
-}
-@media not (max-aspect-ratio: 1/1) {
-  .pu-strip {
-    --pu-cut: 0 0, 100% 0, 100% 100%, 0 calc(100% - 0.8rem);
-    display: block;
-    position: absolute;
-    inset: 0 0 auto var(--pu-left);
-    z-index: 1;
-    height: 5.4rem;
-    clip-path: polygon(var(--pu-cut));
-    background: var(--pu-paper);
-    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1) 400ms, opacity 1ms 400ms;
-  }
-  .pu-strip::before,
-  .pu-strip::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 0.5rem 1.2rem;
-    clip-path: polygon(var(--pu-cut));
-    background: var(--pu-ink);
-  }
-  .pu-strip::after {
-    inset: 0 0 calc(0.5rem + 3px) calc(1.2rem + 3px);
-    background: repeating-linear-gradient(-6deg, var(--pu-ink) 0 2px, #0000 2px 9px, var(--pu-ink) 9px 10px, #0000 10px 23px), var(--pu-dots) 0 0 / 7px 7px, var(--pu-paper);
-  }
-  .pu-sheet {
-    top: 4.6rem;
-    scroll-padding-top: 1.2rem;
-  }
-  .pu-cover {
-    --pu-cut: 0 0, 100% 0.8rem, calc(100% - 1.6rem) 100%, 0 calc(100% - 1.7rem);
-    padding-block: 2rem 4.3rem;
-  }
-}
-
-/* ------------------------------------------------------------ in verticale: tavola sopra, lettura sotto */
-
-@media (max-aspect-ratio: 1/1) {
-  .world[data-world='plus-ultra'] {
-    --pu-left: 100vw;
-    font-size: 1rem;
-  }
-  .pu-window,
-  .pu-tags {
-    inset: 0 0 auto;
-    height: 43vh;
-  }
-  .pu-hud {
-    inset: 43.6vh 0 auto;
-    gap: 0.7rem 1rem;
-    padding: 0 1.1rem 0 1.2rem;
-  }
-  .pu-slots {
-    gap: 0.45rem;
-  }
-  .pu-slot {
-    width: 2.75rem;
-    height: 2.75rem;
-    min-height: 0;
-  }
-  .pu-keys {
-    gap: 0.6rem;
-  }
-  .pu-key {
-    padding: 0 0.65rem;
-    font-size: 0.9375rem;
-  }
-  .pu-charge {
-    min-width: 0;
-    line-height: 1.1;
-    white-space: normal;
-  }
-  .pu-facts > div:nth-child(n) b {
-    font-size: 2.15rem;
-  }
-  .pu-gauge p {
-    flex-wrap: wrap;
-    gap: 0 0.6rem;
-    font-size: 0.9375rem;
-  }
-  .pu-gauge b {
-    font-size: 1.05rem;
-  }
-  .pu-bar {
-    height: 1.1rem;
-  }
-  .pu-exit {
-    left: 1.2rem;
-  }
-  .pu-sheet {
-    inset: calc(43.6vh + 8.4rem) 0 0;
-    border-top: 3px solid var(--pu-ink);
-  }
-  .pu-sheet article {
-    padding: 1.35rem 1.2rem 2.5rem;
-  }
-  .pu-cover {
-    margin-inline: -1.2rem;
-  }
-  .pu-kind {
-    right: 2.4rem;
-  }
-  .app:is([data-scene='still'], [data-flat='true']) .pu-tags li {
-    --pu-at-x: calc(50vw + (var(--pu-u) - 0.5) * max(100vw, 100vh * 720 / 1507));
-    --pu-at-y: calc(var(--pu-v) * max(100vh, 100vw * 1507 / 720));
-  }
-  .pu-tags [data-part='tappo'] {
-    --pu-u: 0.55;
-    --pu-v: 0.05;
-  }
-  .pu-tags [data-part='vetro'] {
-    --pu-u: 0.5;
-    --pu-v: 0.126;
-  }
-  .pu-tags [data-part='aste'] {
-    --pu-u: 0.61;
-    --pu-v: 0.2;
-  }
-  .pu-tags [data-part='liquido'] {
-    --pu-u: 0.45;
-    --pu-v: 0.265;
-  }
-  .pu-tags [data-part='selettore'] {
-    --pu-u: 0.4;
-    --pu-v: 0.398;
-  }
-  .pu-still[data-shape='wide'] {
-    display: none;
-  }
-  .pu-still[data-shape='tall'] {
-    display: block;
-  }
-}
-
-/* ------------------------------------------------------------ senza 3D, su schermi che non sono 16:9 */
-
-/* Meno larghi: riempiendo l'altezza, la tavola ferma finirebbe sotto al foglio: qui si ferma alla larghezza, e comandi e didascalie la seguono. */
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/9) and (min-height: 591px) {
-  .app[data-scene='still'][data-artifact='plus-ultra'] .world-still {
-    background-color: #fcfbf7;
-    background-position: 0 0;
-    background-size: 100vw auto;
-  }
-  .pu-still {
-    height: 56.25vw;
-  }
-  .app:is([data-scene='still'], [data-flat='true']) .pu-tags {
-    --pu-tall: 45vw;
-    bottom: auto;
-    height: var(--pu-tall);
-  }
-  .app:is([data-scene='still'], [data-flat='true']) .pu-tags li {
-    --pu-at-x: calc(var(--pu-u) * 100vw);
-    --pu-at-y: calc(var(--pu-v) * 56.25vw);
-  }
-  .app[data-flat='true'] .pu-hud {
-    top: calc(45vw + 0.6rem);
-  }
-}
-
-/* Più larghi di 16:9 la tavola ferma arriva sotto ai comandi: ci vuole la carta dietro. */
-@media (min-aspect-ratio: 17/9) and (min-height: 591px) {
-  .app[data-flat='true'] .pu-hud {
-    bottom: 0;
-    align-content: start;
-    padding-top: 0.7rem;
-    border-top: 3px solid var(--pu-ink);
-    background: var(--pu-paper);
-  }
-}
-
-/* ------------------------------------------------------------ telefono di traverso: i comandi in basso, su due file strette */
-
-@media (max-height: 590px) and (min-aspect-ratio: 1/1) {
-  .pu-window,
-  .pu-tags {
-    bottom: 7.4rem;
-  }
-  .pu-hud {
-    inset: auto calc(100% - var(--pu-left)) 0 0;
-    height: 7.4rem;
-    align-content: center;
-    gap: 0.55rem 1.2rem;
-    padding: 0 1.2rem 0.2rem 1.9rem;
-    border-top: 3px solid var(--pu-ink);
-    background: var(--pu-paper);
-  }
-  .pu-slots {
-    gap: 0.5rem;
-  }
-  .pu-slot {
-    width: 2.9rem;
-    height: 2.9rem;
-  }
-  /* Se lo spazio è poco resta il nome: la parola accanto va a capo e sparisce. */
-  .pu-gauge p {
-    flex-wrap: wrap;
-    max-height: 1.6rem;
-    overflow: clip;
-  }
-  .pu-gauge b {
-    font-size: 1.05rem;
-    line-height: 1.4rem;
-  }
-  .pu-bar {
-    height: 1.1rem;
-  }
-  .pu-keys {
-    gap: 0.7rem;
-  }
-  .pu-key {
-    padding: 0 0.8rem;
-    font-size: 0.9375rem;
-  }
-  .pu-charge {
-    min-width: 0;
-    line-height: 1.1;
-    white-space: normal;
-  }
-  .pu-tags li {
-    --pu-top: clamp(1.2rem, var(--pu-at-y), 100vh - 8.8rem);
-  }
-}
-
-/* ------------------------------------------------------------ poco spazio: accanto ai pezzi c'è solo il nome, il resto si legge nel foglio */
-
-@media (max-aspect-ratio: 1/1), (max-height: 590px) {
-  .pu-tags li:nth-child(n) {
-    left: var(--pu-at-x);
-    top: var(--pu-top, var(--pu-at-y));
-    width: auto;
-    padding: 0.1rem 0.5rem;
-    translate: -50% -50%;
-  }
-  .pu-tags b {
-    font-size: 0.875rem;
-  }
-  .pu-tags span,
-  .pu-tags li:nth-child(n)::before,
-  .pu-tags li:nth-child(n)::after {
-    display: none;
-  }
-  .pu-parts {
-    display: grid;
-    gap: 0.7rem;
-    margin-top: 1rem;
-    padding: 1rem 1.2rem;
-    background: var(--pu-ink);
-    color: var(--pu-paper);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pu-hud,
-  .pu-sheet,
-  .pu-strip {
-    transition: none;
-  }
-  /* Allo scoppio le didascalie sfumano insieme al resto. */
-  .pu-tags {
-    transition: opacity 400ms;
-  }
+  box-shadow: 3px 3px 0 #0b0c10;
 }

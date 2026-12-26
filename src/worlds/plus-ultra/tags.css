@@ -1,0 +1,138 @@
+/* I pezzi smontati: didascalie in due colonne, un filo fino al pezzo. Sotto, la tavola ferma di chi non ha il 3D. */
+
+.pu-tags {
+  position: absolute;
+  inset: 0 calc(100% - var(--pu-left)) 20% 0;
+  isolation: isolate;
+  /* Durante il fermo immagine si guarda la tavola. */
+  opacity: calc(1 - var(--pu-burst, 0));
+}
+.pu-tags li {
+  --pu-wide: 11.5rem;
+  --pu-from: 13.4rem;
+  /* Dov'è il pezzo sullo schermo, e quanto dista dal bordo del riquadro. */
+  --pu-at-x: calc(var(--pu-x, 0.3) * 100vw);
+  --pu-at-y: calc(var(--pu-y, 0.3) * 100vh);
+  --pu-dx: calc(var(--pu-at-x) - var(--pu-from));
+  --pu-dy: calc(var(--pu-at-y) - var(--pu-slot) * var(--pu-tall, 80vh) - 1.2rem);
+  position: absolute;
+  left: calc(var(--pu-from) - var(--pu-wide));
+  top: calc(var(--pu-slot) * 100%);
+  width: var(--pu-wide);
+  padding: 0.45rem 0.7rem 0.55rem;
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+  box-shadow: 0 0 0 2px var(--pu-paper);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.pu-tags li:nth-child(n + 4) {
+  --pu-from: calc(var(--pu-left) - 13rem);
+  left: var(--pu-from);
+}
+.pu-tags b {
+  display: block;
+  font-size: 1rem;
+}
+.pu-tags li::before,
+.pu-tags li::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 1.2rem;
+}
+.pu-tags li:nth-child(n + 4)::before,
+.pu-tags li:nth-child(n + 4)::after {
+  left: 0;
+}
+.pu-tags li::before {
+  /* Passa dietro ai riquadri: il testo resta leggibile anche se il pezzo ci finisce sotto. */
+  z-index: -1;
+  width: hypot(var(--pu-dx), var(--pu-dy));
+  height: 3px;
+  translate: 0 -50%;
+  background: var(--pu-ink);
+  box-shadow: 0 0 0 2px var(--pu-paper);
+  transform-origin: 0 50%;
+  transform: rotate(atan2(var(--pu-dy), var(--pu-dx)));
+}
+.pu-tags li::after {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-spot);
+  box-shadow: 0 0 0 2px var(--pu-paper);
+  translate: calc(var(--pu-dx) - 50%) calc(var(--pu-dy) - 50%);
+}
+/* A sinistra tappo, vetro e liquido; a destra aste e selettore: l'ordine è quello di projects.json. */
+.pu-tags [data-part='aste'] {
+  --pu-x: var(--pu-x1);
+  --pu-y: var(--pu-y1);
+  --pu-slot: 0.3;
+}
+.pu-tags [data-part='vetro'] {
+  --pu-x: var(--pu-x2);
+  --pu-y: var(--pu-y2);
+  --pu-slot: 0.44;
+}
+.pu-tags [data-part='liquido'] {
+  --pu-x: var(--pu-x3);
+  --pu-y: var(--pu-y3);
+  --pu-slot: 0.72;
+}
+.pu-tags [data-part='selettore'] {
+  --pu-x: var(--pu-x4);
+  --pu-y: var(--pu-y4);
+  --pu-slot: 0.74;
+}
+.pu-tags [data-part='tappo'] {
+  --pu-x: var(--pu-x5);
+  --pu-y: var(--pu-y5);
+  --pu-slot: 0.15;
+}
+/* Senza 3D i pezzi non li segue nessuno: sono punti dell'immagine ferma, che riempie lo schermo a partire da sinistra. */
+.app:is([data-scene='still'], [data-flat='true']) .pu-tags li {
+  --pu-at-x: calc(var(--pu-u) * max(100vw, 100vh * 16 / 9));
+  --pu-at-y: max(1rem, 50vh + (var(--pu-v) - 0.5) * max(100vh, 100vw * 9 / 16));
+}
+.pu-tags [data-part='tappo'] {
+  --pu-u: 0.268;
+  --pu-v: 0.1;
+}
+.pu-tags [data-part='vetro'] {
+  --pu-u: 0.274;
+  --pu-v: 0.24;
+}
+.pu-tags [data-part='liquido'] {
+  --pu-u: 0.28;
+  --pu-v: 0.45;
+}
+.pu-tags [data-part='aste'] {
+  --pu-u: 0.36;
+  --pu-v: 0.33;
+}
+.pu-tags [data-part='selettore'] {
+  --pu-u: 0.32;
+  --pu-v: 0.72;
+}
+.pu-parts {
+  display: none;
+}
+
+/* L'immagine ferma ristampata con il colore del potere scelto. */
+.app:has(.pu-still) .world-still {
+  filter: url(#pu-inchiostro);
+}
+.pu-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--pu-ink);
+}
+.pu-still[data-shape='tall'] {
+  display: none;
+}
+.world[data-open='false'] .pu-still {
+  visibility: hidden;
+}

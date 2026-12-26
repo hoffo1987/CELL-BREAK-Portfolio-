@@ -1,0 +1,279 @@
+/* I disegni delle altre tre, quelle che misurano: un termometro, un disegno tecnico con le quote, la barra della vita. */
+
+/* ------------------------------------------------------------ il costo: un termometro da trascinare */
+
+[data-move='costo'] {
+  /* Su una scheda stretta i numeri del righello non rimpiccioliscono: un po' di posto in più li tiene staccati dalla targhetta. */
+  --pu-high: max(49cqw, 38.4cqw + 2.95rem);
+  --pu-cut: 0 0, 100% 0.8rem, 100% 100%, 0 calc(100% - 0.4rem);
+}
+.pu-ruler {
+  --pu-rim: 8cqw;
+  /* Dove cade il valore, dal bordo sinistro del disegno. */
+  --pu-here: calc(var(--pu-rim) + var(--at) * (100% - 2 * var(--pu-rim)));
+  background: var(--pu-paper);
+}
+.pu-scale {
+  position: absolute;
+  inset: 27.5cqw var(--pu-rim) auto;
+  height: 8.5cqw;
+  border: 3px solid var(--pu-ink);
+  background:
+    repeating-linear-gradient(115deg, var(--pu-ink) 0 3px, #0000 3px 10px) 0 0 / 22.5% 100% no-repeat,
+    repeating-linear-gradient(115deg, var(--pu-ink) 0 3px, #0000 3px 10px) 100% 0 / 22.5% 100% no-repeat,
+    var(--pu-paper);
+}
+/* Il colore parte dallo zero, da una parte o dall'altra. */
+.pu-scale::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(min(var(--at), 0.5) * 100%);
+  width: calc(max(var(--at) - 0.5, 0.5 - var(--at)) * 100%);
+  background: var(--pu-spot);
+}
+.pu-scale span {
+  position: absolute;
+  top: calc(100% + 2.4cqw);
+  left: calc(var(--at) * 100%);
+  translate: -50% 0;
+  padding: 0 0.3rem;
+  background: var(--pu-paper);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.pu-scale span::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1.5px);
+  bottom: 100%;
+  width: 3px;
+  height: 2cqw;
+  background: var(--pu-ink);
+}
+/* Il numero viaggia sopra al cursore e agli estremi non esce dalla vignetta. */
+.pu-degrees {
+  position: absolute;
+  left: var(--pu-here);
+  top: 4cqw;
+  translate: calc(var(--at) * -100%) 0;
+}
+.pu-degrees b {
+  display: block;
+  font-size: 19cqw;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  transform: skewX(-12deg);
+  font-variant-numeric: tabular-nums;
+}
+.pu-ruler::after {
+  content: '';
+  position: absolute;
+  left: var(--pu-here);
+  top: 23cqw;
+  width: 6cqw;
+  height: 13cqw;
+  translate: -50% 0;
+  background: var(--pu-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 24%, 60% 42%, 60% 100%, 40% 100%, 40% 42%, 0 24%);
+  /* Sotto alla lancetta c'è il cursore vero. */
+  pointer-events: none;
+}
+.pu-ruler input {
+  position: absolute;
+  inset: 22cqw calc(var(--pu-rim) - 1.5rem) auto;
+  height: 16cqw;
+  appearance: none;
+  background: none;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.pu-ruler input::-webkit-slider-thumb {
+  appearance: none;
+  width: 3rem;
+  height: 16cqw;
+}
+.pu-ruler input::-moz-range-thumb {
+  width: 3rem;
+  height: 16cqw;
+  border: 0;
+}
+.pu-ruler:has(input:focus-visible) .pu-scale {
+  outline: 3px solid var(--pu-ink);
+  outline-offset: 4px;
+}
+[data-seen] .pu-degrees b {
+  animation: pu-slam 280ms 260ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+[data-seen] .pu-scale {
+  animation: pu-reel 480ms 60ms var(--pu-snap) backwards;
+}
+
+/* ------------------------------------------------------------ l'interfaccia: un pannello montato con le sue quattro regole */
+
+[data-move='interfaccia'] {
+  --pu-high: 1.9rem;
+  --pu-cut: 0 0.7rem, 100% 0, 100% 100%, 0 calc(100% - 0.6rem);
+  padding-bottom: 51cqw;
+}
+.pu-pane {
+  top: auto;
+  height: 51cqw;
+}
+.pu-pane i {
+  position: absolute;
+  left: 19cqw;
+  top: 9cqw;
+  width: 53cqw;
+  height: 34cqw;
+  transform: skewX(-12deg);
+  transition: opacity 160ms;
+}
+.pu-pane [data-layer='ombra'] {
+  background: var(--pu-ink);
+  translate: 2.6cqw 2.6cqw;
+}
+.pu-pane [data-layer='faccia'] {
+  background: var(--pu-paper);
+}
+.pu-pane [data-layer='retino'] {
+  --pu-cell: 2.6cqw;
+  --pu-rise: 100%;
+}
+.pu-pane [data-layer='bordo'] {
+  border: 4px solid var(--pu-ink);
+}
+.pu-pane svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  fill: none;
+  stroke: var(--pu-ink);
+  stroke-width: 3;
+}
+.pu-pane text {
+  font: 400 34px var(--pu-head);
+  fill: var(--pu-ink);
+  stroke: var(--pu-paper);
+  stroke-width: 9;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.pu-arc {
+  stroke: var(--pu-spot);
+  stroke-width: 12;
+}
+.pu-pane circle {
+  fill: var(--pu-paper);
+}
+.pu-close {
+  stroke-width: 14;
+}
+/* Una regola alla volta: si inclina, prende il bordo, butta l'ombra, si riempie di puntini. */
+[data-seen] .pu-pane i {
+  animation: pu-lean 260ms 160ms var(--pu-snap) backwards;
+}
+@keyframes pu-lean {
+  from {
+    transform: none;
+  }
+}
+[data-seen] .pu-pane [data-layer='ombra'] {
+  animation-name: pu-lean, pu-cast;
+  animation-delay: 160ms, 420ms;
+}
+@keyframes pu-cast {
+  from {
+    translate: 0 0;
+  }
+}
+[data-seen] .pu-pane [data-layer='retino'] {
+  animation-name: pu-lean, pu-grow;
+  animation-duration: 260ms, 320ms;
+  animation-delay: 160ms, 540ms;
+}
+@keyframes pu-grow {
+  from {
+    --pu-rise: 0%;
+  }
+}
+/* La parola indicata resta, il resto si fa da parte. */
+[data-move='interfaccia']:has([data-cue='ombra']:focus-visible) [data-layer]:not([data-layer='ombra']),
+[data-move='interfaccia']:has([data-cue='bordo']:focus-visible) [data-layer]:not([data-layer='bordo']),
+[data-move='interfaccia']:has([data-cue='retino']:focus-visible) [data-layer]:not([data-layer='retino']),
+[data-move='interfaccia']:has([data-cue='gradi']:focus-visible) [data-layer]:not([data-layer='gradi']) {
+  opacity: 0.14;
+}
+@media (hover: hover) {
+  [data-move='interfaccia']:has([data-cue='ombra']:hover) [data-layer]:not([data-layer='ombra']),
+  [data-move='interfaccia']:has([data-cue='bordo']:hover) [data-layer]:not([data-layer='bordo']),
+  [data-move='interfaccia']:has([data-cue='retino']:hover) [data-layer]:not([data-layer='retino']),
+  [data-move='interfaccia']:has([data-cue='gradi']:hover) [data-layer]:not([data-layer='gradi']) {
+    opacity: 0.14;
+  }
+}
+.pu-pane svg [data-layer] {
+  transition: opacity 160ms;
+}
+
+/* ------------------------------------------------------------ il colpo: quarantotto linee dai bordi, in tre tick */
+
+[data-move='colpo'] {
+  --pu-cut: 0 1.4rem, 100% 0, 100% 100%, 0 calc(100% - 0.6rem);
+  padding: 7.4rem 13cqw 7rem;
+}
+.pu-rays {
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  fill: var(--pu-ink);
+}
+[data-move='colpo'] .pu-text {
+  box-shadow: 0 0 0 0.9rem var(--pu-paper);
+}
+.pu-rays path {
+  transform-origin: 50% 50%;
+}
+[data-move='colpo'][data-seen] .pu-rays path {
+  animation: pu-rush 150ms 300ms steps(3, jump-start) backwards;
+}
+@keyframes pu-rush {
+  from {
+    scale: 2.3;
+  }
+}
+.pu-life {
+  position: relative;
+  height: 1.5rem;
+  margin: 1rem 0.5rem 2.35rem 0.2rem;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-paper);
+  transform: skewX(-12deg);
+}
+.pu-life i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffffff8c 0 34%, #fff0 34%) var(--pu-spot);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--pu-life, 1));
+}
+/* La vita appena tolta resta un attimo a tratteggio e poi si svuota: si vede quanta era. */
+.pu-life::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, var(--pu-ink) 0 2px, #0000 2px 7px);
+  clip-path: inset(0 calc(100% - var(--pu-lost, 1) * 100%) 0 0);
+}
+/* La parte che un colpo solo può portare via: dal fondo, al massimo tre quinti. */
+.pu-life b {
+  position: absolute;
+  inset: calc(100% + 3px) -3px auto 40%;
+  height: 0.6rem;
+  border: 3px solid var(--pu-ink);
+  border-top: 0;
+  font-size: 1.0625rem;
+  line-height: 1;
+  text-align: center;
+  padding-top: 1rem;
+}

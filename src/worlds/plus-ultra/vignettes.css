@@ -1,0 +1,343 @@
+/* Le vignette della scheda: come sono fatte, come arrivano, la copertina e i quattro numeri. */
+
+/* Inchiostro sotto, carta sopra, tagliati con la stessa sagoma storta: `--pu-cut`. Il disegno, se c'è, sta in mezzo. */
+.pu-vig {
+  position: relative;
+  isolation: isolate;
+}
+.pu-vig::before,
+.pu-vig::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: var(--pu-ink);
+  clip-path: polygon(var(--pu-cut));
+}
+.pu-vig::after {
+  inset: 3px;
+  z-index: -2;
+  background: var(--pu-back, var(--pu-paper));
+}
+.pu-art {
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  overflow: hidden;
+  clip-path: polygon(var(--pu-cut));
+}
+/*
+ * Il retino della scheda: punti sfumati sotto a una sfumatura, e un contrasto altissimo che decide tra inchiostro e carta.
+ * Così il punto non sbiadisce, si restringe, come quello della tavola. `--pu-rise` = a che altezza finisce.
+ */
+@property --pu-rise {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 70%;
+}
+.pu-odds::before,
+.pu-ruler::before,
+.pu-pane [data-layer='retino'] {
+  --pu-cell: 10px;
+  --pu-blur: radial-gradient(closest-side, #000, #fff);
+  background:
+    linear-gradient(to top, rgb(110 110 110 / 0.5), rgb(255 255 255 / 0.5) var(--pu-rise)),
+    var(--pu-blur) 0 0 / var(--pu-cell) var(--pu-cell),
+    var(--pu-blur) calc(var(--pu-cell) / 2) calc(var(--pu-cell) / 2) / var(--pu-cell) var(--pu-cell);
+  background-blend-mode: normal, multiply;
+  filter: contrast(14);
+  mix-blend-mode: multiply;
+}
+.pu-odds::before,
+.pu-ruler::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pu-sheet h3 {
+  width: fit-content;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  transform: skewX(-12deg);
+  transform-origin: 0 100%;
+}
+
+/* ------------------------------------------------------------ come arrivano */
+
+/* Una lama apre la pagina a 12 gradi: prima una fessura, poi la vignetta. Fuori dai bordi restano ombre ed etichette. */
+[data-reveal]:not([data-seen]) {
+  opacity: 0;
+  /* Il ritaglio serve a chi guarda se è arrivata: conta solo la parte bassa, così si apre quando se ne vede già un pezzo. */
+  clip-path: inset(28% 0 0);
+}
+.pu-move[data-seen] {
+  animation: pu-open 420ms var(--pu-snap) backwards;
+}
+@keyframes pu-open {
+  from {
+    clip-path: polygon(
+      calc(var(--pu-slit, 50%) + 5rem) -2rem, calc(var(--pu-slit, 50%) + 5rem) -2rem,
+      calc(var(--pu-slit, 50%) - 5rem) calc(100% + 2rem), calc(var(--pu-slit, 50%) - 5rem) calc(100% + 2rem)
+    );
+  }
+  to {
+    clip-path: polygon(-2rem -2rem, calc(100% + 10rem) -2rem, calc(100% + 2rem) calc(100% + 2rem), -10rem calc(100% + 2rem));
+  }
+}
+/* I numeri si schiantano sulla carta: pesano, quindi un'ombra di rimbalzo se la prendono. */
+@keyframes pu-slam {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+}
+
+/* Le parole che indicano qualcosa nella tavola: passate con l'evidenziatore, piene quando le si tocca. */
+.pu-cue > span {
+  padding: 0.08em 0.18em 0.12em;
+  margin: 0 -0.1em;
+  background: linear-gradient(100deg, var(--pu-spot) 40%, #0000 0) 100% 0 / 250% 100% no-repeat, linear-gradient(var(--pu-spot) 0 0) 0 100% / 100% 0.42em no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-position 180ms var(--pu-snap);
+}
+.pu-cue:is(:hover, :focus-visible) > span {
+  background-position: 0 0, 0 100%;
+}
+
+/* ------------------------------------------------------------ copertina */
+
+/* `burst.svg` è un foglio di linee di concentrazione con un vuoto in mezzo: più è grande, più il vuoto si apre. */
+@property --pu-hole {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 165%;
+}
+.pu-cover {
+  --pu-cut: 0 0, 100% 0, calc(100% - 1.6rem) 100%, 0 calc(100% - 1.7rem);
+  --pu-back: url('./burst.svg') 50% 44% / var(--pu-hole) var(--pu-hole), var(--pu-paper);
+  margin-right: calc(var(--edge) * -1);
+  margin-top: -1.35rem;
+  padding: 3.2rem 1rem 4.7rem 1.7rem;
+}
+.pu-cover h2 {
+  display: grid;
+  justify-items: start;
+  font-size: clamp(2.7rem, 17.5cqw, 6.4rem);
+  line-height: 0.93;
+  letter-spacing: -0.01em;
+  transform: skewX(-12deg) rotate(-3deg);
+  color: var(--pu-paper);
+  -webkit-text-stroke: 0.15em var(--pu-ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0.09em 0.09em 0 var(--pu-spot));
+}
+.pu-cover h2 span:last-child {
+  margin-left: 0.55em;
+}
+/* Il titolo sbatte una riga alla volta e il bianco gli si apre attorno. */
+.pu-cover[data-seen] h2 span {
+  animation: pu-slam 300ms 620ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.pu-cover[data-seen] h2 span:last-child {
+  animation-delay: 760ms;
+}
+.pu-cover[data-seen] {
+  animation: pu-flash-open 520ms 780ms var(--pu-snap) backwards;
+}
+@keyframes pu-flash-open {
+  from {
+    --pu-hole: 100%;
+  }
+}
+.pu-kind {
+  position: absolute;
+  right: 3.6rem;
+  bottom: 1.35rem;
+  padding: 0.3rem 0.9rem;
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+  font: 400 1.05rem/1.3 var(--pu-head);
+  transform: skewX(-12deg);
+}
+.pu-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.6rem;
+  margin-top: 0.9rem;
+  font-weight: 900;
+  font-size: 1rem;
+}
+/* Al colpo e allo scoppio qualche linea passa sotto al testo. */
+.pu-when span,
+.pu-lede {
+  background: var(--pu-paper);
+}
+.pu-lede {
+  margin-top: 0.8rem;
+  padding: 1rem 1.2rem;
+  border: 3px solid var(--pu-ink);
+  font-size: 1.125rem;
+}
+/* La didascalia: divide il bordo col riquadro sopra e prende il colore dell'effetto che c'è nella fiala. */
+.pu-try {
+  width: fit-content;
+  max-width: 92%;
+  margin: -3px 0 0 auto;
+  padding: 0.5rem 1rem 0.55rem;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-spot);
+  font-weight: 900;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------ numeri: quattro vignette tagliate di sbieco, e sotto il conto vero */
+
+.pu-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1rem;
+}
+.pu-facts > div {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 0.9rem 1.1rem 1.5rem;
+}
+.pu-facts dt {
+  font-size: 1.06rem;
+  line-height: 1.25;
+}
+/* Prima il numero, poi che cosa conta, poi il resto. */
+.pu-facts dd {
+  display: contents;
+  line-height: 1.3;
+}
+.pu-facts dd > span {
+  order: 1;
+  text-wrap: balance;
+}
+.pu-facts dd b {
+  order: -1;
+  font-size: clamp(2.5rem, 13cqw, 4rem);
+  line-height: 1;
+  transform: skewX(-12deg);
+  transform-origin: 0 100%;
+}
+.pu-facts > [data-seen] b {
+  animation: pu-slam 280ms calc(80ms + var(--i) * 110ms) cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.pu-facts > div:nth-child(1) {
+  --pu-cut: 0 0, 100% 0, calc(100% - 2.6rem) calc(100% - 0.9rem), 0 100%;
+  margin-right: -0.7rem;
+  padding-right: 3.3rem;
+}
+.pu-facts > div:nth-child(2) {
+  --pu-cut: 2.6rem 0, 100% 0, 100% calc(100% - 1.7rem), 0 calc(100% - 0.8rem);
+  margin-left: -0.7rem;
+  padding: 0.9rem 1.1rem 2.3rem 3.2rem;
+}
+.pu-facts > div:nth-child(3) {
+  --pu-cut: 0 0.9rem, calc(100% - 2.6rem) 0, 100% 100%, 0 100%;
+  --pu-back: var(--pu-ink);
+  margin: -0.35rem 1rem 0 0;
+  padding: 1.4rem 2.4rem 1.5rem 1.1rem;
+  color: var(--pu-paper);
+}
+.pu-facts > div:nth-child(4) {
+  --pu-cut: 0 0.7rem, 100% 0, 100% 100%, 2.6rem 100%;
+  --pu-back: var(--pu-spot);
+  margin: -0.6rem 0 0 -2.9rem;
+  padding: 1.4rem 1.1rem 1.5rem 3.8rem;
+}
+.pu-facts > div:nth-child(4) b {
+  font-size: clamp(1.9rem, 9.4cqw, 3.3rem);
+}
+.pu-tally {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+.pu-tally svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.pu-tally path {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 0.72;
+}
+.pu-tally [data-count='simboli'] path {
+  stroke: none;
+}
+/* I suoni che mancano al conto restano puntini vuoti. */
+.pu-tally [data-ink='vuoto'] {
+  stroke: var(--pu-paper);
+  stroke-width: 0.42;
+}
+.pu-tally [data-count='tacche'] path {
+  stroke-width: 0.5;
+}
+.pu-tally [data-ink='colore'] {
+  stroke: var(--pu-spot);
+}
+.pu-tally [data-count='file'] path {
+  stroke-linecap: square;
+  stroke-width: 0.6;
+}
+/* Si conta da sinistra, a scatti. */
+[data-seen] > dd .pu-tally svg {
+  animation: pu-count 700ms calc(260ms + var(--i) * 110ms) steps(15) backwards;
+}
+@keyframes pu-count {
+  from {
+    clip-path: inset(-10% 100% -10% -2%);
+  }
+  to {
+    clip-path: inset(-10% -2% -10% -2%);
+  }
+}
+
+/* ------------------------------------------------------------ cosa c'è nella mod: sette vignette, ognuna col suo disegno */
+
+.pu-moves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.3rem;
+  margin-top: 1.8rem;
+}
+.pu-move {
+  --pu-cut: 0 0.7rem, 100% 0, 100% calc(100% - 0.4rem), 0 100%;
+  /* Quanto disegno si vede prima del testo. */
+  --pu-high: 50cqw;
+  padding: var(--pu-high) 1.2rem 1.4rem;
+}
+.pu-move:nth-child(even) {
+  --pu-cut: 0 0, 100% 0.7rem, 100% 100%, 0 calc(100% - 0.5rem);
+  --pu-slit: 82%;
+}
+.pu-move:nth-child(3n + 1) {
+  --pu-slit: 18%;
+}
+.pu-text {
+  position: relative;
+  padding: 1.5rem 1.2rem 1.1rem;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-paper);
+  box-shadow: 6px 6px 0 var(--pu-ink);
+}
+/* Il titolo è la targhetta nera del riquadro di chi racconta. */
+.pu-text h3 {
+  position: absolute;
+  left: -0.7rem;
+  top: -1.25rem;
+  padding: 0.35rem 1.1rem 0.45rem;
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+}

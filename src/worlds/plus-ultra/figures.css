@@ -1,0 +1,411 @@
+/* I disegni delle prime quattro vignette, vedi Figures.tsx. Tutto misura in `cqw`, centesimi della colonna: sul telefono sono gli stessi, più piccoli. */
+
+/* ------------------------------------------------------------ il sorteggio: numeri grandi quanto pesano */
+
+[data-move='sorteggio'] {
+  --pu-high: 53cqw;
+}
+.pu-odds {
+  --pu-rise: 46%;
+  background: var(--pu-paper);
+}
+.pu-odds p {
+  position: absolute;
+  left: 4.5cqw;
+  top: 4.5cqw;
+  display: grid;
+  justify-items: start;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.pu-odds b {
+  font-size: 25.5cqw;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  transform: skewX(-12deg);
+}
+/* Il rapporto tra le aree è quello tra le probabilità: 25.5 per la radice di 7/40. */
+.pu-odds p + p {
+  left: auto;
+  right: 6cqw;
+  top: 5.5cqw;
+}
+.pu-odds p + p b {
+  font-size: 10.7cqw;
+  color: var(--pu-spot);
+  -webkit-text-stroke: 1.5cqw var(--pu-ink);
+  paint-order: stroke fill;
+}
+[data-seen] .pu-odds b {
+  animation: pu-slam 280ms 260ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+[data-seen] .pu-odds p + p b {
+  animation-delay: 400ms;
+}
+/* Venti biglietti, uno senza potere: il 5%. Arrivano di corsa come i simboli sulla ruota. */
+.pu-twenty {
+  position: absolute;
+  left: -3cqw;
+  top: 38.5cqw;
+  width: 108cqw;
+  height: 6.6cqw;
+  rotate: -3deg;
+  fill: var(--pu-ink);
+}
+.pu-twenty [data-ink='vuoto'] {
+  fill: var(--pu-paper);
+  stroke: var(--pu-ink);
+  stroke-width: 3px;
+  stroke-dasharray: 5px 4px;
+  vector-effect: non-scaling-stroke;
+}
+[data-seen] .pu-twenty {
+  animation: pu-reel 620ms 60ms cubic-bezier(0.1, 0.7, 0.2, 1) backwards;
+}
+@keyframes pu-reel {
+  from {
+    translate: 115% 0;
+  }
+}
+/* Il biglietto uscito dalla ruota della tavola, con i due morsi ai lati. */
+.pu-ticket {
+  position: absolute;
+  right: 5cqw;
+  top: 22.5cqw;
+  width: 21cqw;
+  height: 14cqw;
+  rotate: -9deg;
+  background: linear-gradient(var(--pu-paper) 0 0) center / calc(100% - 7px) calc(100% - 7px) no-repeat var(--pu-ink);
+  mask:
+    radial-gradient(circle at 0 50%, #0000 1.7cqw, #000 calc(1.7cqw + 1px)) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, #0000 1.7cqw, #000 calc(1.7cqw + 1px)) 100% 0 / 51% 100% no-repeat;
+}
+.pu-ticket svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--pu-ink);
+  stroke-width: 0.22;
+}
+.pu-ticket [data-draw='uscito'] {
+  background: var(--pu-spot);
+  background-clip: content-box;
+  padding: 7px;
+  --pu-under: var(--pu-spot);
+}
+.pu-ticket [data-draw='uscito'] path {
+  stroke: none;
+}
+.pu-ticket [data-draw='gira'] {
+  stroke-width: 0.07;
+}
+.pu-ticket [data-draw='uscito'] {
+  animation: pu-stamp 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes pu-stamp {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+/* ------------------------------------------------------------ la diagnosi: la striscia conta tre secondi e mezzo insieme alla tavola */
+
+[data-move='diagnosi'] {
+  --pu-back: var(--pu-ink);
+  --pu-high: 47cqw;
+}
+.pu-xray {
+  display: grid;
+  grid-template: 31cqw / 34cqw 1fr;
+  gap: 3cqw;
+  align-content: start;
+  align-items: center;
+  padding: 7cqw 3.5cqw 0 4.5cqw;
+  color: var(--pu-paper);
+}
+/* I due filetti cremisi della striscia: quello sotto si consuma finché la diagnosi non è finita. */
+.pu-xray::before,
+.pu-xray::after {
+  content: '';
+  position: absolute;
+  left: -4cqw;
+  width: 110cqw;
+  height: 1.3cqw;
+  background: var(--pu-crimson);
+  rotate: -3.2deg;
+}
+.pu-xray::before {
+  top: 4.6cqw;
+}
+.pu-xray::after {
+  top: 40cqw;
+  transform-origin: 0 50%;
+  transform: scaleX(calc(0.02 + var(--pu-tenths, 35) / 35 * 0.98));
+  transition: transform 100ms linear;
+}
+.pu-count {
+  display: grid;
+  /* Sul telefono la parola arriva sotto alla virgola, che scende. */
+  gap: 0.3rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.pu-count b {
+  font-size: 17.5cqw;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  transform: skewX(-12deg);
+}
+.pu-plates {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.6cqw;
+  height: 100%;
+  padding-right: 3cqw;
+}
+.pu-plate {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--pu-paper);
+  background: #11151c;
+  color: var(--pu-paper);
+  cursor: pointer;
+  transform: skewX(-12deg);
+  --pu-focus: var(--pu-paper);
+}
+.pu-plate + .pu-plate {
+  translate: 0 -1.2cqw;
+}
+.pu-plate svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    repeating-linear-gradient(#0000 0 1.7cqw, #ffffff24 1.7cqw calc(1.7cqw + 1px)),
+    repeating-linear-gradient(90deg, #0000 0 1.7cqw, #ffffff24 1.7cqw calc(1.7cqw + 1px));
+}
+.pu-flesh {
+  fill: #ffffff1f;
+}
+.pu-bone {
+  fill: var(--pu-paper);
+}
+.pu-plate circle {
+  fill: var(--pu-spot);
+  stroke: #11151c;
+  stroke-width: 4;
+}
+.pu-plate > span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.1rem 0.7rem 0.2rem;
+  background: var(--pu-paper);
+  color: var(--pu-ink);
+  font-size: 1rem;
+}
+@media (hover: hover) {
+  .pu-plate:hover {
+    border-color: var(--pu-spot);
+  }
+}
+.pu-plate[aria-pressed='true'] {
+  border-color: var(--pu-spot);
+  box-shadow: 0 0 0 3px var(--pu-spot);
+}
+.pu-plate[aria-pressed='true'] > span {
+  background: var(--pu-spot);
+}
+@media (hover: hover) {
+  .pu-plate:hover > span {
+    background: var(--pu-spot);
+  }
+}
+/* Le lastre entrano di taglio, una dopo l'altra. */
+[data-seen] .pu-plate {
+  animation: pu-slide-in 340ms 200ms var(--pu-snap) backwards;
+}
+[data-seen] .pu-plate + .pu-plate {
+  animation-delay: 300ms;
+}
+@keyframes pu-slide-in {
+  from {
+    translate: 60cqw 0;
+  }
+}
+
+/* ------------------------------------------------------------ la fiala: dieci pezzi che cadono e fanno il numero dieci */
+
+[data-move='fiala'] {
+  --pu-high: 59cqw;
+}
+.pu-ten {
+  width: calc(100% - 6px);
+  height: calc(var(--pu-high) + 1cqw);
+  stroke: var(--pu-ink);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+}
+.pu-ten :is(.pu-front, .pu-top, .pu-side) {
+  fill: var(--pu-paper);
+}
+.pu-ten pattern circle {
+  fill: var(--pu-ink);
+  stroke: none;
+}
+.pu-ten .pu-shade {
+  fill: url(#pu-punti);
+}
+.pu-ten [data-ink='nero'] :is(.pu-front, .pu-side) {
+  fill: var(--pu-ink);
+}
+.pu-ten [data-ink='colore'] :is(.pu-front, .pu-side) {
+  fill: var(--pu-spot);
+}
+.pu-glint {
+  fill: none;
+  stroke-width: 5;
+}
+.pu-ten [data-ink='nero'] .pu-glint {
+  stroke: var(--pu-paper);
+}
+.pu-foam {
+  fill: var(--pu-paper);
+  stroke: none;
+}
+[data-seen] .pu-ten g {
+  animation: pu-fall 300ms calc(160ms + var(--i) * 46ms) backwards;
+}
+/* Pesano: accelerano fino in fondo e sobbalzano appena. */
+@keyframes pu-fall {
+  from {
+    translate: 0 -330px;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55);
+  }
+  72% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.5, 1);
+  }
+  86% {
+    translate: 0 -7px;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+}
+/* Indicando il liquido il resto torna a matita. */
+.pu-ten g {
+  transition: opacity 160ms;
+}
+[data-move='fiala']:has([data-cue='colore']:focus-visible) .pu-ten g:not([data-ink='colore']) {
+  opacity: 0.22;
+}
+@media (hover: hover) {
+  [data-move='fiala']:has([data-cue='colore']:hover) .pu-ten g:not([data-ink='colore']) {
+    opacity: 0.22;
+  }
+}
+
+/* ------------------------------------------------------------ il patto: tre schede, come nella schermata vera */
+
+[data-move='patto'] {
+  --pu-high: 1.9rem;
+  padding-bottom: 57cqw;
+}
+.pu-deals {
+  top: auto;
+  height: 57cqw;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.4cqw;
+  padding: 4cqw 8cqw 5cqw 8cqw;
+}
+.pu-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 0;
+  border: 3px solid var(--pu-ink);
+  background: var(--pu-paper);
+  color: var(--pu-ink);
+  box-shadow: 1cqw 1cqw 0 var(--pu-ink), inset 0 0 0 var(--pu-ink);
+  transform: skewX(-12deg);
+  cursor: pointer;
+  transition: box-shadow 90ms, background-color 120ms;
+}
+.pu-card > span {
+  padding: 0.55rem 0.4rem 0.65rem;
+  background: var(--pu-ink);
+  color: var(--pu-paper);
+  font-size: clamp(0.8125rem, 2.45cqw, 1.0625rem);
+  line-height: 1.1;
+}
+.pu-card svg {
+  place-self: center;
+  width: 82%;
+  height: 90%;
+  transform: skewX(12deg);
+  fill: var(--pu-ink);
+  transition: scale 180ms var(--pu-snap);
+}
+.pu-line {
+  fill: none;
+  stroke: var(--pu-ink);
+  stroke-width: 0.25;
+  stroke-linecap: square;
+}
+.pu-card .pu-paper {
+  fill: var(--pu-paper);
+  stroke: var(--pu-ink);
+  stroke-width: 0.1;
+}
+.pu-dye {
+  fill: var(--pu-spot);
+}
+.pu-card[aria-pressed='true'] {
+  background-color: var(--pu-spot);
+}
+@media (hover: hover) {
+  .pu-card:hover {
+    background-color: var(--pu-spot);
+  }
+}
+.pu-card[aria-pressed='true'] :is(.pu-dye) {
+  fill: var(--pu-paper);
+}
+@media (hover: hover) {
+  .pu-card:hover :is(.pu-dye) {
+    fill: var(--pu-paper);
+  }
+}
+.pu-card[aria-pressed='true'] svg {
+  scale: 1.1;
+}
+@media (hover: hover) {
+  .pu-card:hover svg {
+    scale: 1.1;
+  }
+}
+.pu-card[aria-pressed='true'],
+.pu-card:active {
+  box-shadow: 0 0 0 var(--pu-ink), inset 5px 5px 0 var(--pu-ink);
+}
+/* Saracinesche: la prima scende, la seconda sale, la terza scende. */
+[data-seen] .pu-card {
+  animation: pu-shutter 380ms calc(140ms) var(--pu-snap) backwards;
+}
+[data-seen] .pu-card:nth-child(2) {
+  --pu-way: 120%;
+  animation-delay: 230ms;
+}
+[data-seen] .pu-card:nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes pu-shutter {
+  from {
+    translate: 0 var(--pu-way, -120%);
+  }
+}
