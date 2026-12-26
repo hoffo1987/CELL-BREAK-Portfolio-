@@ -216,6 +216,12 @@
   margin-top: 1.5rem;
   max-width: 62ch;
 }
+/* La nota di regia: tra parentesi e rientrata, come in ogni copione. */
+.vx-regia {
+  margin: 0.9rem 0 0 2.6rem;
+  max-width: 34ch;
+  font-style: italic;
+}
 
 /* I fotogrammi veri su un pezzo di pellicola, uno sotto l'altro come scorrono nel proiettore. Le didascalie stanno sotto, da sottotitoli. */
 @property --vx-feed {

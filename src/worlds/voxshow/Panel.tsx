@@ -55,6 +55,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p className="vx-date">{project.period}</p>
           </header>
           <p className="vx-lede">{project.summary}</p>
+          {controls.length > 0 && <p className="vx-regia">({project.interactiveHint})</p>}
           <Cast facts={project.facts} />
 
           <ul className="vx-film" aria-label="Fotogrammi dal gioco vero">

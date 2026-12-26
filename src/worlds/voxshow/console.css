@@ -164,6 +164,21 @@
     text-wrap: balance;
   }
 }
+/* Sui telefoni più stretti l'ultimo tasto uscirebbe dallo schermo. */
+@media (max-width: 380px) {
+  .vx-console {
+    padding-inline: 1rem;
+  }
+  .vx-console .w-controls {
+    --vx-side: 0.3rem;
+    gap: 0.35rem;
+  }
+  .vx-console .w-key,
+  .vx-console .w-key:first-child:not(:only-child) {
+    gap: 0.35rem;
+    font-size: 0.875rem;
+  }
+}
 /* Su un telefono piccolo di traverso, in fila uscirebbero dalla piastra: due e due. */
 @media (max-width: 760px) and (min-aspect-ratio: 1/1) {
   .vx-console {
