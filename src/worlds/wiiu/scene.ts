@@ -194,6 +194,8 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
     onEnter() {
       since = 0;
       lastSea = state.sea;
+      // Cambiando progetto la medaglia si riblocca da sola, a mondo fermo: il sole non può essere ancora alto.
+      if (!state.isUnlocked) open = 0;
       // Le scintille nascono visibili, come il cartiglio: così si compilano col mondo e il primo sblocco non inciampa.
       burst.value = 1;
       scraps.visible = false;

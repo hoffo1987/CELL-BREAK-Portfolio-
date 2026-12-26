@@ -344,6 +344,14 @@
     content: none;
   }
 }
+/* Sui telefoni piccoli i dischi sono più vicini: i cartellini si stringono, se no si coprono fra loro. */
+@media (max-aspect-ratio: 1/1) and (max-width: 380px), (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .wu-names li {
+    padding: 0 0.3rem;
+    border-width: 1px;
+    font-size: 12px;
+  }
+}
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
   .wu-window {
     top: calc(env(safe-area-inset-top) + 7.6rem);

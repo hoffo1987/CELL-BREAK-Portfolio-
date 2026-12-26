@@ -286,7 +286,7 @@ export function buildStage(
         const { mesh, y } = sky.shores[i]!;
         // Dietro all'isola dell'equipaggio ne spunterebbe un pezzo: lì si abbassano.
         const goal = y + (cue === unexplored[i] ? 0.34 : 0) - Math.max(lift, shot('isola')) * 1.5;
-        mesh.position.y += (goal - mesh.position.y) * Math.min(1, dt * 8);
+        mesh.position.y += (goal - mesh.position.y) * (reducedMotion ? 1 : Math.min(1, dt * 8));
       }
 
       // ---------------------------------------------------------------- barca

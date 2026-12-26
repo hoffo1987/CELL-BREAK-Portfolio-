@@ -64,8 +64,9 @@ export function createHelm(reducedMotion: boolean): Helm {
       if (home + away < -out) away += out * 2;
     },
     push() {
-      // A riposo basta un tocco per il giro intero.
-      speed -= canLap ? 5.2 : 1.9;
+      // A riposo basta un tocco per il giro intero. Da vicino la camera la segue: conta dove la porta già l'abbrivio, circa
+      // mezzo secondo di strada, e più è vicino al limite meno il tocco aggiunge.
+      speed -= canLap ? 5.2 : 1.9 * clamp(1 + (away + speed / 2) / ROAM.left, 0, 1);
     },
     reset(isOffstage) {
       away = isOffstage ? OFFSTAGE : 0;

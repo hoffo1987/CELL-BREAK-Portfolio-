@@ -29,9 +29,9 @@ const closed = (points: readonly Pt[]): string => `M${points.map(([x, y]) => `${
 /** Quando tocca a questo pezzo, in millesimi dall'arrivo del disegno. */
 const after = (ms: number): CSSProperties => ({ '--after': `${ms}ms` }) as CSSProperties;
 
-function Sheet({ kind, height, children }: { kind: string; height: number; children: ReactNode }) {
+function Sheet({ height, children }: { height: number; children: ReactNode }) {
   return (
-    <svg className={`wu-sketch wu-sketch-${kind}`} viewBox={`0 0 640 ${height}`} aria-hidden="true" data-reveal>
+    <svg className="wu-sketch" viewBox={`0 0 640 ${height}`} aria-hidden="true" data-reveal>
       {children}
     </svg>
   );
@@ -57,7 +57,7 @@ function Gap({ x, y }: { x: number; y: number }) {
 export function Readings() {
   const beads = [0, 1, 2, 3, 4, 9, 10, 11, 12];
   return (
-    <Sheet kind="readings" height={132}>
+    <Sheet height={132}>
       <path className="wu-line" pathLength={1} d={rule(14, 84, beadAt(4) + 22, 84) + rule(beadAt(9) - 22, 84, 632, 84)} />
       <path className="wu-dashes" d={`M${beadAt(4) + 30} 84H${beadAt(9) - 28}`} />
       <Gap x={beadAt(0)} y={52} />
@@ -76,7 +76,7 @@ export function Confirmations() {
   const settled = 34;
   const wide = STEP * 7.5;
   return (
-    <Sheet kind="confirm" height={132}>
+    <Sheet height={132}>
       <rect className="wu-fill" x={settled} y={64} width={wide} height={38} rx={3} />
       <path className="wu-line" pathLength={1} d={box(settled, 64, wide, 38)} />
       <text x={settled + wide / 2} y={92}>
@@ -128,7 +128,7 @@ export function Route() {
   const sea = curve([22, 104], [[44, 100, 60, 92, 70, 90], [110, 74, 140, 62, 182, 64], [230, 68, 250, 96, 292, 94], [330, 92, 360, 76, 400, 78]], 9);
   const ahead = curve([400, 78], [[440, 82, 460, 90, 500, 86], [540, 82, 570, 62, 606, 60]], 9);
   return (
-    <Sheet kind="route" height={142}>
+    <Sheet height={142}>
       <path className="wu-line" pathLength={1} d={pencil(sea, 0.8)} />
       <path className="wu-dashes" d={`M${ahead.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`} />
       {isles.map(([x, y], i) => (
@@ -163,7 +163,7 @@ export function Nested() {
   // Il cerchio rosso attorno alla voce del menu: aperto, la matita non torna mai dov'era partita.
   const ring = Array.from({ length: 26 }, (_, i): Pt => [236 + Math.cos(i * 0.25 - 2) * (66 + i * 0.3), 62 + Math.sin(i * 0.25 - 2) * 18]);
   return (
-    <Sheet kind="nested" height={196}>
+    <Sheet height={196}>
       <path className="wu-line" pathLength={1} d={box(34, 12, 572, 172) + rule(34, 44, 606, 44) + rule(34, 78, 606, 78)} />
       <text className="wu-left" x={50} y={37}>
         Cemu 2.6

@@ -293,6 +293,8 @@ export function createWind(shop: Workshop, parent: THREE.Object3D, reducedMotion
       hand = null;
     },
     blow(from, to, look, size, strength) {
+      // Chi ne chiede un'altra a metà strada lascia andare la prima: dimenticata, resterebbe a mezz'aria.
+      if (auto.t < 1) auto.gust.release();
       auto.from.copy(from);
       auto.to.copy(to);
       auto.force = strength;

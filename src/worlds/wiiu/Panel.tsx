@@ -35,8 +35,8 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       <div className="wu-window" data-window />
       {/* Qui scende il cartiglio della notifica: la scena legge misura e posto da questo riquadro. */}
       <div className="wu-sky">{controls.length > 0 && <Ticket news={news} hint={project.interactiveHint} isAway={news.isNoticeUp || isExploded} />}</div>
-      {/* I nomi stanno già nella scheda, con la spiegazione. Finché c'è la notifica le lasciano il posto. */}
-      {isExploded && !news.isNoticeUp && (
+      {/* I nomi stanno già nella scheda, con la spiegazione. Finché c'è la notifica le lasciano il posto; senza 3D non c'è chi li sposti. */}
+      {controls.length > 0 && isExploded && !news.isNoticeUp && (
         <ul className="wu-names" aria-hidden="true">
           {project.explodedCallouts.map(({ partId, label }) => (
             <li key={partId} data-part={partId} style={{ '--x': `var(--x-${partId})`, '--y': `var(--y-${partId})` } as CSSProperties}>

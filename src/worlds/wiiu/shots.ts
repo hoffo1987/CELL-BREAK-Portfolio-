@@ -275,8 +275,9 @@ export function createEye(boat: () => number, bit: () => number): Eye {
     if (low === undefined || weight < 0.001) return 0;
     const far = pointOf(take)[2];
     if (z <= far) return 0;
-    // Chi è già alle spalle della camera resta giù come se le stesse davanti: rialzandosi farebbe ombra di colpo.
-    const t = (stand.z - Math.min(z, stand.z - 0.3)) / (stand.z - far);
+    // Chi è già alle spalle della camera resta giù come se le stesse davanti: rialzandosi farebbe ombra di colpo. Lo stesso
+    // vale per ciò che si guarda: tornando da dietro le quinte lo si attraversa, e il rapporto andrebbe all'infinito.
+    const t = Math.max(0.3, stand.z - z) / Math.max(0.3, stand.z - far);
     return weight * Math.max(0, top - THREE.MathUtils.lerp(stand.y, low, t) + 0.2);
   };
   const edge = (z: number): number => wide * (near - z);

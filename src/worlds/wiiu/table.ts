@@ -155,7 +155,7 @@ export function buildTable(shop: Workshop, parent: THREE.Object3D, labels: Label
   const at = new THREE.Vector3();
   const size = new THREE.Vector3();
   let settled = -1;
-  const plant = (planted: number, raised: Tier | null, dt: number): void => {
+  const plant = (planted: number, raised: Tier | null, ease: number): void => {
     // Sono centodieci e il motore non li scarta da solo: finché non servono non si disegnano.
     pins.visible = planted > 0;
     if (!pins.visible) return;
@@ -164,7 +164,7 @@ export function buildTable(shop: Workshop, parent: THREE.Object3D, labels: Label
     for (const head of heads) {
       const goal = head.tier === raised ? 0.16 : 0;
       if (Math.abs(goal - head.lift) <= 0.0005) continue;
-      head.lift += (goal - head.lift) * Math.min(1, dt * 11);
+      head.lift += (goal - head.lift) * ease;
       isMoving = true;
     }
     if (!isMoving) return;
@@ -183,7 +183,7 @@ export function buildTable(shop: Workshop, parent: THREE.Object3D, labels: Label
   let speed = 0;
   return {
     update(planted, cue, wind, dt, reducedMotion) {
-      plant(planted, cue === 'bronzo' || cue === 'argento' || cue === 'oro' ? cue : null, dt);
+      plant(planted, cue === 'bronzo' || cue === 'argento' || cue === 'oro' ? cue : null, reducedMotion ? 1 : Math.min(1, dt * 11));
       // Aspetta fuori strada e trova il nord quando si arriva, come un ago vero; il vento la rimette in moto.
       if (planted === 0) {
         turn = ASTRAY;

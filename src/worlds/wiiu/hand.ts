@@ -57,6 +57,8 @@ export function createHand({ camera, stage, slip, riders, wind, subject, lean, i
   let hasBlown = false;
   let lastSound = 0;
   let row = -1;
+  /** L'onda su cui la mano è scesa, e dove: `over` continua a cercare anche con la mano giù, e riscrive `row` e `spot`. */
+  const pressed = { row: -1, x: 0 };
   let label: WorldTarget | null = null;
 
   /** Distanza della raffica dalla camera. */
@@ -108,8 +110,8 @@ export function createHand({ camera, stage, slip, riders, wind, subject, lean, i
   const tap = (thing: Thing): void => {
     switch (thing) {
       case 'onda':
-        stage.press(row, spot.x, spot.x > 0 ? -1 : 1);
-        sound('wood_block', 0.5, 1.25 - row * 0.05);
+        stage.press(pressed.row, pressed.x, pressed.x > 0 ? -1 : 1);
+        sound('wood_block', 0.5, 1.25 - pressed.row * 0.05);
         emit({ type: 'tap', strength: 0.3 });
         break;
       case 'isola':
@@ -145,6 +147,8 @@ export function createHand({ camera, stage, slip, riders, wind, subject, lean, i
       },
       down(caster) {
         held = find(caster);
+        pressed.row = row;
+        pressed.x = spot.x;
         isMoved = false;
         drift.set(0, 0);
         slack = 6 / innerHeight;
