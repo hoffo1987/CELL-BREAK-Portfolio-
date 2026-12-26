@@ -316,7 +316,7 @@ const PINE = [...tones('board', -0.3, -0.05), ...tones('tint1', -0.72, -0.6, -0.
 
 /** Una chioma: il livello sceglie il tono, il caso mescola appena le tessere. */
 const leaves = (spring: readonly Tint[], summer: readonly Tint[], autumn: readonly Tint[]): Kind => (_side, r, level) => {
-  const at = clamp((level + 0.5) / 8 + (r - 0.5) * 0.24, 0, 0.999);
+  const at = clamp((level + 0.5) / 8 + (r - 0.5) * 0.12, 0, 0.999);
   return [pick(spring, at), pick(summer, at), pick(autumn, at), pick(FROST, at)];
 };
 const blossom = leaves(PETALS, GREENS, EMBERS);
@@ -674,8 +674,8 @@ export function create({ kit, materials, rig, emit, reducedMotion }: SetContext)
       const gloom = v3(mix(shade, kit.tone('accent', -0.55).mul(0.8), 0.4));
       let painted = mix(mix(toon.mul(wash), lit.mul(1.3).add(0.08), dry.mul(1.6)), gloom, deep);
       if (options.shadow) painted = mix(painted, gloom, materials.castShadow(f(fine.g)).mul(0.62));
-      const far = positionView.z.negate().sub(u.back).sub(12).div(26).add(wide.r.sub(0.5).mul(0.05)).clamp(0, 1);
-      let airy = mix(painted, air, far.pow(0.85).mul(0.8));
+      const far = positionView.z.negate().sub(u.back).sub(10).div(21).add(wide.r.sub(0.5).mul(0.05)).clamp(0, 1);
+      let airy = mix(painted, air, far.pow(0.75).mul(0.88));
       if (options.glade) airy = mix(airy, sunny.mul(wash).mul(1.08), trail.mul(0.8));
       const warm = kit.tone('tint3', 0.12);
       const lamplit = airy.add(warm.mul(lit.add(0.12)).mul(bake.z.mul(evening).mul(1.5)));
