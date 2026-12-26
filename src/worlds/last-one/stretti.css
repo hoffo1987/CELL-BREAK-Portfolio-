@@ -25,9 +25,6 @@
   .lo-finestra {
     inset-inline: 50vw 5vw;
   }
-  .app[data-artifact='last-one'] .world-still {
-    background-position: 74% 50%;
-  }
 }
 
 /* Telefono di traverso: la banda si fa bassa, il contatore su una riga e sotto i quattro comandi in fila. */

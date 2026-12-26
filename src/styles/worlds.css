@@ -227,20 +227,15 @@ span.w-cue {
 
 /* ---------------------------------------------------------------- senza 3D: il mondo è un'immagine ferma */
 
+/* Su schermi di altre proporzioni l'immagine perde un lato: si ritaglia attorno all'oggetto, che resta dov'è nel mondo vero. */
 .world-still {
   position: absolute;
   inset: 0;
-  background: var(--still) 0 50% / cover no-repeat;
-}
-/* Verso il quadrato l'immagine perde un lato: qui l'oggetto sta a destra del centro. */
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
-  .app:is([data-artifact='solaris'], [data-artifact='garden']) .world-still {
-    background-position: 74% 50%;
-  }
+  background: var(--still) var(--still-x) 50% / cover no-repeat;
 }
 @media (max-aspect-ratio: 1/1) {
   .world-still {
-    background: var(--still-tall) 50% 0 / cover no-repeat;
+    background: var(--still-tall) 50% var(--still-y) / cover no-repeat;
   }
 }
 .app[data-scene='still'] :is(.set-lines, .slab, .slab-dots, .hero-title, .stage-poster),

@@ -24,7 +24,7 @@ import { StageCanvas, type StageHooks } from './components/StageCanvas';
 import { TelemetryDeck } from './components/TelemetryDeck';
 import { UltrahandOverlay } from './components/UltrahandOverlay';
 import type { SfxId } from './data/audioManifest';
-import skies from './data/skies.json';
+import stills from './data/stills.json';
 import { preloadTavola, Tavola, type TavolaHandle, type TavolaHooks } from './tavola/Tavola';
 import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
 import { cover } from './cover';
@@ -669,7 +669,7 @@ export function App() {
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
-  useThemeVariables(project, palette, isCovered || indexOpen ? PAPER : scene === 'hub' ? undefined : skies[project.artifact]);
+  useThemeVariables(project, palette, isCovered || indexOpen ? PAPER : scene === 'hub' ? undefined : stills[project.artifact].sky);
 
   useEffect(() => {
     engine.current?.setThemeOverride(palette);
@@ -860,7 +860,14 @@ export function App() {
         {scene === 'still' && (
           <div
             className="world-still"
-            style={{ '--still': `url("${stillOf(project, false)}")`, '--still-tall': `url("${stillOf(project, true)}")` } as React.CSSProperties}
+            style={
+              {
+                '--still': `url("${stillOf(project, false)}")`,
+                '--still-tall': `url("${stillOf(project, true)}")`,
+                '--still-x': `${stills[project.artifact].x}%`,
+                '--still-y': `${stills[project.artifact].y}%`,
+              } as React.CSSProperties
+            }
           />
         )}
       </div>

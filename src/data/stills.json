@@ -1,0 +1,16 @@
+{
+  "albero": {"sky":"#663036","x":69,"y":28},
+  "circuito": {"sky":"#e0d0b3","x":27,"y":21},
+  "fog": {"sky":"#17161e","x":73,"y":21},
+  "fsr4": {"sky":"#000000","x":31,"y":30},
+  "garden": {"sky":"#a2bcdd","x":72,"y":25},
+  "lanternaria": {"sky":"#1c335b","x":31,"y":28},
+  "last-one": {"sky":"#8a6426","x":74,"y":28},
+  "motivo": {"sky":"#8fb1ae","x":73,"y":28},
+  "plus-ultra": {"sky":"#b2b1b0","x":29,"y":21},
+  "solaris": {"sky":"#282056","x":70,"y":23},
+  "today-saver": {"sky":"#f5f9fa","x":28,"y":25},
+  "versus": {"sky":"#2a1d11","x":73,"y":25},
+  "voxshow": {"sky":"#302b22","x":25,"y":26},
+  "wiiu": {"sky":"#86c8e8","x":25,"y":32}
+}
