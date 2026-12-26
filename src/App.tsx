@@ -24,6 +24,7 @@ import { StageCanvas, type StageHooks } from './components/StageCanvas';
 import { TelemetryDeck } from './components/TelemetryDeck';
 import { UltrahandOverlay } from './components/UltrahandOverlay';
 import type { SfxId } from './data/audioManifest';
+import skies from './data/skies.json';
 import { preloadTavola, Tavola, type TavolaHandle, type TavolaHooks } from './tavola/Tavola';
 import type { AudioBands, ArtifactControl, ArtifactEvent } from './engine/artifacts/types';
 import { cover } from './cover';
@@ -35,7 +36,7 @@ import { syncPreferences } from './state/preferences';
 import { neighbours, projectById, projectFromUrl, PROJECTS, railProjects, writeProjectUrl } from './state/projects';
 import { useShortcuts } from './state/shortcuts';
 import { type Command, type Dispatch, store, useApp } from './state/store';
-import { useThemeVariables } from './state/theme';
+import { PAPER, useThemeVariables } from './state/theme';
 import { cutTransition } from './state/transition';
 import type { PortfolioMode, ProjectEntry } from './types/project';
 import { freeArea } from './worlds/freeArea';
@@ -647,7 +648,7 @@ export function App() {
 
   // ---------------------------------------------------------------- tema, URL, avvisi
 
-  useThemeVariables(project, palette, isCovered || indexOpen);
+  useThemeVariables(project, palette, isCovered || indexOpen ? PAPER : scene === 'hub' ? undefined : skies[project.artifact]);
 
   useEffect(() => {
     engine.current?.setThemeOverride(palette);

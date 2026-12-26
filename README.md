@@ -62,7 +62,7 @@ Questi file si rigenerano, non si ritoccano a mano. Gli script con Playwright vo
 | File | Come si rifà | Quando |
 | :-- | :-- | :-- |
 | `public/stages/`, `src/tavola/tones.json`, `src/data/anchors.json` | `node scripts/build-stills.mjs [tipo…]` | cambia un set o un oggetto |
-| `public/worlds/` | `node scripts/build-worlds.mjs [tipo…]` | cambia un mondo |
+| `public/worlds/`, `src/data/skies.json` | `node scripts/build-worlds.mjs [tipo…]` | cambia un mondo |
 | `src/engine/silhouettes.json`, `src/engine/sketch/sketches.json` | `node scripts/build-sketches.mjs` | cambia un oggetto |
 | `public/social.jpg`, `public/icons/` | `node scripts/build-social.mjs` | cambia la tavola indice o il segno |
 | `src/engine/title/glyphs.json` | `python3 scripts/export-glyphs.py` | un titolo usa una lettera nuova |

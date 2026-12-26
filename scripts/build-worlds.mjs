@@ -2,11 +2,12 @@
 //   <tipo>.webp       schermo largo
 //   <tipo>-tall.webp  telefono
 // Si vedono senza 3D, e finché il mondo vero si sta preparando: devono somigliargli il più possibile.
+// Dal bordo alto di quelle da telefono ricava src/data/skies.json: il colore che prende lì la barra del browser.
 // Va rilanciato quando cambia un mondo.
 //
 // Uso: node scripts/build-worlds.mjs [id…] [--base http://127.0.0.1:5173] [--out cartella]
 // Serve il server di sviluppo acceso (npm run dev) e Playwright con il suo Chromium, che non è tra le dipendenze del progetto.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +17,10 @@ const option = (name, fallback) => {
   return at < 0 ? fallback : args.splice(at, 2)[1];
 };
 const base = option('--base', 'http://127.0.0.1:5173');
-const out = option('--out', fileURLToPath(new URL('../public/worlds/', import.meta.url)));
+const images = fileURLToPath(new URL('../public/worlds/', import.meta.url));
+const out = option('--out', images);
+/** In una cartella di prova anche i colori restano lì. */
+const skiesFile = out === images ? fileURLToPath(new URL('../src/data/skies.json', import.meta.url)) : `${out}/skies.json`;
 const { projects } = JSON.parse(readFileSync(new URL('../src/data/projects.json', import.meta.url), 'utf8'));
 const wanted = projects.filter(({ id, artifact }) => args.length === 0 || args.includes(id) || args.includes(artifact));
 
@@ -54,14 +58,20 @@ const shoot = async ({ image: [width, height], quality }) => {
   const context = target.getContext('2d');
   context.imageSmoothingQuality = 'high';
   context.drawImage(engine.canvas, 0, 0, width, height);
+  // Il bordo alto, impastato in un colore solo.
+  const edge = context.getImageData(0, 0, width, Math.round(height * 0.03)).data;
+  const sum = [0, 0, 0];
+  for (let i = 0; i < edge.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += edge[i + c];
+  const sky = `#${sum.map((value) => Math.round((value * 4) / edge.length).toString(16).padStart(2, '0')).join('')}`;
   const blob = await target.convertToBlob({ type: 'image/webp', quality });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return btoa(text);
+  return { image: btoa(text), sky };
 };
 
 mkdirSync(out, { recursive: true });
+const skies = existsSync(skiesFile) ? JSON.parse(readFileSync(skiesFile, 'utf8')) : {};
 const browser = await chromium.launch();
 for (const { id, artifact } of wanted) {
   for (const view of VIEWS) {
@@ -72,10 +82,13 @@ for (const { id, artifact } of wanted) {
     await page.waitForFunction(() => window.cellBreak?.shownProject && !document.querySelector('.stage-poster'), null, { timeout: 180_000 });
     await page.evaluate(() => [...document.querySelectorAll('button')].find(({ textContent }) => textContent?.startsWith('Entra'))?.click());
     await page.waitForFunction(() => window.cellBreak.worlds?.world && !window.cellBreak.worlds.isMoving, null, { timeout: 180_000 });
-    const data = Buffer.from(await page.evaluate(shoot, view), 'base64');
+    const { image, sky } = await page.evaluate(shoot, view);
+    const data = Buffer.from(image, 'base64');
+    if (isPhone) skies[artifact] = sky;
     writeFileSync(`${out}/${artifact}${view.suffix}.webp`, data);
     console.log(`${artifact}${view.suffix} ${Math.round(data.length / 1024)} kB`);
     await context.close();
   }
 }
 await browser.close();
+writeFileSync(skiesFile, `${JSON.stringify(Object.fromEntries(Object.entries(skies).sort()), null, 2)}\n`);

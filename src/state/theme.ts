@@ -29,12 +29,12 @@ export function applyTheme({ documentElement }: Document, project: ProjectEntry,
 }
 
 /** Lo stesso colore di `--paper`, per la barra del browser: lì le variabili CSS non arrivano. */
-const PAPER = '#f0ece4';
+export const PAPER = '#f0ece4';
 
-/** `isPaper`: la pagina è di carta, sotto la copertina o sulla tavola. Sui telefoni la barra del browser le va dietro. */
-export function useThemeVariables(project: ProjectEntry, palette: ThemeOverride | null, isPaper = false): void {
+/** `ground`: che colore ha il bordo alto della pagina quando non è il palco. Sui telefoni la barra del browser gli va dietro. */
+export function useThemeVariables(project: ProjectEntry, palette: ThemeOverride | null, ground?: string): void {
   useLayoutEffect(() => applyTheme(document, project, palette), [project, palette]);
   useLayoutEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isPaper ? PAPER : color((palette ?? project.theme).bgOklch));
-  }, [project, palette, isPaper]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground ?? color((palette ?? project.theme).bgOklch));
+  }, [project, palette, ground]);
 }
