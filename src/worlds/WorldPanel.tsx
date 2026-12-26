@@ -67,7 +67,7 @@ export function WorldPanel({ open, isMute, project, controls, isFlat, isExploded
 
   /** Dove si sta leggendo, e da dove la scheda è partita per mostrare i nomi dei pezzi. */
   const reading = useRef(0);
-  const left = useRef<{ scroller: HTMLElement; from: number; to: number; at: number } | null>(null);
+  const left = useRef<{ scroller: HTMLElement; width: number; from: number; to: number; at: number } | null>(null);
   const latest = useRef({ onLayout, onRead, onCue });
   useLayoutEffect(() => {
     latest.current = { onLayout, onRead, onCue };
@@ -121,9 +121,10 @@ export function WorldPanel({ open, isMute, project, controls, isFlat, isExploded
       const margin = parseFloat(getComputedStyle(pieces).scrollMarginTop) + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
       const top = scroller.scrollTop + pieces.getBoundingClientRect().top - scroller.getBoundingClientRect().top - margin;
       const to = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));
-      left.current = { scroller, from: reading.current, to, at: performance.now() };
+      left.current = { scroller, width: scroller.clientWidth, from: reading.current, to, at: performance.now() };
       scroller.scrollTo({ top: to, behavior });
-    } else if (trip?.scroller === scroller) {
+      // Se intanto si è girato il telefono, la strada di ritorno è quella di un'altra impaginazione.
+    } else if (trip?.scroller === scroller && trip.width === scroller.clientWidth) {
       const isThere = Math.abs(scroller.scrollTop - trip.to) < scroller.clientHeight * 0.6;
       if (isThere || performance.now() - trip.at < RUN_MS) scroller.scrollTo({ top: trip.from, behavior });
     }

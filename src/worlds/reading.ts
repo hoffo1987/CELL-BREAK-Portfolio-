@@ -9,6 +9,8 @@ const TRAVEL = 0.46;
 const HOLD = 0.4;
 /** Distanza minima tra due arrivi in fondo alla scheda, dove le ultime sezioni non possono più salire. */
 const MIN_GAP = 0.1;
+/** Girato il telefono, la pagina ci mette qualche fotogramma ad assestarsi. */
+const SETTLE_MS = 500;
 
 interface Section {
   shot: string;
@@ -48,15 +50,75 @@ export function planSections(tops: readonly { shot: string; top: number }[], hei
 export type OnRead = (marks: readonly ReadingMark[], progress: number) => void;
 
 /**
+ * Tiene il segno. Girando il telefono, o allargando la finestra, il testo cambia altezza sotto lo stesso scorrimento
+ * e ci si ritroverebbe altrove: qui si ricorda a che punto di quale sezione si era, e ci si torna.
+ */
+class Bookmark {
+  /** Dove comincia ogni sezione; prima di tutte c'è l'inizio del testo. */
+  private starts: { section: HTMLElement | null; top: number }[] = [{ section: null, top: 0 }];
+  private section: HTMLElement | null = null;
+  private part = 0;
+  /** Lo scorrimento a cui ha riportato lui: finché resta quello il segno è quello di prima, e a forza di girare non scivola. */
+  private settled = -1;
+  private turnedAt = -SETTLE_MS;
+  private setting = '';
+
+  constructor(private readonly scroller: HTMLElement) {}
+
+  /** Come è impaginato il testo: la barra del browser e la tastiera cambiano solo l'altezza, e lì le righe non si muovono. */
+  private get layout(): string {
+    return `${this.scroller.clientWidth} ${getComputedStyle(this.scroller).fontSize}`;
+  }
+
+  private endOf(index: number): number {
+    return this.starts[index + 1]?.top ?? this.scroller.scrollHeight;
+  }
+
+  /** Il punto che si legge scende con lo scorrimento: in cima è la prima riga, in fondo l'ultima. */
+  mark(): void {
+    const { scrollTop, scrollHeight, clientHeight } = this.scroller;
+    if (scrollTop === this.settled || this.layout !== this.setting) return;
+    const line = clamp(scrollTop / Math.max(1, scrollHeight - clientHeight), 0, 1) * scrollHeight;
+    const index = this.starts.findLastIndex(({ top }) => top <= line);
+    const { section, top } = this.starts[index] ?? this.starts[0]!;
+    this.section = section;
+    this.part = (line - top) / Math.max(1, this.endOf(Math.max(0, index)) - top);
+    this.settled = -1;
+  }
+
+  /** Le sezioni sono state misurate di nuovo. */
+  update(sections: readonly { element: HTMLElement; top: number }[]): void {
+    this.starts = [{ section: null, top: 0 }, ...sections.map(({ element, top }) => ({ section: element, top }))];
+    const { layout, scroller } = this;
+    const isTurned = this.setting !== '' && layout !== this.setting;
+    this.setting = layout;
+    if (isTurned) this.turnedAt = performance.now();
+    const isSettling = scroller.scrollTop === this.settled && performance.now() - this.turnedAt < SETTLE_MS;
+    const index = this.starts.findIndex(({ section }) => section === this.section);
+    if (!(isTurned || isSettling) || index < 0) {
+      this.settled = -1;
+      this.mark();
+      return;
+    }
+    const { top } = this.starts[index]!;
+    const line = top + (this.endOf(index) - top) * this.part;
+    scroller.scrollTo({ top: (line / scroller.scrollHeight) * (scroller.scrollHeight - scroller.clientHeight), behavior: 'instant' });
+    this.settled = scroller.scrollTop;
+  }
+}
+
+/**
  * Segue la lettura: dice quanto si è dentro ogni sezione marcata con `data-shot`, a ogni scorrimento e a ogni cambio di misura.
  * Restituisce la funzione che smette.
  */
 export function followReading(scroller: HTMLElement, onRead: OnRead): () => void {
+  const bookmark = new Bookmark(scroller);
   let sections: Section[] = [];
   let frame = 0;
 
   const read = (): void => {
     frame = 0;
+    bookmark.mark();
     const { scrollTop, scrollHeight, clientHeight } = scroller;
     const marks = sections.map(({ shot, from, to }) => {
       const t = clamp((scrollTop - from) / Math.max(1, to - from), 0, 1);
@@ -68,7 +130,10 @@ export function followReading(scroller: HTMLElement, onRead: OnRead): () => void
     if (frame === 0) frame = requestAnimationFrame(read);
   };
   const measure = (): void => {
-    const tops = [...scroller.querySelectorAll<HTMLElement>('[data-shot]')].map((element) => ({ shot: element.dataset.shot!, top: offsetIn(scroller, element) }));
+    // Una parte nascosta a questa misura non ha un posto nel testo.
+    const elements = [...scroller.querySelectorAll<HTMLElement>('[data-shot]')].filter((element) => element.getClientRects().length > 0);
+    const tops = elements.map((element) => ({ element, shot: element.dataset.shot!, top: offsetIn(scroller, element) }));
+    bookmark.update(tops);
     sections = planSections(tops, scroller.clientHeight, scroller.scrollHeight - scroller.clientHeight);
     schedule();
   };
