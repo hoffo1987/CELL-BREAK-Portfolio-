@@ -348,6 +348,8 @@ export function App() {
   };
 
   const setExploded = (isOpen: boolean, amount = isOpen ? 1 : 0): void => {
+    // Mentre l'oggetto si scarica in scena c'è il suo schizzo: non ha pezzi da aprire.
+    if (isOpen && store.get().isAwaiting && !store.get().flat) return;
     engine.current?.setExplode(amount);
     if (store.get().exploded === isOpen) return;
     keepFocus();
@@ -899,7 +901,7 @@ export function App() {
               Entra <kbd>Invio</kbd>
             </button>
             {/* A cambiare è il nome: dire anche «premuto» lo contraddirebbe. */}
-            <button type="button" className="btn" data-on={exploded} onClick={() => dispatch({ type: 'explode' })}>
+            <button type="button" className="btn" data-on={exploded} aria-disabled={isAwaiting} onClick={() => dispatch({ type: 'explode' })}>
               {pieces} <kbd>Spazio</kbd>
             </button>
           </div>

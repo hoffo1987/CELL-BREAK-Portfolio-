@@ -115,7 +115,11 @@ function untangle(entries: readonly Entry[], slots: readonly Slot[]): void {
 /** Mette le schede attorno all'oggetto e tira i fili. */
 class Board {
   private readonly cards = new Map<string, Card>();
-  private size = { width: 0, height: 0, card: 0, top: 0, bottom: 0 };
+  /** Dove c'è posto solo per i nomi: l'ingombro della spiegazione più lunga. Le targhette le stanno sopra e non si muovono quando se ne sceglie un'altra. */
+  private readonly ruler: HTMLElement | null;
+  private size = { width: 0, height: 0, card: 0, top: 0, bottom: 0, aboveDetail: 0 };
+  /** Larghezza lasciata alla spiegazione. */
+  private room = 0;
   private lastUpdate = 0;
 
   constructor(
@@ -129,6 +133,7 @@ class Board {
       const [lines, dot] = [[...line.querySelectorAll('polyline')], line.querySelector('circle')!];
       this.cards.set(partId, { element, lines, dot, side: 1, slot: 0, x: 0, y: 0, height: 0, placed: false });
     }
+    this.ruler = root.querySelector('.callout-ruler');
   }
 
   /** Da rifare quando cambia lo schermo o l'altezza di una scheda: arriva il font, un titolo va a capo. */
@@ -143,19 +148,24 @@ class Board {
     const isPortrait = clientWidth < clientHeight;
     // offsetTop ignora le trasformazioni: vale anche mentre la barra è fuori campo per la scheda aperta.
     const header = parentElement!.querySelector<HTMLElement>('.hud-top')!;
-    const footer = parentElement!.querySelector<HTMLElement>(isPortrait ? '.brief' : '.state')!;
+    const state = parentElement!.querySelector<HTMLElement>('.state')!;
+    // Sdraiando il telefono la riga dello stato non c'è: in fondo restano i pulsanti.
+    const footer = isPortrait || state.offsetHeight === 0 ? parentElement!.querySelector<HTMLElement>('.brief')! : state;
+    const bottom = Math.min(clientHeight * 0.875, footer.offsetTop - 8);
     this.size = {
       width: clientWidth,
       height: clientHeight,
       card: width,
       top: Math.max(isPortrait ? 0 : clientHeight * 0.115, header.offsetTop + header.offsetHeight + 8),
-      bottom: Math.min(clientHeight * 0.875, footer.offsetTop - 8),
+      bottom,
+      aboveDetail: this.ruler ? Math.min(bottom, this.ruler.offsetTop - GAP) : bottom,
     };
   }
 
   watch(observer: ResizeObserver): void {
     observer.observe(this.root);
     for (const { element } of this.cards.values()) observer.observe(element);
+    if (this.ruler) observer.observe(this.ruler);
   }
 
   /** Senza 3D: i pezzi sono dove li mostra l'immagine. */
@@ -177,7 +187,7 @@ class Board {
     }
     if (!visible) return;
 
-    const { width, height, card: cardWidth, top, bottom } = this.size;
+    const { width, height, card: cardWidth, top, bottom, aboveDetail } = this.size;
     const entries = points.flatMap((point) => {
       const card = cards.get(point.partId);
       return card ? [{ card, point }] : [];
@@ -226,7 +236,7 @@ class Board {
       // Schermo verticale: tre schede sopra e tre sotto. Quella esterna è sola e il suo filo passa tra le due che ha accanto.
       const tall = Math.max(...entries.map((entry) => entry.card.height));
       const above = Math.max(top + tall + GAP, bounds.minY - air - tall);
-      const below = Math.min(bottom - tall - (entries.length > 5 ? GAP + tall : 0), bounds.maxY + air);
+      const below = Math.min(aboveDetail - tall - (entries.length > 5 ? GAP + tall : 0), bounds.maxY + air);
       const right = width - edge - cardWidth;
       const seat = (x: number, y: number, bendY: number): Slot => ({ x, y, from: x + 18, to: x + cardWidth - 28, bendY });
       const slots = [
@@ -267,9 +277,18 @@ class Board {
         .filter((entry) => entry.card.side === side)
         .sort((a, b) => a.point.y - b.point.y)
         .map(({ card, point }) => ({ card, point, want: point.y - card.height * 0.5 }));
-      const stackY = stack(column, top, bottom);
+      const stackY = stack(column, top, side < 0 ? aboveDetail : bottom);
       const x = side < 0 ? Math.max(edge, bounds.minX - air - cardWidth) : Math.min(width - edge - cardWidth, bounds.maxX + air);
       column.forEach((entry, i) => place(entry, x, stackY[i]!));
+      if (side > 0 || !this.ruler) continue;
+      // La spiegazione sta sotto la colonna: a filo con lei se è vicina al margine, altrimenti dal margine in poi.
+      const start = x - edge < 24 ? x : edge;
+      const room = Math.round(x + cardWidth - start);
+      // L'oggetto dondola: si rifà solo se il posto è cambiato davvero, altrimenti andrebbe a capo di continuo.
+      if (Math.abs(room - this.room) <= SWAP_GAIN) continue;
+      this.room = room;
+      root.style.setProperty('--room', `${room}px`);
+      root.style.setProperty('--start', `${start.toFixed(1)}px`);
     }
   };
 }
@@ -324,9 +343,18 @@ export function CalloutLayer({ ref, project, isStill }: CalloutLayerProps) {
         );
       })}
       {isNamesOnly && (
-        <p className="callout-detail" role="status">
-          <b>{pieces[chosen]?.label}.</b> {pieces[chosen]?.detail}
-        </p>
+        <>
+          <div className="callout-detail callout-ruler" aria-hidden="true">
+            {pieces.map((piece) => (
+              <p key={piece.partId}>
+                <b>{piece.label}.</b> {piece.detail}
+              </p>
+            ))}
+          </div>
+          <p className="callout-detail" role="status">
+            <b>{pieces[chosen]?.label}.</b> {pieces[chosen]?.detail}
+          </p>
+        </>
       )}
     </div>
   );

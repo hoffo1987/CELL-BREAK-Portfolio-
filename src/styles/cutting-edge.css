@@ -33,6 +33,8 @@
   .callout {
     border-radius: 0 0 1rem 0;
     corner-shape: notch;
+    /* L'ultima riga non tocca l'intaglio. */
+    padding-right: 1.3rem;
   }
 }
 
