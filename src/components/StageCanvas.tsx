@@ -100,6 +100,8 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
   const inkCanvas = useRef<HTMLCanvasElement>(null);
   const poster = useRef<HTMLImageElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  /** L'ultimo punto del puntatore sul palco. */
+  const pointer = useRef<readonly [number, number]>([0, 0]);
   const engine = useRef<CellBreakEngine | null>(null);
   const ink = useRef<InkSlash | null>(null);
   const session = useRef<PointerSession | null>(null);
@@ -125,6 +127,17 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
     const host = stage.current!;
     const box = host.getBoundingClientRect();
     return [((event.clientX - box.left) / box.width) * host.clientWidth, ((event.clientY - box.top) / box.height) * host.clientHeight];
+  };
+
+  /** Vicino al bordo destro o a quello basso il nome passa dall'altra parte del puntatore. */
+  const placeTip = (): void => {
+    const label = tip.current;
+    const [x, y] = pointer.current;
+    if (!label || label.hidden) return;
+    const { clientWidth, clientHeight } = stage.current!;
+    const left = x + 28 + label.offsetWidth < clientWidth ? x + 20 : Math.max(8, x - 12 - label.offsetWidth);
+    const top = y + 30 + label.offsetHeight < clientHeight ? y + 22 : y - 12 - label.offsetHeight;
+    label.style.transform = `translate(${left}px, ${top}px)`;
   };
 
   useEffect(() => {
@@ -266,14 +279,8 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
 
   const onPointerMove = (event: ReactPointerEvent): void => {
     const [x, y] = point(event);
-    const label = tip.current;
-    if (label) {
-      // Vicino al bordo destro o a quello basso il nome passa dall'altra parte del puntatore.
-      const { clientWidth, clientHeight } = stage.current!;
-      const left = x + 28 + label.offsetWidth < clientWidth ? x + 20 : Math.max(8, x - 12 - label.offsetWidth);
-      const top = y + 30 + label.offsetHeight < clientHeight ? y + 22 : y - 12 - label.offsetHeight;
-      label.style.transform = `translate(${left}px, ${top}px)`;
-    }
+    pointer.current = [x, y];
+    placeTip();
     const s = session.current;
     if (!s) {
       if (!flat) engine.current?.pointerMove(x, y, 0, 0);
@@ -348,6 +355,8 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
 
   const control = hover?.control ?? null;
   const cursor = flat || !hover ? 'crosshair' : control ? CURSOR[control.kind] : 'grab';
+  // Il nome arriva dopo il movimento del puntatore, e può cambiare anche mentre sta fermo: solo adesso si sa quanto è largo.
+  useLayoutEffect(placeTip, [control?.label, dragging]);
 
   return (
     <>
