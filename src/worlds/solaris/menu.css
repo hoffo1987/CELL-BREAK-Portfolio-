@@ -455,6 +455,30 @@
     right: 3px;
   }
 }
+/* Su un telefono piccolo di traverso una fila sola finirebbe fuori dal riquadro: due e due. */
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  .sf-commands .w-controls {
+    grid: auto-flow / repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+  .world[data-world='solaris'] .sf-commands .w-key {
+    padding-inline: 0;
+    font-size: min(16px, 2.4vw);
+  }
+  .sf-commands .w-key:only-child {
+    grid-column: 1 / -1;
+    padding-inline: 0.8rem;
+  }
+  /* Più stretto di così la campanella finirebbe sul nome della nota. */
+  @media (max-width: 620px) {
+    .world[data-world='solaris'] .sf-commands span .w-key {
+      padding-right: 0;
+    }
+    .sf-commands span .w-key::after {
+      display: none;
+    }
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .world[data-world='solaris'] .sf-exit {
     position: fixed;

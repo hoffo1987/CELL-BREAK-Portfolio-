@@ -80,7 +80,8 @@
 }
 
 /* La pellicola si infila di lato mentre la schermata vola al suo posto; chiudendo si sfila. */
-.lightbox[data-world='voxshow'] .lb-slide:is(::before, ::after) {
+.lightbox[data-world='voxshow'] .lb-slide::before,
+.lightbox[data-world='voxshow'] .lb-slide::after {
   animation: vx-thread 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes vx-thread {
@@ -93,7 +94,8 @@
     translate: 100vw 0;
   }
 }
-.lightbox[data-world='voxshow'][data-leaving] .lb-slide:is(::before, ::after) {
+.lightbox[data-world='voxshow'][data-leaving] .lb-slide::before,
+.lightbox[data-world='voxshow'][data-leaving] .lb-slide::after {
   animation: vx-unthread 220ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
 }
 @keyframes vx-unthread {

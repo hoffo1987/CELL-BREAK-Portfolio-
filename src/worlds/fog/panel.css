@@ -387,7 +387,8 @@
 
 .world[data-world='fog'] .w-pager {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Affiancati finché ci sta il nome più lungo, se no uno sotto l'altro. */
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 1rem;
   margin-top: 2.6rem;
   padding-top: 1rem;

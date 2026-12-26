@@ -65,8 +65,8 @@ export function Voci({ voci, aperte }: { voci: ProjectEntry['features']; aperte:
     return (
       <section className="lo-voci" data-aperte aria-label="Cosa c'è dentro">
         <ol>
-          {voci.map(({ title, text }) => (
-            <li key={title} className="lo-voce">
+          {voci.map(({ title, text }, i) => (
+            <li key={title} className="lo-voce" data-shot={POSTI[i]}>
               <h3>
                 <Due>{title}</Due>
               </h3>

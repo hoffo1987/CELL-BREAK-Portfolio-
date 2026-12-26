@@ -53,6 +53,7 @@
   min-width: 0;
   font: italic 900 clamp(1.05rem, 4.9vw, 1.4rem)/1 Archivo, 'Arial Narrow', sans-serif;
   font-stretch: 62%;
+  word-spacing: 0.12em;
 }
 .lightbox[data-world='last-one'] .lb-bar button {
   min-height: 3rem;

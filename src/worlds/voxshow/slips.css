@@ -146,20 +146,6 @@
     font-size: 1rem;
     line-height: 1.25;
   }
-  .vx-parts dl div {
-    display: block;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-  .vx-parts dt {
-    display: inline;
-  }
-  .vx-parts dt::after {
-    content: ': ';
-  }
-  .vx-parts dd {
-    display: inline;
-  }
   .vx-desk .ask {
     rotate: none;
     padding: 1.5rem 1.2rem 1.7rem 3.1rem;
@@ -175,6 +161,21 @@
   .vx-desk .ask-log p,
   .vx-desk .ask-log p[data-from='user'] {
     padding-inline: 0;
+  }
+}
+/* Dove la colonna è stretta il nome e la sua riga si leggono di seguito. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .vx-parts dl div {
+    display: block;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .vx-parts dt,
+  .vx-parts dd {
+    display: inline;
+  }
+  .vx-parts dt::after {
+    content: ': ';
   }
 }
 @media (prefers-reduced-motion: reduce) {

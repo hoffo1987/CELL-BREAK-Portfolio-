@@ -176,6 +176,10 @@
   transition: mask-size 260ms var(--ease-snap-out);
 }
 @media (hover: hover) {
+  /* Col mouse la corsa è di 6px, da -2 al passaggio a +4 premuto, e l'area parte dentro i 3px del bordo. */
+  .btn::after {
+    inset: -9px;
+  }
   .btn:hover::before {
     mask-size: 100% 130%;
   }

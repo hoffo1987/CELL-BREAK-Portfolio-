@@ -55,7 +55,9 @@
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+  word-spacing: inherit;
   text-align: inherit;
+  text-shadow: inherit;
   text-transform: inherit;
 }
 button.w-cue {

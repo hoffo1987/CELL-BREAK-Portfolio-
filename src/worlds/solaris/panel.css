@@ -434,6 +434,12 @@ button.sf-cue:is(:hover, :focus-visible) > span,
     --sf-row: 1.8rem;
   }
 }
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='solaris'] {
+    --sf-width: clamp(380px, 65.4vw, 452px);
+    --sf-commands: 10rem;
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .world[data-world='solaris'] {
     --sf-gap: 12px;
@@ -470,7 +476,8 @@ button.sf-cue:is(:hover, :focus-visible) > span,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .world[data-world='solaris'] :is(.sf-top, .sf-pages, .sf-commands, .sf-win, .sf-win::after, .sf-ribbon) {
+  .world[data-world='solaris'] :is(.sf-top, .sf-pages, .sf-commands, .sf-win, .sf-ribbon),
+  .world[data-world='solaris'] .sf-win::after {
     transition: none;
   }
   .sf-win[data-seen] :is(.sf-tests, .sf-minutes g) {

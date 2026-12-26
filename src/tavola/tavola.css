@@ -201,7 +201,8 @@
   padding: 0.2rem 0.4rem;
   margin-inline: 1.1rem 0.35rem;
 }
-@media (hover: none) {
+/* In una finestra stretta i tasti ruberebbero mezza riga alla frase, che uscirebbe dal piede. */
+@media (hover: none), (max-aspect-ratio: 1/1) and (max-width: 34rem) {
   .index-keys {
     display: none;
   }

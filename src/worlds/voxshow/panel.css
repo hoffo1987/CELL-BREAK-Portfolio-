@@ -447,13 +447,6 @@
   .vx-film::after {
     inset-inline: auto 0.45rem;
   }
-  .vx-credits dl div {
-    grid-template-columns: 1fr;
-    gap: 0.1rem;
-  }
-  .vx-credits dt {
-    text-align: start;
-  }
   /* Alto quanto un dito, senza spostare la riga. */
   .vx-page .w-links {
     margin-top: 1rem;
@@ -461,6 +454,21 @@
   .vx-page .w-links a {
     display: inline-block;
     padding-block: 0.85rem;
+  }
+}
+/* Dove la colonna è stretta, chi e che cosa stanno uno sotto l'altro. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .vx-credits dl div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .vx-credits dt {
+    text-align: start;
+  }
+}
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  .vx-window {
+    bottom: 8.4rem;
   }
 }
 /* Accanto al titolo non ci sta: finisce sotto le due righe, a destra, dove cade di solito un timbro. */

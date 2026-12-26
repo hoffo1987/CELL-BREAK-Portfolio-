@@ -100,7 +100,7 @@
   clip-path: var(--lo-rozzo);
   transition: clip-path 170ms var(--lo-rullo);
 }
-/* Due colpi di sgorbia in croce; girata la lastra ne resta uno. */
+/* Due colpi di sgorbia in croce. La voce girata non ne ha: toccarla di nuovo non la chiude. */
 .lo-voci h3::before,
 .lo-voci h3::after {
   content: '';
@@ -112,11 +112,15 @@
   height: 0.155em;
   background: currentcolor;
   clip-path: polygon(0 40%, 12% 5%, 70% 0, 100% 45%, 90% 95%, 20% 100%);
-  transition: rotate 320ms var(--lo-colpo);
+  transition: rotate 320ms var(--lo-colpo), scale 200ms var(--lo-fuori);
   pointer-events: none;
 }
 .lo-voce:not([data-girata='true']) h3::after {
   rotate: 90deg;
+}
+.lo-voce[data-girata='true'] h3::before,
+.lo-voce[data-girata='true'] h3::after {
+  scale: 0 1;
 }
 .lo-voci h3 button:hover .lo-due::before {
   translate: 0.085em 0.07em;

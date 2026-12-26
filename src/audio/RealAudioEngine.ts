@@ -516,7 +516,9 @@ export class RealAudioEngine {
   private stopDeck(deck: Deck): void {
     const now = this.ctx!.currentTime;
     this.positions.set(deck.path, deck.offset + (now - deck.since) * deck.rate);
-    deck.fadeOut.gain.setValueCurveAtTime(FADE_OUT, now, CROSSFADE);
+    // Ad audio fermo niente dissolvenza: la coda uscirebbe al prossimo tocco, magari dall'altoparlante.
+    if (this.ctx!.state === 'running') deck.fadeOut.gain.setValueCurveAtTime(FADE_OUT, now, CROSSFADE);
+    else deck.fadeOut.disconnect();
     deck.source.stop(now + CROSSFADE + 0.02);
     deck.source.onended = () => {
       deck.fadeOut.disconnect();

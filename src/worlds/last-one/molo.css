@@ -50,6 +50,17 @@
   box-shadow: none;
 }
 
+/* Le parole che indicano la scena hanno sotto un colpo di tinta. Indicate, il rullo le prende quasi intere: nei pezzi stampa poi tutta la riga. */
+.lo button.w-cue > span {
+  padding-inline: 0.12em;
+  margin-inline: -0.12em;
+  background: linear-gradient(var(--lo-tinta), var(--lo-tinta)) 0 calc(100% - 0.06em) / 100% 0.26em no-repeat;
+  transition: background-size 180ms var(--lo-rullo);
+}
+.lo button.w-cue:is(:hover, :focus-visible) > span {
+  background-size: 100% 0.62em;
+}
+
 .lo .lo-esci {
   position: absolute;
   z-index: 2;

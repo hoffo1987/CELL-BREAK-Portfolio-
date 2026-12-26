@@ -467,7 +467,9 @@
 
 /* Le durate le azzera già la base: qui si tolgono le entrate coi loro ritardi. */
 @media (prefers-reduced-motion: reduce) {
-  .world[data-open] :is(.ci-sheet, .ci-roller-low, .ci-desk, .ci-title h2, .ci-title h2::after, .ci-roll::after) {
+  .world[data-open] :is(.ci-sheet, .ci-roller-low, .ci-desk, .ci-title h2),
+  .world[data-open] .ci-title h2::after,
+  .world[data-open] .ci-roll::after {
     animation: none;
   }
 }

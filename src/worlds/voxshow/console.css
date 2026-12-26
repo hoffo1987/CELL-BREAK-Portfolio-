@@ -2,7 +2,7 @@
 
 .vx-console {
   position: absolute;
-  inset: auto calc(50% + 0.6rem) 1.6rem var(--edge);
+  inset: auto calc(50% + 1.2rem) 1.6rem var(--edge);
   padding: 0.75rem 1.6rem;
   background:
     radial-gradient(circle, #8d867b 0 0.14rem, #1a1714 0.16rem 0.22rem, #0000 0.24rem) 0.55rem 50% / 0.5rem 0.5rem no-repeat,
@@ -162,5 +162,16 @@
   .vx-console .w-key:first-child:not(:only-child) {
     flex: 1 1 auto;
     text-wrap: balance;
+  }
+}
+/* Su un telefono piccolo di traverso, in fila uscirebbero dalla piastra: due e due. */
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  .vx-console {
+    bottom: 0.7rem;
+    padding: 0.5rem 1.4rem;
+  }
+  .vx-console .w-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }

@@ -39,6 +39,12 @@
   .lo-finestra {
     inset: 4vh 1vw 7.2rem 46vw;
   }
+  /* Quattro numeri in fila qui non stanno sul foglio: due e due, come in verticale. */
+  .lo-conti {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 1rem;
+  }
   .lo-molo {
     display: block;
     padding: 0.8rem 0.5rem calc(env(safe-area-inset-bottom) + 0.5rem) 5.5vw;
@@ -63,6 +69,8 @@
     grid-area: 1 / 3 / 3 / 4;
     place-self: center stretch;
     justify-content: space-between;
+    gap: 0;
+    min-width: 0;
     margin: 0 0.5rem 0 0.6rem;
   }
   .lo .w-controls {
@@ -100,6 +108,13 @@
 @media (min-aspect-ratio: 1/1) and (max-height: 500px) and (max-width: 839px) {
   .lo-voci {
     --corpo: calc(var(--lo-corpo) * 8.1 + 1.4rem);
+  }
+  .lo-tacche i {
+    width: 4px;
+  }
+  .lo .w-pager button {
+    padding-inline: 0.9rem;
+    font-size: 1.35rem;
   }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 500px) and (max-width: 659px) {
@@ -282,7 +297,8 @@
   .world[data-open='false'] .lo-molo {
     translate: none;
   }
-  .world[data-open='false'] :is(.lo-molo::before, .lo-molo .w-controls) {
+  .world[data-open='false'] .lo-molo::before,
+  .world[data-open='false'] .lo-molo .w-controls {
     translate: 0 9rem;
   }
   .world[data-open='false'] .lo-conto {
