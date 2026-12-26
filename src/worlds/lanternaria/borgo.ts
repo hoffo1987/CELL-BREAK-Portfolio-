@@ -285,12 +285,64 @@ const STEPS: readonly (readonly [number, number])[] = [
   [-1, -1],
 ];
 
+const cellOf = (cx: number, cy: number): number => cy * SIDE + cx;
+
+/** L'interno di una casa, in celle: dal generatore, con gli arredi e la porta dove sono nel modello. */
+export interface Room {
+  /** Prima e ultima colonna, prima e ultima riga del pavimento. */
+  readonly area: readonly [x0: number, x1: number, y0: number, y1: number];
+  /** Letti, tavoli, panche, focolari: non ci si cammina sopra. */
+  readonly furniture: readonly (readonly [cx: number, cy: number])[];
+  /** L'unico passaggio: la cella dentro e quella fuori. */
+  readonly door: readonly [inside: number, outside: number];
+}
+
+/** Nell'ordine delle case: pietra, paglia a sinistra, paglia a destra, tetto rosso. */
+export const ROOMS: readonly Room[] = [
+  { area: [5, 10, 13, 17], furniture: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 15], [7, 15], [6, 17], [7, 17], [8, 17], [9, 17]], door: [cellOf(10, 15), cellOf(11, 15)] },
+  { area: [20, 23, 16, 19], furniture: [[21, 16], [22, 16], [23, 17], [23, 18]], door: [cellOf(20, 18), cellOf(19, 18)] },
+  { area: [8, 11, 6, 10], furniture: [[9, 6], [11, 7], [8, 8]], door: [cellOf(10, 10), cellOf(10, 11)] },
+  { area: [14, 17, 19, 22], furniture: [[14, 20], [14, 21], [17, 21], [16, 22]], door: [cellOf(16, 19), cellOf(16, 18)] },
+];
+
+/** In quale casa sta una cella, -1 = all'aperto. */
+export const roomAt = (cell: number): number =>
+  ROOMS.findIndex(({ area: [x0, x1, y0, y1] }) => cell % SIDE >= x0 && cell % SIDE <= x1 && Math.floor(cell / SIDE) >= y0 && Math.floor(cell / SIDE) <= y1);
+
+/**
+ * Il tavolo com'è in questo momento. Nella base è spento e valgono solo la griglia e le celle passate a `findPath`;
+ * il mondo lo accende mentre è aperto, ci mette ciò che ha costruito e dice dove stanno davvero le miniature spostate a mano.
+ */
+export const board = {
+  isOpen: false,
+  /** Celle coperte da ciò che il mondo ha aggiunto: stagno, cripta, orto, carro, tavoli in casa. */
+  walls: new Set<number>(),
+  /** Celle che erano di una miniatura e adesso sono libere. */
+  left: new Set<number>(),
+  /** Celle occupate adesso dalle altre miniature. */
+  taken: new Set<number>(),
+};
+
+const FURNITURE = new Set(ROOMS.flatMap(({ furniture }) => furniture.map(([cx, cy]) => cellOf(cx, cy))));
+
+/** Le pareti si attraversano solo dalla porta. */
+function canCross(from: number, to: number): boolean {
+  const room = roomAt(from);
+  if (room === roomAt(to)) return true;
+  return ROOMS.some(({ door: [inside, outside] }) => (from === inside && to === outside) || (from === outside && to === inside));
+}
+
 /**
  * Il percorso più corto con le regole del gioco: otto direzioni a costo uguale,
  * e in diagonale non si taglia l'angolo di una cella bloccata. Null = movimento rifiutato.
  */
 export function findPath(from: number, to: number, taken: ReadonlySet<number>): number[] | null {
-  const isFree = (cell: number): boolean => GRID[Math.floor(cell / SIDE)]![cell % SIDE] === '.' && !taken.has(cell);
+  const isFree = (cell: number): boolean => {
+    const isGrass = GRID[Math.floor(cell / SIDE)]![cell % SIDE] === '.';
+    if (!board.isOpen) return isGrass && !taken.has(cell);
+    const isFloor = (isGrass || (roomAt(cell) >= 0 && !FURNITURE.has(cell))) && !board.walls.has(cell);
+    return isFloor && !board.taken.has(cell) && (!taken.has(cell) || board.left.has(cell));
+  };
   if (to < 0 || from === to || !isFree(to)) return null;
   const before = new Map<number, number>([[from, from]]);
   const queue = [from];
@@ -302,7 +354,9 @@ export function findPath(from: number, to: number, taken: ReadonlySet<number>): 
       if (x + dx < 0 || y + dy < 0 || x + dx >= SIDE || y + dy >= SIDE) continue;
       const next = cell + dx + dy * SIDE;
       if (before.has(next) || !isFree(next)) continue;
-      if (dx !== 0 && dy !== 0 && !(isFree(cell + dx) && isFree(cell + dy * SIDE))) continue;
+      const isDiagonal = dx !== 0 && dy !== 0;
+      if (isDiagonal && !(isFree(cell + dx) && isFree(cell + dy * SIDE))) continue;
+      if (board.isOpen && (!canCross(cell, next) || (isDiagonal && roomAt(cell + dx) !== roomAt(cell + dy * SIDE)))) continue;
       before.set(next, cell);
       queue.push(next);
     }

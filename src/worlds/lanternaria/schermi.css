@@ -1,0 +1,286 @@
+/* LANTERNARIA su schermi stretti, bassi e in verticale. Va caricato per ultimo: qui si sposta ciò che gli altri fogli hanno messo. */
+
+@media (max-width: 1360px) and (min-aspect-ratio: 1/1) {
+  .lan-actions .w-key {
+    padding: 0 0.7rem;
+  }
+}
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='lanternaria'] {
+    --lan-inspector: 21rem;
+  }
+  .lan-window {
+    bottom: 10.8rem;
+  }
+  /* Più stretto: lo sportello aperto arriva fin qui. */
+  .lan-heading .lan-hint {
+    max-width: 10.6rem;
+  }
+  .lan-actions .w-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Schermo basso: le case arrivano fino al suggerimento, che lascia il posto. */
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) {
+  .lan-heading .lan-hint {
+    display: none;
+  }
+  .lan-notes:has(.lan-hint) {
+    display: block;
+  }
+  .lan-notes > :not(.lan-hint) {
+    display: none;
+  }
+}
+/* Telefono in orizzontale: le sette linguette si dividono l'altezza che c'è. Se non basta, la colonna scorre. */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='lanternaria'] {
+    --lan-bar: 3rem;
+    --lan-edge: 0.5rem;
+  }
+  .app[data-drawer='open']:has(.lan-bar) .hud-top .btn {
+    margin-top: calc(0.5rem - 2.3vh);
+  }
+  .lan-inspector,
+  .lan-tools {
+    top: calc(var(--lan-top) + var(--lan-bar) + 0.5rem);
+  }
+  .lan-tools {
+    bottom: var(--lan-low);
+    gap: 0;
+    padding: 0.2rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  /* Un po' più di 44 px: dove la colonna scorre, l'ultima voce resta tagliata a metà e si capisce che ce n'è altre. */
+  .lan-tools button {
+    gap: 0.1rem;
+    min-height: 2.9rem;
+  }
+  .lan-tools .lan-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+@media (max-height: 560px) and (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='lanternaria'] {
+    --lan-inspector: clamp(15rem, 34vw, 21rem);
+  }
+  .lan-window {
+    bottom: 4.6rem;
+  }
+  /* Il titolo finisce dove comincia la lanterna, che sta a metà della scena; stato e data passano nella scheda. */
+  .lan-heading h2 {
+    font-size: clamp(1rem, calc(((100vw - var(--lan-side) + env(safe-area-inset-left)) / 2 - var(--lan-x) - 3.4rem) / 4.75), clamp(1.8rem, 3.9vw, 2.6rem));
+  }
+  .lan-heading p,
+  .lan-status {
+    display: none;
+  }
+  .lan-notes,
+  .lan-notes > :not(.lan-hint) {
+    display: block;
+  }
+  /* Dal margine fino alla scheda, in fila con la barra in alto. */
+  .lan-actions {
+    left: calc((100% - var(--lan-side) + var(--lan-x)) / 2);
+    max-width: calc(100% - var(--lan-side) - var(--lan-x));
+  }
+}
+/* Qui il dado disegnato lascia il posto alle parole. */
+@media (max-height: 560px) and (max-width: 740px) and (min-aspect-ratio: 1/1) {
+  .lan-die {
+    display: none;
+  }
+  .lan-tags svg {
+    top: calc(50% - 0.7rem);
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+/* Scheda stretta: l'etichetta sale sopra ai dadi, che così restano in fila con le loro parole; i cartellini vanno a due a due. */
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1), (max-width: 30rem) {
+  .lan-tags {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lan-stats div {
+    grid-template-columns: 1fr;
+    padding: 0.7rem 0;
+  }
+}
+/* In verticale e sui telefoni i comandi si dividono la larghezza in parti uguali. */
+@media (max-aspect-ratio: 1/1), (max-height: 560px) and (max-width: 1150px) {
+  .lan-actions {
+    gap: 0.4rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.5rem;
+  }
+  .lan-die {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .lan-actions .w-controls {
+    flex: 1;
+    display: grid;
+    /* Più posto alle parole lunghe: l'ultima da «Smonta» diventa «Ricomponi». */
+    grid-template-columns: 1.2fr 0.95fr 0.85fr 1.25fr;
+    gap: 0.3rem;
+  }
+  .lan-actions .w-key {
+    justify-content: center;
+    padding: 0 0.1rem;
+    font-size: max(0.875rem, 14px);
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+/* Sul telefono sono sole parole, su due righe: alti quanto un dito, lasciano posto alla scena e non si confondono con le linguette. */
+@media (max-aspect-ratio: 1/1) and (max-width: 35rem), (max-height: 560px) and (max-width: 1150px) {
+  .lan-actions .w-key::before {
+    display: none;
+  }
+  .lan-page {
+    padding: 1.2rem 0 1.5rem;
+  }
+  .lan-page h3 {
+    margin-bottom: 0.7rem;
+    font-size: 1.6rem;
+  }
+}
+/* Il telefono più piccolo, di traverso: la scheda si stringe, e ogni comando prende lo spazio della sua parola più lunga. */
+@media (max-height: 560px) and (max-width: 620px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='lanternaria'] {
+    --lan-inspector: 13rem;
+    --lan-tools: 4.5rem;
+  }
+  .lan-tags {
+    grid-template-columns: 1fr;
+  }
+  .lan-actions {
+    padding: 0.3rem;
+  }
+  .lan-actions .w-controls {
+    grid-template-columns: 1.25fr 0.95fr 0.85fr 1.4fr;
+    gap: 0.25rem;
+  }
+  .lan-actions .w-key {
+    font-size: 13px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='lanternaria'] {
+    --lan-bar: 3.4rem;
+    /*
+     * Dove finisce la scena e cominciano i comandi. Con le barre del browser aperte un telefono è alto un quarto di meno:
+     * alla scheda restano comunque nove righe, e a cedere è la scena, che si ricompone in qualunque fascia.
+     */
+    --lan-split: clamp(36%, calc(100% - 24rem), 47.5%);
+  }
+  .lan-notes {
+    display: block;
+  }
+  .lan-status {
+    display: none;
+  }
+  .lan-bar {
+    /* In piedi i bottoni del sito sono due. */
+    right: calc(var(--edge) + 7.4rem);
+    padding: 0 0.9rem 0 0.3rem;
+  }
+  .lan-heading {
+    top: calc(var(--lan-top) + var(--lan-bar) + 0.8rem);
+  }
+  .lan-heading h2 {
+    font-size: min(1.95rem, 7.6vw, 4.1vh);
+  }
+  .lan-heading :is(p, .lan-hint) {
+    display: none;
+  }
+  .lan-window {
+    inset: calc(env(safe-area-inset-top) + var(--lan-bar) + 1rem) 0 calc(100.2% - var(--lan-split)) 0;
+  }
+  .lan-actions {
+    inset: var(--lan-split) var(--lan-x) auto;
+    translate: none;
+  }
+  .lan-tools {
+    inset: calc(var(--lan-split) + 4rem) var(--lan-x) auto;
+    width: auto;
+    display: flex;
+    gap: 0;
+    padding: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .lan-tools button {
+    flex: 1 0 auto;
+    gap: 0.1rem;
+    min-width: 44px;
+    min-height: 2.9rem;
+    padding: 0;
+    font-size: clamp(12px, 3.3vw, 15px);
+  }
+  .lan-inspector {
+    inset: calc(var(--lan-split) + 8.05rem) var(--lan-x) var(--lan-low);
+    width: auto;
+    padding: 6px;
+  }
+  .lan-inspector::before {
+    inset: 5px;
+  }
+  .lan-scroll {
+    padding-inline: 0.9rem;
+  }
+  .lan-tags {
+    grid-template-columns: 1fr 1fr;
+  }
+  .app[data-drawer='open']:has(.lan-bar) .hud-top .btn {
+    margin-top: 0.1rem;
+  }
+}
+/* Fra «Esci» e i due bottoni del sito il nome non ci sta: è già scritto grande qui sotto. Resta la lanterna, in fondo alla barra. */
+@media (max-width: 25rem) {
+  .lan-brand {
+    display: none;
+  }
+  .lan-logo {
+    margin-left: auto;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 385px) {
+  .lan-die {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .lan-actions .w-key {
+    font-size: 13px;
+  }
+}
+/* Il telefono più piccolo: le linguette scorrono, e quella tagliata a metà dice che ce n'è altre. */
+@media (max-aspect-ratio: 1/1) and (max-width: 345px) {
+  .lan-die {
+    display: none;
+  }
+  .lan-actions {
+    padding-left: 0.3rem;
+  }
+  .lan-tools button {
+    min-width: 3.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world[data-world='lanternaria'],
+  .world[data-world='lanternaria'] *,
+  .world[data-world='lanternaria'] ::before,
+  .world[data-world='lanternaria'] ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .lan-scroll {
+    scroll-behavior: auto;
+  }
+}

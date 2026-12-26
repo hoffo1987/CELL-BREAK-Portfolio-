@@ -42,7 +42,6 @@
 
   --chalk: #f8f6f0;
   --paper: #f0ece4;
-  --paper-line: #c1bdb5;
   --on-accent: #000;
   /* I grigi dei pannelli sono china e gesso mescolati: tengono la tinta del resto del sito. */
   --panel: color-mix(in oklab, var(--chalk) 4%, var(--ink));
@@ -83,7 +82,6 @@
     --bg: oklch(0.14 0.015 260);
     --chalk: oklch(0.972 0.008 90);
     --paper: oklch(0.945 0.012 88);
-    --paper-line: oklch(0.8 0.012 88);
   }
 }
 /* Testo leggibile sopra l'accento: nero o bianco secondo la luminosità. Senza colori relativi ci pensa state/theme.ts. */

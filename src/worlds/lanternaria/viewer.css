@@ -1,0 +1,64 @@
+/* Il visore: la schermata sta nella cornice dell'app, e la luce arriva da una lanterna appesa in alto a sinistra. */
+
+.lightbox[data-world='lanternaria'] {
+  --lan-brass: #d7b780;
+  --lb-back: #0c1512f7;
+  --lb-ink: #eeeadd;
+  --lb-face: #1f2c25;
+  --lb-line: #d7b78066;
+  --lb-font: 400 1.05rem/1.45 'Selawik', 'Segoe UI', system-ui, sans-serif;
+  --lb-radius: 8px;
+  --lb-edge: 0 0 0 1px #d7b780b3, 0 0 0 8px #16211d, 0 0 0 9px #d7b78073, 0 30px 80px #000a;
+}
+/* La stanza buia si scalda dall'angolo, poi si vede la schermata. */
+.lightbox[data-world='lanternaria']::backdrop {
+  background: radial-gradient(90vmax 70vmax at 6% -8%, #ffb95c4d, #a45c2338 38%, #0c151200 72%), #0c1512f7;
+}
+.lightbox[data-world='lanternaria'] .lb-slide {
+  position: relative;
+}
+/* La luce sfiora anche il vetro: un velo caldo sull'angolo, senza coprire niente. */
+.lightbox[data-world='lanternaria'] .lb-slide::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: min(calc(100cqw - 2 * var(--edge)), calc((100cqh - 2rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+  border-radius: 8px;
+  background: radial-gradient(60% 80% at 0 0, #ffb95c24, #ffb95c00);
+}
+.lightbox[data-world='lanternaria'] .lb-slide img {
+  grid-area: 1 / 1;
+}
+.lightbox[data-world='lanternaria'] .lb-bar {
+  background: linear-gradient(#0c151200, #0c1512f0 1.4rem);
+}
+.lightbox[data-world='lanternaria'] .lb-bar p {
+  font: 400 1.25rem/1.35 'Lanternaria Serif', 'Palatino Linotype', Palatino, Georgia, serif;
+  color: #f2ecda;
+}
+.lightbox[data-world='lanternaria'] .lb-bar span {
+  color: #d7b780;
+}
+.lightbox[data-world='lanternaria'] .lb-bar button {
+  transition: background 150ms, border-color 150ms, color 150ms;
+}
+.lightbox[data-world='lanternaria'] .lb-bar button:focus-visible:not(:disabled) {
+  background: #cfb17c;
+  border-color: #ebcea0;
+  color: #1d261f;
+}
+@media (hover: hover) {
+  .lightbox[data-world='lanternaria'] .lb-bar button:hover:not(:disabled) {
+    background: #cfb17c;
+    border-color: #ebcea0;
+    color: #1d261f;
+  }
+}
+.lightbox[data-world='lanternaria'] .lb-bar button:focus-visible {
+  outline: 2px solid #ebcea0;
+  outline-offset: 2px;
+}
+.lightbox[data-world='lanternaria'] .lb-bar button:active:not(:disabled) {
+  box-shadow: inset 0 2px 5px #0007;
+}

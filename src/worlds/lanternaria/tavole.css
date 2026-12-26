@@ -1,0 +1,433 @@
+/* LANTERNARIA, le tavole del manuale: incisioni in ottone che si disegnano una volta, quando si arriva a leggerle. */
+
+.lan-regole li + li {
+  margin-top: 2.7rem;
+}
+.lan-regole h4 {
+  font: 400 1.35rem/1.2 var(--lan-serif);
+  letter-spacing: -0.005em;
+  color: var(--lan-brass-pale);
+}
+.lan-regole h4 + p {
+  margin-top: 0.3rem;
+}
+
+.lan-fig {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1.1rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--lan-brass);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lan-fig text {
+  fill: var(--lan-brass-pale);
+  stroke: none;
+  font: 400 15px/1 var(--lan-serif);
+}
+.lan-faint {
+  stroke-opacity: 0.45;
+}
+.lan-line {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 640ms cubic-bezier(0.4, 0.2, 0.3, 1) calc(var(--at) * 1s);
+}
+[data-reveal]:not([data-seen]) .lan-line {
+  stroke-dashoffset: 1;
+}
+/* I puntini del percorso, uno dopo l'altro come sul tavolo. */
+.lan-dot {
+  fill: #ffe2b0;
+  stroke: none;
+  transition: opacity 80ms linear calc(var(--at) * 1s);
+}
+[data-reveal]:not([data-seen]) .lan-dot {
+  opacity: 0;
+}
+
+/* I bottoni che parlano con la scena. */
+.lan-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: max(2.75rem, 44px);
+  margin-top: 1.1rem;
+  padding: 0 1.1rem 0 0.9rem;
+  border: 1px solid #d7b78080;
+  border-radius: 8px;
+  background: #d7b78014;
+  color: var(--lan-brass-pale);
+  font-weight: 600;
+  transition: background 150ms, border-color 150ms, color 150ms, box-shadow 150ms;
+}
+.lan-key .lan-icon {
+  transition: rotate 320ms var(--lan-brake), fill 200ms;
+}
+.lan-key:active {
+  box-shadow: inset 0 2px 6px #0008;
+}
+.lan-key[aria-pressed='true'] {
+  background: #cfb17c;
+  border-color: #cfb17c;
+  color: #1d261f;
+}
+.lan-key[aria-pressed='true'] .lan-icon {
+  fill: #1d261f40;
+}
+@media (hover: hover) {
+  .lan-key:not([aria-pressed='true']):hover {
+    background: #d7b78029;
+    border-color: var(--lan-brass);
+  }
+}
+
+/* ------------------------------------------------------------ la mappa a pezzi */
+
+.lan-soil {
+  fill: #33271c;
+  stroke-opacity: 0.5;
+}
+.lan-ground {
+  fill: #20312a;
+  stroke-opacity: 0.6;
+}
+.lan-map #lan-chart {
+  stroke-width: 1.1;
+}
+.lan-river,
+.lan-lake {
+  stroke: #8fb9b5;
+}
+.lan-river {
+  stroke-width: 2.6;
+}
+.lan-lake {
+  fill: #8fb9b526;
+}
+.lan-road {
+  stroke-width: 1.7;
+  stroke-dasharray: 5 3.5;
+}
+.lan-home {
+  fill: #ffb95c59;
+}
+.lan-well {
+  fill: #ffb95c1f;
+  stroke: #ffd98a;
+}
+.lan-map text {
+  text-anchor: middle;
+  fill: #ffe3b6;
+}
+.lan-map .lan-token {
+  fill: #16211d;
+  stroke-width: 1;
+}
+.lan-note {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  color: #d3dace;
+}
+.lan-note + .lan-key {
+  margin-top: 0.7rem;
+}
+.lan-regole li[data-seen] .lan-tile {
+  animation: lan-dock var(--rise) cubic-bezier(0.25, 0.8, 0.35, 1) calc(var(--rank) * var(--gap)) backwards;
+}
+@keyframes lan-dock {
+  from {
+    translate: 0 46px;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  78% {
+    translate: 0 -2.5px;
+  }
+}
+
+/* ------------------------------------------------------------ il sotterraneo */
+
+#lan-hatch path {
+  stroke: #d7b7804d;
+  stroke-width: 1;
+}
+.lan-rock {
+  stroke: url(#lan-hatch);
+  stroke-width: 26;
+  stroke-linejoin: miter;
+}
+.lan-floor {
+  fill: #26362e;
+  stroke: none;
+}
+.lan-torch {
+  fill: var(--lan-fire);
+  stroke: none;
+  transition: opacity 260ms 380ms;
+}
+[data-reveal]:not([data-seen]) .lan-torch {
+  opacity: 0;
+}
+.lan-arrow {
+  stroke: #ffe2b0;
+  stroke-width: 1.8;
+}
+
+/* ------------------------------------------------------------ i segni delle celle */
+
+.lan-signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.lan-signs figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #d3dace;
+}
+.lan-good {
+  fill: #ffcc7859;
+  stroke: #ffd98a;
+  stroke-width: 2;
+}
+.lan-bad {
+  fill: #d9484a2e;
+  stroke: #ff9a88;
+  stroke-width: 2;
+}
+.lan-good,
+.lan-bad {
+  transition: opacity 180ms 460ms;
+}
+[data-reveal]:not([data-seen]) :is(.lan-good, .lan-bad) {
+  opacity: 0.15;
+}
+.lan-back {
+  stroke: #ff9a88;
+}
+.lan-pawn {
+  fill: var(--lan-cream);
+  stroke: none;
+}
+.lan-pawn ellipse {
+  fill: #8a5f38;
+  stroke: var(--lan-brass);
+}
+
+/* ------------------------------------------------------------ i sigilli */
+
+.lan-seals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 1.2rem;
+}
+.lan-seals li {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: #d3dace;
+}
+.lan-regole .lan-seals li + li {
+  margin-top: 0;
+}
+.lan-seals svg {
+  width: 3.9rem;
+  height: 3.9rem;
+  fill: none;
+  stroke: #f3cdb9;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.lan-seals .lan-wax {
+  fill: #7f2c27;
+  stroke: #b8574b;
+  stroke-width: 1.2;
+  transition: fill 260ms calc(var(--at) * 70ms), stroke 260ms calc(var(--at) * 70ms);
+}
+.lan-seals :is(.lan-eye, .lan-lash) {
+  transition: opacity 160ms calc(var(--at) * 70ms), scale 260ms var(--lan-brake) calc(var(--at) * 70ms);
+  transform-origin: 50% 25px;
+}
+.lan-seals .lan-eye {
+  opacity: 0;
+  scale: 1 0.1;
+}
+.lan-seals[data-lit='true'] {
+  .lan-wax {
+    fill: #b98a3e;
+    stroke: #ffe3b6;
+  }
+  .lan-eye {
+    opacity: 1;
+    scale: 1;
+    stroke: #1d261f;
+  }
+  .lan-lash {
+    opacity: 0;
+  }
+}
+/* La ceralacca si schiaccia quando la pagina arriva. */
+.lan-regole li[data-seen] .lan-seals svg {
+  animation: lan-stamp 240ms cubic-bezier(0.3, 0, 0.3, 1) calc(120ms + var(--at) * 110ms) backwards;
+}
+@keyframes lan-stamp {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+  70% {
+    scale: 0.94;
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ i mobili */
+
+.lan-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+.lan-rooms button {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.95rem 0.4rem 0.8rem;
+  border: 1px solid #d7b78059;
+  border-radius: 9px;
+  background: radial-gradient(5rem 4.2rem at 50% 40%, rgb(255 185 92 / var(--glow, 0)), #ffb95c00), #ffffff08;
+  color: var(--lan-text);
+  transition: --glow 220ms, border-color 220ms, color 220ms;
+}
+@property --glow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.lan-rooms svg {
+  width: 3.1rem;
+  height: 3.1rem;
+  fill: none;
+  stroke: var(--lan-brass);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 220ms;
+}
+.lan-rooms button:is(:focus, :active) {
+  --glow: 0.34;
+  border-color: var(--lan-brass);
+  color: #ffe3b6;
+}
+.lan-rooms button:is(:focus, :active) svg {
+  stroke: #ffe3b6;
+}
+@media (hover: hover) {
+  .lan-rooms button:hover {
+    --glow: 0.34;
+    border-color: var(--lan-brass);
+    color: #ffe3b6;
+  }
+  .lan-rooms button:hover svg {
+    stroke: #ffe3b6;
+  }
+}
+
+/* ------------------------------------------------------------ turni, formati, registro */
+
+.lan-token {
+  fill: #20312a;
+}
+.lan-ring {
+  stroke: #ffd98a;
+  stroke-width: 2.4;
+}
+.lan-ring path {
+  fill: #ffd98a;
+}
+.lan-regole li[data-seen] .lan-ring {
+  animation: lan-turn 700ms 120ms backwards;
+}
+@keyframes lan-turn {
+  0% {
+    translate: 0 0;
+  }
+  24% {
+    translate: 92px 0;
+  }
+  48% {
+    translate: 184px 0;
+  }
+  72% {
+    translate: 276px 0;
+  }
+}
+
+.lan-tags {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+.lan-regole .lan-tags li + li {
+  margin-top: 0;
+}
+.lan-tags li {
+  position: relative;
+  padding: 1rem 0 0.9rem 1.4rem;
+  font: 400 1.06rem/1 var(--lan-serif);
+  color: #283b31;
+  background: radial-gradient(circle at 0.72rem 50%, #0000 0.2rem, #6b4226 0.21rem 0.29rem, #0000 0.3rem), radial-gradient(circle at 0.72rem 50%, #0000 0.2rem, var(--lan-cream) 0.21rem);
+  clip-path: polygon(0.8rem 0, 100% 0, 100% 100%, 0.8rem 100%, 0 70%, 0 30%);
+}
+.lan-tags svg {
+  position: absolute;
+  right: 0.25rem;
+  top: calc(50% - 0.85rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  rotate: -14deg;
+  fill: none;
+  stroke: #a5352c;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.lan-regole li[data-seen] .lan-tags svg {
+  animation: lan-stamp 220ms cubic-bezier(0.3, 0, 0.3, 1) calc(160ms + var(--at) * 110ms) backwards;
+}
+
+/* Quattordici blocchi scorrono uno sull'altro: ne resta uno. */
+.lan-block {
+  fill: var(--lan-brass);
+  stroke: none;
+  translate: var(--shift) 0;
+  transition: translate 480ms cubic-bezier(0.5, 0, 0.3, 1) calc(160ms + var(--at) * 8ms);
+}
+[data-reveal]:not([data-seen]) .lan-block {
+  translate: 0 0;
+}
+.lan-limit {
+  stroke: #ff9a88;
+  stroke-dasharray: 3 4;
+}
+.lan-blocks text {
+  fill: #ffb3a4;
+}
+.lan-maps {
+  stroke-width: 1;
+}
+.lan-maps path {
+  transition: stroke-opacity 120ms linear calc(var(--at) * 7ms);
+}
+[data-reveal]:not([data-seen]) .lan-maps path {
+  stroke-opacity: 0.12;
+}

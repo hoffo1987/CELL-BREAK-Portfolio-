@@ -1,8 +1,16 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import './panel.css';
+import './pagine.css';
+import './tavole.css';
+import './viewer.css';
+import './schermi.css';
+import { CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
+import type { ShotName } from './copione';
+import { Die, Facts } from './dadi';
+import { BorderlessMap, CellSigns, CryptPlan, EMBLEMS, FileTags, Furniture, Glyph, PaintPot, SecretSeals, Story, TurnTrack } from './tavole';
 
 /** Le icone sono quelle dell'app: 24 px, tratto sottile. */
 const ICONS = {
@@ -13,24 +21,35 @@ const ICONS = {
   gruppo: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M18 8a3 3 0 0 1 0 6 M22 21v-2a4 4 0 0 0-3-3 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   bottega: 'M12 3a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 3z M9.2 9.6h5.6l1.2 7.4H8z M5 19.5c0-1.1 3.1-2 7-2s7 .9 7 2-3.1 2-7 2-7-.9-7-2z',
   master: 'm3 7 4 4 5-7 5 7 4-4-2 12H5z M6 22h12',
-  esci: 'M9 3H4v18h5 M9 12h12 m-5-5 5 5-5 5',
 } as const;
-type PageId = Exclude<keyof typeof ICONS, 'esci'>;
+type PageId = keyof typeof ICONS;
 
-const PAGES: readonly { id: PageId; label: string; heading: string }[] = [
-  { id: 'scheda', label: 'Scheda', heading: 'Scheda' },
-  { id: 'luoghi', label: 'Luoghi', heading: 'Luoghi visitati' },
-  { id: 'regole', label: 'Regole', heading: 'Come si gioca' },
-  { id: 'registro', label: 'Registro', heading: 'Dal registro' },
-  { id: 'gruppo', label: 'Gruppo', heading: 'Al tavolo' },
-  { id: 'bottega', label: 'Bottega', heading: 'Ferri del mestiere' },
-  { id: 'master', label: 'Master', heading: 'Note del master' },
+/** Ogni pagina ha il suo posto sul tavolo: `shot` è l'inquadratura del copione. */
+const PAGES: readonly { id: PageId; label: string; heading: string; shot: ShotName | '' }[] = [
+  { id: 'scheda', label: 'Scheda', heading: 'Scheda', shot: '' },
+  { id: 'luoghi', label: 'Luoghi', heading: 'Luoghi visitati', shot: 'strada' },
+  { id: 'regole', label: 'Regole', heading: 'Come si gioca', shot: 'confine' },
+  { id: 'registro', label: 'Registro', heading: 'Dal registro', shot: 'fuoco' },
+  { id: 'gruppo', label: 'Gruppo', heading: 'Al tavolo', shot: 'gruppo' },
+  { id: 'bottega', label: 'Bottega', heading: 'Ferri del mestiere', shot: 'vassoio' },
+  { id: 'master', label: 'Master', heading: 'Note del master', shot: 'master' },
 ];
+
+/** Dove va la camera a ogni regola. Alle ultime due si torna al tavolo, dove lavorano le mani. */
+const RULE_SHOTS: readonly (ShotName | '' | undefined)[] = [undefined, 'cripta', 'dado', 'segreto', 'casa', ''];
+/** Chi del progetto sta sotto quale miniatura: la parola che la scena riceve, e lo stemma. */
+const SEATED = [['io', EMBLEMS.guerriera], ['claude', EMBLEMS.mago], ['codex', EMBLEMS.chierica]] as const;
+/** I colori dei vasetti nel cassetto. */
+const PAINTS = ['#4a3b9e', '#b8322f', '#d9a23a', '#3f7a4a', '#7d889a', '#6b4226'];
 
 /** LANTERNARIA: la scheda è il tavolo dell'app. Barra in alto, ispettore a destra con le sue linguette, azioni in basso. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const scroller = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<PageId>('scheda');
+  /** La pagina più avanti a cui si è arrivati: fin lì le linguette restano brace. */
+  const [reached, setReached] = useState(0);
+  const isLive = controls.length > 0;
 
   useEffect(() => {
     const root = scroller.current!;
@@ -38,42 +57,57 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
     const mark = (): void => {
       // In fondo vince l'ultima pagina anche se è troppo corta per arrivare in cima.
       const isEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 4;
-      const line = root.getBoundingClientRect().top + root.clientHeight * 0.3;
-      const reached = pages.filter((page) => page.getBoundingClientRect().top <= line);
-      setCurrent((isEnd ? pages.at(-1)! : (reached.at(-1) ?? pages[0]!)).dataset.page as PageId);
+      // A metà altezza la camera sta già arrivando: la linguetta si accende con lei.
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.5;
+      const passed = pages.filter((page) => page.getBoundingClientRect().top <= line).length - 1;
+      const index = isEnd ? pages.length - 1 : Math.max(0, passed);
+      setCurrent(PAGES[index]!.id);
+      setReached((last) => Math.max(last, index));
     };
+    const sizes = new ResizeObserver(mark);
+    sizes.observe(root);
     root.addEventListener('scroll', mark, { passive: true });
-    return () => root.removeEventListener('scroll', mark);
+    return () => {
+      sizes.disconnect();
+      root.removeEventListener('scroll', mark);
+    };
   }, []);
 
+  // Sugli schermi bassi la fila delle linguette scorre: quella accesa resta in vista.
   useEffect(() => {
-    if (isExploded) scroller.current!.scrollTo(0, 0);
-  }, [isExploded]);
+    tools.current!.querySelector('[aria-current="true"]')!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [current]);
 
   const open = (id: PageId): void => scroller.current!.querySelector(`[data-page="${id}"]`)!.scrollIntoView({ block: 'start' });
   const page = (id: PageId, children: ReactNode): ReactNode => (
-    <section className={`lan-page lan-${id}`} data-page={id}>
+    <section className={`lan-page lan-${id}`} data-page={id} data-shot={PAGES.find((entry) => entry.id === id)!.shot}>
       <h3>{PAGES.find((entry) => entry.id === id)!.heading}</h3>
       {children}
     </section>
   );
 
-  const hint = controls.length > 0 && !isExploded && <p className="lan-hint">{project.interactiveHint}</p>;
+  const figures = [<BorderlessMap isLive={isLive} />, <CryptPlan />, <CellSigns />, <SecretSeals isLive={isLive} />, isLive && <Furniture />, <TurnTrack />, <FileTags />];
+  const hint = isLive && !isExploded && (
+    <div className="lan-hint">
+      <p>Prendi una miniatura e portala dove vuoi, anche in casa.</p>
+      <p>Trascina la lanterna: nel buio c'è chi si vede solo con lei.</p>
+    </div>
+  );
 
   return (
     <>
       <div className="lan-window" data-window />
 
       <header className="lan-bar">
+        <ExitButton dispatch={dispatch} className="lan-exit">
+          <Glyph d="M15 3h5v18h-5 M15 12H3 m5-5-5 5 5 5" />
+          Esci
+        </ExitButton>
         <Logo />
         <p className="lan-brand" aria-hidden="true">
           Lanternaria
         </p>
         <p className="lan-status">{project.status}</p>
-        <ExitButton dispatch={dispatch} className="lan-exit">
-          <Icon name="esci" />
-          Esci
-        </ExitButton>
       </header>
 
       <div className="lan-heading">
@@ -87,7 +121,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       <div className="lan-inspector">
         <div className="lan-scroll" data-scroll tabIndex={-1} ref={scroller}>
           {isExploded && (
-            <section className="lan-page lan-parts">
+            <section className="lan-page lan-parts" data-pieces>
               <h3>Pezzi sul tavolo</h3>
               <dl>
                 {project.explodedCallouts.map((part) => (
@@ -108,22 +142,17 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                 {hint}
               </div>
               <p className="lan-summary">{project.summary}</p>
-              <dl className="lan-stats">
-                {project.facts.map((fact) => (
-                  <div key={fact.label}>
-                    <dt>{fact.label}</dt>
-                    <dd>{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <Facts facts={project.facts} />
             </>,
           )}
           {page(
             'luoghi',
             <ul>
               {project.shots.map((shot, i) => (
-                <li key={shot.src}>
-                  <ShotImage shots={project.shots} index={i} />
+                <li key={shot.src} data-reveal>
+                  <div className="lan-view">
+                    <ShotImage shots={project.shots} index={i} />
+                  </div>
                   <p>{shot.alt}</p>
                 </li>
               ))}
@@ -132,10 +161,11 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           {page(
             'regole',
             <ul>
-              {project.features.map((feature) => (
-                <li key={feature.title}>
+              {project.features.map((feature, i) => (
+                <li key={feature.title} data-shot={RULE_SHOTS[i]} data-reveal>
                   <h4>{feature.title}</h4>
                   <p>{feature.text}</p>
+                  {figures[i]}
                 </li>
               ))}
             </ul>,
@@ -143,17 +173,22 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           {page(
             'registro',
             <ol>
-              {project.stories.map((story) => (
-                <li key={story}>{story}</li>
+              {project.stories.map((story, i) => (
+                <li key={story} data-reveal>
+                  <Story index={i} text={story} />
+                </li>
               ))}
             </ol>,
           )}
           {page(
             'gruppo',
-            <dl>
-              {project.credits.map((credit) => (
-                <div key={credit.who}>
-                  <dt>{credit.who}</dt>
+            <dl data-reveal>
+              {project.credits.map((credit, i) => (
+                <div key={credit.who} data-cue={SEATED[i]?.[0]}>
+                  <dt>
+                    {SEATED[i] && <Glyph d={SEATED[i][1]} />}
+                    {SEATED[i] ? <CueWord className="lan-cue">{credit.who}</CueWord> : credit.who}
+                  </dt>
                   <dd>{credit.did}</dd>
                 </div>
               ))}
@@ -161,15 +196,21 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           )}
           {page(
             'bottega',
-            <ul>
-              {project.stack.map((tool) => (
-                <li key={tool}>{tool}</li>
-              ))}
-            </ul>,
+            <>
+              <ul data-reveal>
+                {project.stack.map((tool, i) => (
+                  <li key={tool} style={{ '--at': i } as CSSProperties}>
+                    <PaintPot color={PAINTS[i % PAINTS.length]!} />
+                    {tool}
+                  </li>
+                ))}
+              </ul>
+              {isLive && <p className="lan-try">Nel cassetto ci sono miniature grezze: toccane una per dipingerla.</p>}
+            </>,
           )}
           {page(
             'master',
-            <>
+            <div data-reveal>
               <ul>
                 {project.limits.map((limit) => (
                   <li key={limit}>{limit}</li>
@@ -177,17 +218,19 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               </ul>
               <p className="lan-aside">{project.aside}</p>
               <Links project={project} />
-            </>,
+            </div>,
           )}
-          {ask}
-          <Pager project={project} dispatch={dispatch} />
+          <div data-shot="">
+            {ask}
+            <Pager project={project} dispatch={dispatch} />
+          </div>
         </div>
       </div>
 
-      <nav className="lan-tools" aria-label="Pagine della scheda">
-        {PAGES.map(({ id, label }) => (
-          <button key={id} type="button" aria-current={current === id} onClick={() => open(id)}>
-            <Icon name={id} />
+      <nav className="lan-tools" aria-label="Pagine della scheda" ref={tools}>
+        {PAGES.map(({ id, label }, i) => (
+          <button key={id} type="button" aria-current={current === id} data-ember={i <= reached} style={{ '--at': i } as CSSProperties} onClick={() => open(id)}>
+            <Glyph d={ICONS[id]} />
             {label}
           </button>
         ))}
@@ -198,14 +241,6 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
       </div>
     </>
-  );
-}
-
-function Icon({ name }: { name: keyof typeof ICONS }) {
-  return (
-    <svg className="lan-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={ICONS[name]} />
-    </svg>
   );
 }
 
@@ -222,40 +257,5 @@ function Logo() {
       </g>
       <path d="M22 48h20v4H22z" fill="#6b5a3a" />
     </svg>
-  );
-}
-
-/** L'ultimo tiro, letto dal dado sul disco. Il numero lo scrive il CSS da `--tiro`; per chi ascolta lo dice una riga nascosta. */
-function Die() {
-  const face = useRef<HTMLSpanElement>(null);
-  const [result, setResult] = useState('');
-
-  useEffect(() => {
-    const world = face.current!.closest<HTMLElement>('.world')!;
-    const read = (): number => Math.round(Number(world.style.getPropertyValue('--tiro')) * 20);
-    let last = read();
-    const observer = new MutationObserver(() => {
-      const value = read();
-      if (value === last) return;
-      // Da zero si parte: è la faccia che il dado mostra entrando, non un tiro.
-      if (last > 0 && value > 0) setResult(`È uscito ${value}`);
-      last = value;
-    });
-    observer.observe(world, { attributeFilter: ['style'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <>
-      <span className="lan-die" aria-hidden="true" ref={face}>
-        <svg viewBox="0 0 48 48">
-          <path d="M24 3 42 13.5v21L24 45 6 34.5v-21z" />
-          <path d="M24 9.5 9 34h30z M24 3v6.5 M6 13.5l18-4 18 4 M9 34l-3 .5 M39 34l3 .5 M9 34 6 13.5 M39 34l3-20.5 M9 34l15 11 15-11" />
-        </svg>
-      </span>
-      <span className="visually-hidden" role="status">
-        {result}
-      </span>
-    </>
   );
 }

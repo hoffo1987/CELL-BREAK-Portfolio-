@@ -1,4 +1,7 @@
-/* LANTERNARIA: verdi, ottone, righe e misure dell'app vera. `--luce` è la fiamma, `--tiro` l'ultimo dado (tiro / 20). */
+/*
+ * LANTERNARIA: verdi, ottone, righe e misure dell'app vera. Qui la cornice; le pagine stanno in `pagine.css`, le incisioni in `tavole.css`.
+ * Dalla scena arrivano `--luce` (la fiamma), `--vicino` (quanto la lanterna sta accosto alla scheda) e `--tiro` (l'ultimo dado / 20).
+ */
 
 .world[data-world='lanternaria'] {
   --lan-panel: #141f1cf2;
@@ -6,21 +9,27 @@
   --lan-line: #ffffff1c;
   --lan-line-strong: #ffffff2e;
   --lan-text: #eeeadd;
-  --lan-muted: #a6b2a7;
+  --lan-muted: #aebaaf;
   --lan-brass: #d7b780;
   --lan-brass-pale: #ebcea0;
-  --lan-ink: #2d281e;
   --lan-title: #f2ecda;
   --lan-cream: #eeeadd;
+  --lan-fire: #ffb95c;
   --lan-serif: 'Lanternaria Serif', 'Palatino Linotype', Palatino, Georgia, serif;
+  --lan-sans: 'Selawik', 'Segoe UI', system-ui, sans-serif;
+  --lan-brake: cubic-bezier(0.16, 1, 0.3, 1);
   --lan-edge: clamp(0.75rem, 1.6vw, 1.6rem);
+  /* Il margine, più la tacca e la barra del telefono dove ci sono. */
+  --lan-x: max(var(--lan-edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  --lan-top: calc(env(safe-area-inset-top) + var(--lan-edge));
+  --lan-low: max(var(--lan-edge), env(safe-area-inset-bottom));
   --lan-bar: 3.9rem;
   --lan-tools: 5.1rem;
   --lan-inspector: clamp(21rem, 32vw, 29rem);
   /* Tutto ciò che sta a destra della scena. */
-  --lan-side: calc(var(--lan-edge) + var(--lan-tools) + 0.7rem + var(--lan-inspector) + 0.9rem);
+  --lan-side: calc(var(--lan-x) + var(--lan-tools) + 0.7rem + var(--lan-inspector) + 0.9rem);
   color: var(--lan-text);
-  font: 400 1rem/1.55 'Selawik', 'Segoe UI', system-ui, sans-serif;
+  font: 400 1rem/1.55 var(--lan-sans);
 }
 .world[data-world='lanternaria'] :is(.lan-bar, .lan-inspector, .lan-tools, .lan-actions) {
   background: var(--lan-panel);
@@ -33,22 +42,32 @@
   outline-offset: 2px;
   box-shadow: none;
 }
+.lan-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 /* ------------------------------------------------------------ dove stanno le cose */
 
 .lan-window {
   position: absolute;
-  inset: calc(var(--lan-edge) + var(--lan-bar) + 0.8rem) var(--lan-side) 9rem 0;
+  inset: calc(var(--lan-top) + var(--lan-bar) + 0.8rem) var(--lan-side) 9rem env(safe-area-inset-left);
 }
 .lan-bar {
   position: absolute;
-  /* A destra restano i due bottoni del sito. */
-  inset: var(--lan-edge) calc(var(--edge) + 7.4rem) auto var(--lan-edge);
+  /* A destra restano i tre bottoni del sito. */
+  inset: var(--lan-top) calc(var(--edge) + 11.5rem) auto var(--lan-x);
   height: var(--lan-bar);
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0 0.6rem 0 1.2rem;
+  padding: 0 1.3rem 0 0.55rem;
 }
 .lan-logo {
   height: 2rem;
@@ -65,41 +84,33 @@
   color: #ece5d0;
 }
 .lan-status {
-  flex: 1;
-  margin-left: 0.4rem;
-  padding-left: 1.1rem;
-  border-left: 1px solid var(--lan-line-strong);
+  margin-left: auto;
   color: var(--lan-muted);
   font-size: 0.95rem;
 }
+/* Il primo della barra: in ogni mondo da qui si torna alla base. */
 .lan-exit {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   min-height: max(2.75rem, 44px);
-  padding: 0 1rem;
+  margin-right: 0.45rem;
+  padding: 0 1rem 0 0.7rem;
+  background: var(--lan-raised);
+  border: 1px solid var(--lan-line);
   border-radius: 8px;
   color: var(--lan-text);
   font-weight: 600;
-}
-.lan-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Il nome della scena, come nell'app: prima riga chiara, seconda in corsivo d'ottone. */
 .lan-heading {
   position: absolute;
-  left: calc(var(--lan-edge) + 0.5rem);
-  top: calc(var(--lan-edge) + var(--lan-bar) + 1.5rem);
+  left: calc(var(--lan-x) + 0.5rem);
+  top: calc(var(--lan-top) + var(--lan-bar) + 1.5rem);
   text-shadow: 0 1px 14px #0a1226, 0 0 3px #0a122699;
-  opacity: calc(1 - var(--scosta, 0));
+  /* Sparisce un po' prima che la camera arrivi: gli ultimi momenti lascerebbero un'ombra di testo sulla scena. */
+  opacity: calc(1 - var(--scosta, 0) * 1.2);
 }
 .lan-heading h2 {
   font: 400 clamp(2.6rem, 3.9vw, 4rem)/0.98 var(--lan-serif);
@@ -109,7 +120,7 @@
 .lan-heading em {
   display: block;
   margin-top: 0.12em;
-  font-size: 0.6em;
+  font-size: max(0.6em, 12px);
   letter-spacing: -0.02em;
   color: #dbbd87;
 }
@@ -121,27 +132,39 @@
 .lan-heading .lan-hint {
   max-width: 15rem;
   margin-top: 1rem;
-  padding-top: 0.9rem;
+  padding-top: 0.4rem;
   border-top: 1px solid #d7b78059;
   font-size: 0.95rem;
   line-height: 1.45;
+}
+.lan-heading .lan-hint p {
+  margin-top: 0.5rem;
 }
 
 /* ------------------------------------------------------------ l'ispettore */
 
 .lan-inspector {
   position: absolute;
-  inset: calc(var(--lan-edge) + var(--lan-bar) + 0.9rem) calc(var(--lan-edge) + var(--lan-tools) + 0.7rem) var(--lan-edge) auto;
+  inset: calc(var(--lan-top) + var(--lan-bar) + 0.9rem) calc(var(--lan-x) + var(--lan-tools) + 0.7rem) var(--lan-low) auto;
   width: var(--lan-inspector);
-  overflow: clip;
-  transition: transform 180ms ease-out, opacity 180ms ease-out;
+  padding: 9px;
 }
-/* La lanterna sta a sinistra: quando si accende scalda il bordo del pannello. */
+/* La lanterna sta dalla parte della scena: accesa scalda il bordo del pannello, e di più se ce la si porta accosto. */
 .world[data-world='lanternaria'] .lan-inspector {
   background:
-    linear-gradient(90deg, rgb(255 179 71 / calc(var(--luce, 0) * 0.16)), #ffb34700 9rem),
+    linear-gradient(90deg, rgb(255 179 71 / calc(var(--luce, 0) * (0.1 + var(--vicino, 0) * 0.19))), #ffb34700 calc(7rem + var(--vicino, 0) * 14rem)),
     var(--lan-panel);
-  border-left-color: rgb(255 206 140 / calc(0.12 + var(--luce, 0) * 0.55));
+  border-left-color: rgb(255 206 140 / calc(0.12 + var(--luce, 0) * (0.35 + var(--vicino, 0) * 0.5)));
+}
+/* Il filo d'ottone intarsiato, con gli angoli scavati come sulle targhe. */
+.lan-inspector::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  pointer-events: none;
+  border: 16px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23d7b780' stroke-opacity='.5'%3E%3Cpath d='M14.5.5h19a13 13 0 0 0 14 14v19a13 13 0 0 0-14 14h-19a13 13 0 0 0-14-14v-19a13 13 0 0 0 14-14z'/%3E%3Cpath d='m4.5 2 2.5 2.5L4.5 7 2 4.5zm39 0L46 4.5 43.5 7 41 4.5zm0 39 2.5 2.5-2.5 2.5-2.5-2.5zm-39 0L7 43.5 4.5 46 2 43.5z' fill='%23d7b780' stroke='none' fill-opacity='.7'/%3E%3C/svg%3E") 16 / 16px stretch;
 }
 .lan-scroll {
   height: 100%;
@@ -150,199 +173,17 @@
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: #47574c transparent;
-  padding: 0 1.7rem 1.7rem;
+  padding: 0 1.3rem 1.3rem;
   outline: none;
-}
-.lan-page {
-  padding: 1.6rem 0 1.9rem;
-}
-.lan-page + .lan-page {
-  border-top: 1px solid var(--lan-line);
-}
-.lan-page h3 {
-  font: 400 1.75rem/1.1 var(--lan-serif);
-  letter-spacing: -0.015em;
-  color: var(--lan-title);
-  margin-bottom: 1rem;
-}
-.lan-summary {
-  font-size: 1.08rem;
-}
-/* Stato, date e istruzioni: entrano qui quando accanto alla scena non c'è posto. */
-.lan-notes {
-  display: none;
-  margin: -0.3rem 0 1.1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #d7b78059;
-  color: #d3dace;
-}
-.lan-notes .lan-hint {
-  margin-top: 0.6rem;
-  color: var(--lan-brass-pale);
-}
-
-/* I punteggi della scheda del personaggio. */
-.lan-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  margin-top: 1.4rem;
-}
-.lan-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.85rem 0.95rem 0.75rem;
-  background: var(--lan-raised);
-  border: 1px solid var(--lan-line);
-  border-radius: 8px;
-}
-.lan-stats dd {
-  font: 400 1.3rem/1.15 var(--lan-serif);
-  color: var(--lan-brass-pale);
-}
-.lan-stats dt {
-  color: var(--lan-muted);
-  font-size: 0.94rem;
-  line-height: 1.3;
-}
-
-/* Le schermate come la mappa piccola dell'app: immagine e nome del posto nella stessa cornice. */
-.lan-luoghi ul {
-  display: grid;
-  gap: 0.9rem;
-}
-.lan-luoghi li {
-  padding: 5px;
-  background: var(--lan-raised);
-  border: 1px solid var(--lan-line-strong);
-  border-radius: 10px;
-}
-.lan-luoghi img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.lan-luoghi p {
-  padding: 0.55rem 0.5rem 0.45rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-
-.lan-regole li + li {
-  margin-top: 1.15rem;
-}
-.lan-regole h4 {
-  font: 400 1.22rem/1.25 var(--lan-serif);
-  color: var(--lan-brass-pale);
-}
-.lan-regole p {
-  margin-top: 0.15rem;
-}
-
-/* Il registro della sessione: una riga di tempo a sinistra, un segno per voce. */
-.lan-registro ol {
-  display: grid;
-  gap: 1.2rem;
-  margin-left: 0.3rem;
-  padding-left: 1.35rem;
-  border-left: 1px solid var(--lan-line-strong);
-}
-.lan-registro li {
-  position: relative;
-}
-.lan-registro li::before {
-  content: '';
-  position: absolute;
-  left: calc(-1.35rem - 5px);
-  top: 0.5em;
-  width: 9px;
-  height: 9px;
-  rotate: 45deg;
-  background: var(--lan-brass);
-}
-
-/* Le carte del gruppo: la prima è di chi guarda la scheda, con il bordo d'ottone. */
-.lan-gruppo dl {
-  display: grid;
-  gap: 0.45rem;
-}
-.lan-gruppo div {
-  padding: 0.75rem 0.95rem 0.8rem;
-  border: 1px solid var(--lan-line);
-  border-radius: 9px;
-}
-.lan-gruppo div:first-child {
-  border-color: #d7b78099;
-  background: #d7b78014;
-}
-.lan-gruppo dt,
-.lan-parts dt {
-  font-weight: 600;
-  color: var(--lan-title);
-}
-
-/* Il catalogo della bottega, nell'app, è l'unica pagina chiara. */
-.lan-bottega {
-  margin: 0 -1.7rem;
-  padding-inline: 1.7rem;
-  background: var(--lan-cream);
-  color: #283b31;
-}
-.lan-bottega h3 {
-  color: #283b31;
-}
-.lan-bottega ul {
-  columns: 2;
-  column-gap: 1.6rem;
-}
-.lan-bottega li {
-  break-inside: avoid;
-  padding: 0.42rem 0;
-  border-bottom: 1px solid #283b3133;
-}
-
-.lan-master li {
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--lan-line);
-}
-.lan-master li:first-child {
-  padding-top: 0;
-}
-.lan-aside {
-  margin-top: 1.3rem;
-  font: italic 400 1.4rem/1.3 var(--lan-serif);
-  color: var(--lan-brass-pale);
-}
-
-.lan-parts {
-  animation: lan-in 180ms ease-out;
-}
-.lan-parts div {
-  padding: 0.55rem 0;
-  border-bottom: 1px solid var(--lan-line);
-}
-.lan-parts div:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.lan-parts dt {
-  color: var(--lan-brass-pale);
-}
-@keyframes lan-in {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
+  /* Righe e figure entrano ed escono dalla cornice senza tagli netti. */
+  mask-image: linear-gradient(#0000, #000 0.8rem calc(100% - 0.8rem), #0000);
 }
 
 /* ------------------------------------------------------------ linguette */
 
 .lan-tools {
   position: absolute;
-  inset: calc(var(--lan-edge) + var(--lan-bar) + 0.9rem) var(--lan-edge) auto auto;
+  inset: calc(var(--lan-top) + var(--lan-bar) + 0.9rem) var(--lan-x) auto auto;
   width: var(--lan-tools);
   display: grid;
   gap: 0.25rem;
@@ -350,6 +191,7 @@
   transition: opacity 180ms;
 }
 .lan-tools button {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -357,28 +199,53 @@
   min-height: 3.6rem;
   border: 1px solid transparent;
   border-radius: 9px;
-  color: #c3ccc2;
+  color: #b9c3b8;
   font-size: max(0.875rem, 14px);
   line-height: 1.1;
+  transition: color 220ms, border-color 220ms;
+}
+/* Ogni linguetta è un lume: spento, brace dove si è già passati, acceso dove si è. */
+.lan-tools button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(3.4rem 3rem at 50% 34%, #ffb95c4d, #ffb95c12 70%, #ffb95c0a);
+  opacity: 0;
+  transition: opacity 260ms;
+}
+.lan-tools .lan-icon {
+  position: relative;
+  transition: fill 220ms, filter 260ms, stroke 220ms;
+}
+.lan-tools button[data-ember='true'] .lan-icon {
+  stroke: #dba566;
 }
 .lan-tools button[aria-current='true'] {
-  color: var(--lan-brass-pale);
-  background: #d7b7801c;
+  color: #ffe3b6;
   border-color: #d7b78066;
+}
+.lan-tools button[aria-current='true']::before {
+  opacity: 1;
+}
+.lan-tools button[aria-current='true'] .lan-icon {
+  stroke: #ffe3b6;
+  fill: #ffb95c40;
+  filter: drop-shadow(0 0 5px #ffa94dcc);
 }
 
 /* ------------------------------------------------------------ azioni */
 
 .lan-actions {
   position: absolute;
-  bottom: var(--lan-edge);
-  left: calc((100% - var(--lan-side)) / 2);
+  bottom: var(--lan-low);
+  /* A metà della scena libera, che comincia dopo la tacca. */
+  left: calc((100% - var(--lan-side) + env(safe-area-inset-left)) / 2);
   translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 0.7rem;
   padding: 0.45rem 0.5rem 0.45rem 0.8rem;
-  transition: opacity 180ms, transform 180ms ease-out;
 }
 .lan-die {
   position: relative;
@@ -449,7 +316,7 @@
 .lan-actions .w-key:last-child {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 3z M9.2 9.6h5.6l1.2 7.4H8z M5 19.5c0-1.1 3.1-2 7-2s7 .9 7 2-3.1 2-7 2-7-.9-7-2z'/%3E%3C/svg%3E");
 }
-.lan-actions .w-key[aria-pressed='true'] {
+.lan-actions .w-key:is([aria-pressed='true'], [data-on='true']) {
   border-color: #d7b78099;
   color: var(--lan-brass-pale);
 }
@@ -460,17 +327,22 @@
   font-weight: 600;
 }
 .lan-actions .w-key:active {
-  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px #0007;
 }
 @media (hover: hover) {
   .lan-exit:hover,
-  .lan-tools button:not([aria-current='true']):hover,
   .lan-actions .w-key:hover,
   .world[data-world='lanternaria'] .w-pager button:hover {
     background: #ffffff1a;
   }
   .lan-actions .w-key:first-child:not(:last-child):hover {
     background: #e0c594;
+  }
+  .lan-tools button:hover {
+    color: #ffe3b6;
+  }
+  .lan-tools button:not([aria-current='true']):hover::before {
+    opacity: 0.45;
   }
 }
 
@@ -488,8 +360,8 @@
   gap: 0.6rem;
   padding-top: 1.7rem;
 }
-.world[data-world='lanternaria'] .lan-master + .w-pager {
-  border-top: 1px solid var(--lan-line);
+.world[data-world='lanternaria'] .ask + .w-pager {
+  padding-top: 1rem;
 }
 .world[data-world='lanternaria'] .w-pager button {
   min-height: 4rem;
@@ -502,7 +374,7 @@
 }
 .world[data-world='lanternaria'] .w-pager small {
   display: block;
-  font: 400 max(0.9rem, 14px) / 1.4 'Selawik', 'Segoe UI', system-ui, sans-serif;
+  font: 400 max(0.9rem, 14px) / 1.4 var(--lan-sans);
   color: var(--lan-muted);
 }
 .world[data-world='lanternaria'] .ask {
@@ -521,7 +393,7 @@
   border: 0;
   border-radius: 8px;
   corner-shape: round;
-  font: 600 1rem/1.3 'Selawik', 'Segoe UI', system-ui, sans-serif;
+  font: 600 1rem/1.3 var(--lan-sans);
 }
 .world[data-world='lanternaria'] .ask :is(input, .ask-ideas button) {
   background: #101917;
@@ -551,221 +423,62 @@
   font: 600 1rem/1.4 'Selawik', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* I due bottoni del sito proseguono la barra del tavolo. */
+/* I due bottoni del sito proseguono la barra del tavolo, alla stessa altezza. */
 .app[data-drawer='open']:has(.lan-bar) .hud-top .btn {
   --face: #141f1cf2;
   --label: #eeeadd;
   border: 1px solid #ffffff1c;
   border-radius: 10px;
   corner-shape: round;
-  margin-top: 0.6rem;
+  margin-top: calc(clamp(0.75rem, 1.6vw, 1.6rem) + 0.45rem - 2.3vh);
 }
 
 /* ------------------------------------------------------------ entrata e uscita */
 
-.world[data-world='lanternaria'][data-open='false'] :is(.lan-inspector, .lan-tools, .lan-actions, .lan-bar, .lan-heading) {
-  opacity: 0;
-}
-.world[data-world='lanternaria'][data-open='false'] .lan-inspector {
-  transform: translateX(10px);
-}
+/* Si apparecchia: scende la barra, la scheda esce da sotto le linguette, i lumi si accendono in fila, salgono i comandi. */
 .lan-bar,
+.lan-actions {
+  transition: opacity 260ms ease-out, transform 420ms var(--lan-brake);
+}
+.lan-actions {
+  transition-delay: 240ms;
+}
 .lan-heading {
   transition: opacity 180ms;
 }
-
-/* ------------------------------------------------------------ schermi piccoli */
-
-@media (max-width: 1360px) and (min-aspect-ratio: 1/1) {
-  .lan-actions .w-key {
-    padding: 0 0.7rem;
+.lan-inspector {
+  clip-path: inset(-60px);
+  transition: clip-path 460ms var(--lan-brake) 80ms, transform 460ms var(--lan-brake) 80ms;
+}
+.lan-tools {
+  transition: opacity 200ms 60ms;
+}
+.world[data-world='lanternaria'][data-open='true'] .lan-tools .lan-icon {
+  animation: lan-kindle 260ms ease-out calc(200ms + var(--at) * 55ms) backwards;
+}
+@keyframes lan-kindle {
+  from {
+    opacity: 0.15;
+    stroke: var(--lan-fire);
+  }
+  45% {
+    opacity: 1;
+    stroke: #ffe3b6;
   }
 }
-@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .world[data-world='lanternaria'] {
-    --lan-inspector: 21rem;
-  }
-  .lan-window {
-    bottom: 10.8rem;
-  }
-  /* Più stretto: lo sportello aperto arriva fin qui. */
-  .lan-heading .lan-hint {
-    max-width: 10.6rem;
-  }
-  .lan-actions .w-controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
+/* A sparecchiare si fa prima. */
+.world[data-world='lanternaria'][data-open='false'] :is(.lan-bar, .lan-inspector, .lan-tools, .lan-actions, .lan-heading) {
+  transition: opacity 150ms ease-in, clip-path 170ms ease-in, transform 170ms ease-in;
+  opacity: 0;
 }
-/* Schermo basso: le case arrivano fino al suggerimento, che lascia il posto. */
-@media (max-height: 640px) and (min-aspect-ratio: 1/1) {
-  .lan-heading .lan-hint {
-    display: none;
-  }
-  .lan-notes:has(.lan-hint) {
-    display: block;
-  }
-  .lan-notes :not(.lan-hint) {
-    display: none;
-  }
+.world[data-world='lanternaria'][data-open='false'] .lan-bar {
+  transform: translateY(-1.2rem);
 }
-/* Telefono in orizzontale: le sette linguette si dividono l'altezza che c'è. Se non basta, la colonna scorre. */
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .world[data-world='lanternaria'] {
-    --lan-bar: 3rem;
-  }
-  .lan-tools {
-    bottom: var(--lan-edge);
-    gap: 0;
-    padding: 0.25rem;
-    overflow-y: auto;
-    scrollbar-width: none;
-    pointer-events: auto;
-  }
-  .lan-tools button {
-    gap: 0.1rem;
-    min-height: 2.75rem;
-  }
-  .lan-tools .lan-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
+.world[data-world='lanternaria'][data-open='false'] .lan-actions {
+  transform: translateY(1.2rem);
 }
-@media (max-height: 560px) and (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .world[data-world='lanternaria'] {
-    --lan-inspector: clamp(15rem, 34vw, 21rem);
-  }
-  .lan-window {
-    bottom: 6.8rem;
-  }
-  /* Il titolo si fa piccolo per non coprire la lanterna; la data passa nella scheda. */
-  .lan-heading h2 {
-    font-size: clamp(1.8rem, 3.9vw, 2.6rem);
-  }
-  .lan-heading p {
-    display: none;
-  }
-  .lan-notes,
-  .lan-notes :not(.lan-hint) {
-    display: block;
-  }
-  .lan-actions {
-    max-width: calc(100% - var(--lan-side) - var(--lan-edge));
-  }
-}
-/* Icona sopra e parola sotto, come le linguette: così i quattro comandi stanno in una riga. */
-@media (max-aspect-ratio: 1/1), (max-height: 560px) and (max-width: 1150px) {
-  .lan-die {
-    width: 2.6rem;
-    height: 2.6rem;
-  }
-  .lan-actions .w-controls {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1.25fr 1fr 1fr 1fr;
-  }
-  .lan-actions .w-key {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.2rem;
-    min-height: 4.2rem;
-    padding: 0.3rem 0.2rem;
-    font-size: max(0.875rem, 14px);
-    line-height: 1.15;
-    text-align: center;
-    white-space: normal;
-    text-wrap: balance;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .world[data-world='lanternaria'] {
-    --lan-bar: 3.4rem;
-    /* Dove finisce la scena e cominciano i comandi. */
-    --lan-split: 47.5%;
-  }
-  .lan-notes {
-    display: block;
-  }
-  .lan-status {
-    display: none;
-  }
-  .lan-exit {
-    margin-left: auto;
-  }
-  .lan-bar {
-    padding: 0 0.2rem 0 0.8rem;
-  }
-  .lan-heading {
-    top: calc(var(--lan-edge) + var(--lan-bar) + 0.8rem);
-  }
-  .lan-heading h2 {
-    font-size: 2.1rem;
-  }
-  .lan-heading p {
-    display: none;
-  }
-  .lan-window {
-    inset: calc(var(--lan-bar) + 1rem) 0 calc(100.2% - var(--lan-split)) 0;
-  }
-  .lan-actions {
-    inset: var(--lan-split) var(--lan-edge) auto;
-    translate: none;
-    gap: 0.4rem;
-    padding: 0.35rem 0.35rem 0.35rem 0.6rem;
-  }
-  .lan-tools {
-    inset: calc(var(--lan-split) + 5.5rem) var(--lan-edge) auto;
-    width: auto;
-    display: flex;
-    gap: 0;
-    padding: 0.3rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    pointer-events: auto;
-  }
-  .lan-tools button {
-    flex: 1 0 auto;
-    min-height: 3.1rem;
-    padding: 0 0.25rem;
-  }
-  .lan-inspector {
-    inset: calc(var(--lan-split) + 9.8rem) var(--lan-edge) var(--lan-edge);
-    width: auto;
-  }
-  .lan-scroll {
-    padding-inline: 1.2rem;
-  }
-  .lan-bottega {
-    margin-inline: -1.2rem;
-    padding-inline: 1.2rem;
-  }
-}
-/* Accanto ai due bottoni del sito «Esci» ci sta solo senza il nome, che è già scritto grande qui sotto. */
-@media (max-width: 25rem) {
-  .lan-brand {
-    display: none;
-  }
-}
-/* Sette voci in fila non ci stanno: quattro sopra e tre sotto, tutte in vista. */
-@media (max-aspect-ratio: 1/1) and (max-width: 385px) {
-  .lan-tools {
-    flex-wrap: wrap;
-  }
-  .lan-tools button {
-    flex: 1 0 24%;
-    min-height: 44px;
-  }
-  .lan-inspector {
-    inset-block-start: calc(var(--lan-split) + 5.5rem + 88px + 1.3rem);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lan-inspector,
-  .lan-parts {
-    transition: none;
-    animation: none;
-  }
-  .lan-scroll {
-    scroll-behavior: auto;
-  }
+.world[data-world='lanternaria'][data-open='false'] .lan-inspector {
+  opacity: 1;
+  clip-path: inset(-60px -60px -60px 100%);
+  transform: translateX(2rem);
 }
