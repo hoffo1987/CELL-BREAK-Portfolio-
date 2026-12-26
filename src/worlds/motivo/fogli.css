@@ -1,0 +1,412 @@
+/* Quello che sta appeso sotto il titolo: i conti, la crepa ricucita, le stampe, i pezzi, la locandina, cosa manca. */
+
+.mo h3 {
+  font-size: 2.6em;
+  line-height: 1;
+  text-shadow: 0 2px 0 #04090c;
+}
+
+/* ------------------------------------------------------------ i conti: ogni cifra ha il suo disegno, contato davvero */
+
+.mo-conti {
+  margin-top: 2.1rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  text-shadow: 0 2px 0 #04090c;
+}
+.mo-conti div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.mo-conti dt {
+  max-width: 7.6rem;
+  font-size: 0.95em;
+  line-height: 1.22;
+}
+.mo-conti div:last-child dt {
+  max-width: 11.5rem;
+}
+.mo-conti dd {
+  font-size: clamp(2.8rem, 3.7vw, 4.6rem);
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.mo-conti svg {
+  display: block;
+  height: 3.9rem;
+  margin-bottom: 0.35rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--mo-spago);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #04090c);
+}
+/* Nove lune, una a notte, dalla falce alla piena. */
+.mo-lune circle {
+  fill: #1c2a33;
+}
+.mo-lune path {
+  fill: #f3e2b4;
+  stroke: none;
+  transition: scale 260ms var(--mo-molla) calc(var(--mo-quando) + var(--i) * 48ms);
+}
+.mo-conti:not([data-seen]) .mo-lune path {
+  scale: 0;
+}
+/* Una tacca per passo, caricate a molla. */
+@property --mo-carica {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+.mo-ghiera circle:first-child {
+  stroke: var(--mo-oro);
+  stroke-width: 7;
+  stroke-linecap: butt;
+  stroke-dasharray: 0.34 0.66;
+  rotate: -90deg;
+  transform-origin: 50% 50%;
+}
+.mo-ghiera {
+  mask: conic-gradient(#000 var(--mo-carica), #0000 0);
+  transition: --mo-carica 680ms cubic-bezier(0.3, 0, 0.2, 1) var(--mo-quando);
+}
+.mo-conti:not([data-seen]) .mo-ghiera {
+  --mo-carica: 0deg;
+}
+/* Il pettine: il dito ci passa sopra dalla nota più bassa alla più alta. */
+.mo-pettine path:first-child {
+  stroke-width: 1.05;
+  stroke-linecap: butt;
+}
+.mo-pettine path:last-child {
+  stroke-width: 6;
+  stroke: #a8762c;
+}
+.mo-pettine {
+  clip-path: inset(-4px -4px -8px -4px);
+  transition: clip-path 640ms steps(16) var(--mo-quando);
+}
+.mo-conti:not([data-seen]) .mo-pettine {
+  clip-path: inset(-4px 100% -8px -4px);
+}
+/* Un labirinto, e la via che esce c'è sempre. */
+.mo-labirinto {
+  margin-left: 0.2rem;
+}
+.mo-labirinto path:last-child {
+  stroke: var(--mo-oro);
+  stroke-width: 2.6;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 700ms cubic-bezier(0.4, 0, 0.3, 1) var(--mo-quando);
+}
+.mo-conti:not([data-seen]) .mo-labirinto path:last-child {
+  stroke-dashoffset: 1;
+}
+
+/* ------------------------------------------------------------ la crepa tra una parte e l'altra */
+
+.mo-vena {
+  display: block;
+  width: calc(var(--mo-largo) + var(--mo-sinistra) - var(--mo-filo));
+  height: 60px;
+  margin: 5.2rem 0 3.4rem calc(var(--mo-filo) - var(--mo-sinistra));
+  overflow: visible;
+}
+.mo-rotto {
+  fill: #03070a;
+  stroke: #03070a;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.mo-colata {
+  fill: #eeb449;
+  stroke: #fbdc8e;
+  stroke-width: 0.5;
+}
+.mo-vena .mo-colata {
+  filter: drop-shadow(0 0 5px #eea83380);
+  clip-path: inset(-12px -2px -12px 0);
+  transition: clip-path 700ms cubic-bezier(0.45, 0, 0.25, 1) 90ms;
+}
+.mo-vena:not([data-seen]) .mo-colata {
+  clip-path: inset(-12px 100% -12px 0);
+}
+
+/* ------------------------------------------------------------ le stampe, stese ad asciugare */
+
+.mo-stampe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.1rem 1.3rem;
+}
+.mo-stampe figure {
+  position: relative;
+  margin: 0;
+}
+.mo-stampe figure:is(:first-child, :last-child) {
+  grid-column: 1 / -1;
+}
+/* La corda va dal filo della luna fino al bordo, e sotto il peso fa pancia. */
+.mo-stampe figure:not(:nth-child(3))::before {
+  content: '';
+  position: absolute;
+  top: -1.15rem;
+  left: calc(var(--mo-filo) - var(--mo-sinistra));
+  width: calc(var(--mo-largo) + var(--mo-sinistra) - var(--mo-filo) + 2rem);
+  height: 1.9rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 30' preserveAspectRatio='none'%3E%3Cpath d='M0 2Q170 24 350 22T700 4' fill='none' stroke='%2304090c' stroke-width='5'/%3E%3Cpath d='M0 2Q170 24 350 22T700 4' fill='none' stroke='%23d8c497' stroke-width='3'/%3E%3Cpath d='M0 2Q170 24 350 22T700 4' fill='none' stroke='%238e7748' stroke-width='3' stroke-dasharray='2 4'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+}
+.mo-stampe figure > div {
+  position: relative;
+  color: var(--mo-china);
+  rotate: var(--storta);
+  transform-origin: 50% -0.6rem;
+  isolation: isolate;
+  padding: 0.6rem 0.6rem 0.95rem;
+}
+.mo-stampe figure > div::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(#0000 82%, #b9a47c66), var(--mo-carta);
+  clip-path: var(--mo-asse);
+}
+/* Due mollette di legno. */
+.mo-stampe figure > div::after {
+  --molletta: linear-gradient(90deg, #7d4f24, #e0ae6c 34% 44%, #6a401b 48% 52%, #d79d57 58%, #7a4b20);
+  content: '';
+  position: absolute;
+  inset: -0.95rem 0 auto;
+  height: 2.2rem;
+  background: var(--molletta) 11% 0 / 0.8rem 100% no-repeat, var(--molletta) 89% 0 / 0.8rem 100% no-repeat;
+  filter: drop-shadow(1px 2px 1px #04090c80);
+  pointer-events: none;
+}
+.mo-stampe img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: filter 200ms;
+}
+@media (hover: hover) {
+  .mo-stampe img:hover {
+    filter: brightness(1.12);
+  }
+}
+/* Sulla carta l'anello chiaro di tutti non si vede: qui è d'inchiostro, con l'oro dentro. */
+.mo-stampe img:focus-visible {
+  outline-color: var(--mo-china);
+  box-shadow: 0 0 0 3px #e2a530;
+}
+.mo-stampe figcaption {
+  padding: 0.55rem 0.7rem 0;
+  line-height: 1.3;
+}
+.mo-stampe [data-reveal]:not([data-seen]) > div {
+  transform: rotate(5deg) skewX(-9deg);
+}
+.mo-stampe [data-seen] > div {
+  animation: mo-vento 700ms cubic-bezier(0.4, 0, 0.5, 1);
+}
+.mo-stampe figure:nth-child(3)[data-seen] > div {
+  animation-delay: 70ms;
+  animation-fill-mode: backwards;
+}
+@keyframes mo-vento {
+  from {
+    transform: rotate(5deg) skewX(-9deg);
+  }
+  34% {
+    transform: rotate(-2.4deg) skewX(4.5deg);
+  }
+  64% {
+    transform: rotate(1deg) skewX(-1.8deg);
+  }
+}
+
+/* ------------------------------------------------------------ pezzo per pezzo: indicarne uno lo fa muovere, qui e nella notte */
+
+.mo-pezzi {
+  text-shadow: 0 1px 0 #04090c;
+}
+.mo-pezzi dl {
+  margin-top: 1.1rem;
+}
+.mo-pezzi dl div {
+  position: relative;
+  min-height: 5.3rem;
+  padding: 0.7rem 0 0.75rem 6.4rem;
+}
+.mo-pezzi dl div + div {
+  border-top: 2px dashed #d8c4974d;
+}
+.mo-pezzi dt {
+  font-weight: 600;
+  font-size: 1.22em;
+  line-height: 1.1;
+  transition: color 160ms;
+}
+.mo-pezzi dt .mo-figurina {
+  position: absolute;
+  left: 2.7rem;
+  top: 50%;
+  max-width: 5.2rem;
+  max-height: 4.7rem;
+  translate: -50% -50%;
+  transform-origin: 50% 100%;
+  transition: transform 380ms var(--mo-molla) calc(var(--i) * 60ms), scale 300ms var(--mo-molla), rotate 300ms var(--mo-molla);
+}
+/* Si alzano in piedi uno dopo l'altro, come le figure di un libro che si apre. */
+.mo-pezzi dl:not([data-seen]) .mo-figurina {
+  transform: perspective(420px) rotateX(-88deg);
+}
+.mo-pezzi dl div:is(:hover, :has(:focus-visible)) dt {
+  color: #ffd98a;
+}
+.mo-pezzi dl div:is(:hover, :has(:focus-visible)) .mo-figurina {
+  scale: 1.16;
+  rotate: -5deg;
+}
+.mo-pezzi dl div:nth-child(even):is(:hover, :has(:focus-visible)) .mo-figurina {
+  rotate: 5deg;
+}
+
+/* Una parola che muove qualcosa nella notte ha lo spago sotto: si tira. */
+.mo-cue > span {
+  padding-bottom: 0.1em;
+  background: var(--mo-fune) 0 100% / 100% 3px no-repeat;
+}
+/* Nei nomi grandi il riquadro della riga scende fino alle parole sotto: lo spago si misura sulla lettera. */
+.mo-verbi .mo-cue > span {
+  display: inline-block;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------ la locandina, fuori dal teatro */
+
+.mo-locandina {
+  position: relative;
+  margin: 4.6rem 2.4rem 0 1.4rem;
+  padding: 2.1rem 2.4rem 2.9rem;
+  text-align: center;
+  color: var(--mo-china);
+  rotate: 0.8deg;
+  isolation: isolate;
+  clip-path: inset(-1rem -1rem -2rem);
+  transition: clip-path 560ms cubic-bezier(0.4, 0, 0.3, 1);
+}
+.mo-locandina::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 1rem 1rem, #6f6048 0 3px, #2b211a 3.4px 4.8px, #0000 5.6px),
+    radial-gradient(circle at calc(100% - 1rem) 1.1rem, #6f6048 0 3px, #2b211a 3.4px 4.8px, #0000 5.6px),
+    linear-gradient(#0000 calc(100% - 3.4rem), #8a74503d), var(--mo-carta);
+  box-shadow: 5px 9px 0 #04090c80;
+}
+/* Il fondo resta arrotolato: è da lì che si è srotolata. */
+.mo-locandina::after {
+  content: '';
+  position: absolute;
+  left: -0.3rem;
+  right: -0.3rem;
+  top: calc(100% - 0.8rem);
+  height: 1.7rem;
+  border-radius: 0.3rem / 0.9rem;
+  background: linear-gradient(#b39b6d, #fff4d8 26%, #dcc596 58%, #7f6a45);
+  box-shadow: 0 6px 8px #04090c99;
+  transition: top 560ms cubic-bezier(0.4, 0, 0.3, 1);
+}
+.mo-locandina:not([data-seen]) {
+  clip-path: inset(-1rem -1rem calc(100% - 4.4rem));
+}
+.mo-locandina:not([data-seen])::after {
+  top: 2.4rem;
+}
+.mo-locandina h3 {
+  padding-bottom: 0.9rem;
+  border-bottom: 3px double #1b1512a6;
+  text-shadow: none;
+}
+.mo-locandina dl div {
+  margin-top: 1.05rem;
+}
+.mo-locandina dt {
+  font-size: 1.95em;
+  line-height: 1;
+}
+.mo-locandina dd {
+  margin-top: 0.15rem;
+}
+.mo-locandina > p {
+  margin-top: 1.3rem;
+  padding-top: 1rem;
+  border-top: 3px double #1b1512a6;
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------ cosa manca: al cartiglio manca un angolo */
+
+.mo-manca {
+  --mo-taglio: polygon(
+    17px 1px, 38% 2px, 70% 0, calc(100% - 4px) 2px, 100% 7px, calc(100% - 2px) 34%, 100% calc(100% - 128px), calc(100% - 21px) calc(100% - 121px),
+    calc(100% - 26px) calc(100% - 103px), calc(100% - 45px) calc(100% - 98px), calc(100% - 41px) calc(100% - 80px), calc(100% - 66px) calc(100% - 69px),
+    calc(100% - 70px) calc(100% - 47px), calc(100% - 92px) calc(100% - 41px), calc(100% - 90px) calc(100% - 20px), calc(100% - 113px) calc(100% - 13px),
+    calc(100% - 118px) 100%, 38% calc(100% - 2px), 16px calc(100% - 1px), 1px calc(100% - 15px), 2px 52%, 0 17px
+  );
+  margin-top: 5.4rem;
+  padding-bottom: 2.1rem;
+}
+.mo-manca h3 {
+  text-shadow: none;
+}
+.mo-manca p {
+  margin-top: 0.75rem;
+}
+.mo-manca p:last-child {
+  padding-right: 5.4rem;
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 1180px) {
+  .mo-conti {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.7rem 1rem;
+  }
+  .mo-conti svg {
+    height: 4.2rem;
+  }
+  .mo-conti div:last-child dd {
+    font-size: 2.55rem;
+    line-height: 1.12;
+  }
+  .mo-stampe figcaption {
+    padding-inline: 0.35rem;
+  }
+  .mo-locandina {
+    margin-inline: 0.4rem;
+    padding-inline: 1.4rem;
+  }
+}
+
+/* In verticale la crepa e le corde vanno da un bordo all'altro. */
+@media (max-aspect-ratio: 1/1) {
+  .mo-vena {
+    width: 100vw;
+    margin-left: calc(var(--mo-sinistra) * -1);
+  }
+  .mo-stampe figure:not(:nth-child(3))::before {
+    left: calc(var(--mo-sinistra) * -1);
+    width: 100vw;
+  }
+}

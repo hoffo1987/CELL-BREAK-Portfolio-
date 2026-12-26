@@ -1,0 +1,178 @@
+/* I nomi dei pezzi, quando la notte è smontata. */
+
+.mo-cartigli {
+  position: absolute;
+  inset: 0;
+  opacity: var(--smontato, 0);
+  pointer-events: none;
+  color: var(--mo-china);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+/* Il cartellino sta fuori dalla sagoma, in --lx --ly; uno spago lo lega al suo pezzo, in --x --y, dove c'è il nodo. */
+.mo-cartigli li {
+  --dx: calc(var(--x, 0) * 100vw - var(--lx));
+  --dy: calc(var(--y, 0) * 100vh - var(--ly));
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  width: 0;
+  height: 0;
+}
+.mo-cartigli span {
+  position: absolute;
+  --occhiello: 0.95rem;
+  padding: 0.5rem 1rem 0.65rem 2rem;
+  white-space: nowrap;
+  translate: -0.95rem -50%;
+  background: radial-gradient(circle at var(--occhiello) 50%, #2b211a 0 4px, #b99f74 4.6px 7.4px, #0000 8px), var(--mo-carta);
+  clip-path: var(--mo-asse);
+}
+/* Chi ha il pezzo a destra porta l'occhiello a destra: lo spago non passa sul nome. */
+.mo-cartigli :is([data-pezzo='luna'], [data-pezzo='corona'], [data-pezzo='pietra']) span {
+  --occhiello: calc(100% - 0.95rem);
+  right: 0;
+  padding: 0.5rem 2rem 0.65rem 1rem;
+  translate: 0.95rem -50%;
+}
+.mo-cartigli li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  width: hypot(var(--dx), var(--dy));
+  height: 2px;
+  background: var(--mo-spago);
+  box-shadow: 0 1px 2px #04090c;
+  transform-origin: 0 50%;
+  rotate: atan2(var(--dy), var(--dx));
+}
+.mo-cartigli li::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--dx) - 5px);
+  top: calc(var(--dy) - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mo-osso);
+  box-shadow: 0 0 0 3px #2b211a;
+}
+.mo-cartigli [data-pezzo='luna'] {
+  --lx: 57vw;
+  --ly: 7vh;
+}
+.mo-cartigli [data-pezzo='figura'] {
+  --lx: 78vw;
+  --ly: 22vh;
+}
+.mo-cartigli [data-pezzo='maschere'] {
+  --lx: 86vw;
+  --ly: 30vh;
+}
+.mo-cartigli [data-pezzo='corona'] {
+  --lx: 58vw;
+  --ly: 68vh;
+}
+.mo-cartigli [data-pezzo='pietra'] {
+  --lx: 63vw;
+  --ly: min(77vh, 100vh - 9.9rem);
+}
+.mo-cartigli [data-pezzo='manovella'] {
+  --lx: min(90vw, 100vw - 8rem);
+  --ly: min(76vh, 100vh - 9.9rem);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .mo-cartigli {
+    font-size: 1.05rem;
+  }
+  .mo-cartigli [data-pezzo='maschere'] span {
+    padding-right: 0.7rem;
+  }
+  /* Tra Esci e Muto, sopra la fronte: qui l'occhiello torna a sinistra. */
+  .mo-cartigli [data-pezzo='luna'] {
+    --lx: min(8.3rem, 100vw - 13.3rem);
+    --ly: 2rem;
+  }
+  .mo-cartigli [data-pezzo='luna'] span {
+    --occhiello: 0.95rem;
+    right: auto;
+    padding: 0.5rem 1rem 0.65rem 2rem;
+    translate: -0.95rem -50%;
+  }
+  .mo-cartigli [data-pezzo='figura'] {
+    --lx: calc(100vw - 9rem);
+    --ly: min(17.2vh, 22.6vh - 2.5rem);
+  }
+  .mo-cartigli [data-pezzo='maschere'] {
+    --lx: calc(100vw - 7.6rem);
+    --ly: 22.6vh;
+  }
+  .mo-cartigli [data-pezzo='corona'] {
+    --lx: 5.9rem;
+    --ly: min(40vh, 45.6vh - 2.4rem);
+  }
+  .mo-cartigli [data-pezzo='pietra'] {
+    --lx: 8rem;
+    --ly: 45.6vh;
+  }
+  .mo-cartigli [data-pezzo='manovella'] {
+    --lx: calc(100vw - 7rem);
+    --ly: 42.5vh;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .mo-cartigli {
+    font-size: 1.05rem;
+  }
+  .mo-cartigli [data-pezzo='luna'] {
+    --lx: 57vw;
+    --ly: 25vh;
+  }
+  .mo-cartigli [data-pezzo='figura'] {
+    --lx: 76.2vw;
+    --ly: 20vh;
+  }
+  .mo-cartigli [data-pezzo='maschere'] {
+    --lx: calc(100vw - 8.2rem);
+    --ly: 25vh;
+  }
+  .mo-cartigli [data-pezzo='corona'] {
+    --lx: 57vw;
+    --ly: 50vh;
+  }
+  .mo-cartigli [data-pezzo='pietra'] {
+    --lx: 62vw;
+    --ly: 70vh;
+  }
+  .mo-cartigli [data-pezzo='manovella'] {
+    --lx: 87vw;
+    --ly: calc(100vh - 7.6rem);
+  }
+}
+/* Sugli schermi più stretti cartellini più piccoli: altrimenti «Tu» copre «Quattro verbi». */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 800px) {
+  .mo-cartigli {
+    font-size: 0.95rem;
+  }
+  .mo-cartigli :is([data-pezzo='figura'], [data-pezzo='maschere'], [data-pezzo='manovella']) span {
+    padding-right: 0.7rem;
+  }
+  .mo-cartigli [data-pezzo='maschere'] {
+    --lx: calc(100vw - 7rem);
+  }
+  .mo-cartigli [data-pezzo='corona'] {
+    --lx: 58vw;
+    --ly: 48vh;
+  }
+  .mo-cartigli [data-pezzo='pietra'] {
+    --lx: 64vw;
+  }
+  .mo-cartigli [data-pezzo='manovella'] {
+    --lx: calc(100vw - 6.2rem);
+  }
+}

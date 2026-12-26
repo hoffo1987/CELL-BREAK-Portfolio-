@@ -1,0 +1,189 @@
+/* Il visore è il teatrino visto da sotto il palco: il sipario si chiude sul mondo, la schermata gli sta davanti in cornice. Chiudendo, il sipario si riapre. */
+.lightbox[data-world='motivo'] {
+  --accent: #ffd98a;
+  --on-accent: var(--mo-china);
+  --lb-back: #14060a;
+  --lb-ink: var(--mo-osso);
+  --lb-font: 400 1.125rem/1.35 Grenze, Georgia, serif;
+  --listello: 1px;
+  /* Cornice di legno dorato: filo scuro, oro in luce e in ombra, legno, bordo. */
+  --lb-edge:
+    0 0 0 calc(3 * var(--listello)) #160a06, -1px -1px 0 calc(6 * var(--listello)) #ffe7a6, 1px 1px 0 calc(6 * var(--listello)) #8c5a17,
+    0 0 0 calc(7 * var(--listello)) #d29a3a, 0 0 0 calc(17 * var(--listello)) #6d4119, -1px -1px 0 calc(20 * var(--listello)) #f4cd78,
+    1px 1px 0 calc(20 * var(--listello)) #7a4b12, 0 0 0 calc(21 * var(--listello)) #2a1509, 0 30px 60px 16px #0b0204d9;
+}
+.lightbox[data-world='motivo']::backdrop {
+  /* Le pieghe si stringono verso i lati quando il sipario è aperto: ogni metà è un solo disegno che si allarga. */
+  --velluto: linear-gradient(
+    90deg, #2b070f, #8d1c33 3%, #4a0c1a 7%, #a02440 12%, #6d1427 15%, #3a0914 19%, #8a1a31 25%, #b02b48 28%, #571020 33%, #37080f 37%, #93203a 43%,
+    #6b1427 48%, #3d0a15 52%, #a52743 58%,
+    #721629 63%, #30070f 68%, #891b32 74%, #ab2946 78%, #4c0d1b 83%, #7d182d 89%, #a02440 93%, #37080f
+  );
+  background: linear-gradient(#0b0204b3, #0000 30% 62%, #0b0204d9), var(--velluto) 0 0 / 50.2% 100% no-repeat, var(--velluto) 100% 0 / 50.2% 100% no-repeat;
+  animation: mo-sipario 460ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.lightbox[data-world='motivo'][data-leaving]::backdrop {
+  animation: mo-sipario 240ms cubic-bezier(0.8, 0, 0.7, 1) reverse forwards;
+}
+@keyframes mo-sipario {
+  from {
+    background-size: 100% 0, 0% 100%, 0% 100%;
+  }
+}
+/* La mantovana: gli stessi petali della corona. */
+.lightbox[data-world='motivo']::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  font-size: 1rem;
+  height: 4.6em;
+  background:
+    linear-gradient(#e8bd62, #8d5a18) 0 0 / 100% 0.45em no-repeat, linear-gradient(#16060a80, #0000 60%) 0 0.45em / 100% 100% no-repeat,
+    radial-gradient(ellipse 2em 2.6em at 50% 1.4em, #a51f3b 0 91%, #e8bd62 93% 98%, #0000 100%) 0 0 / 7.6em 100% repeat-x,
+    radial-gradient(ellipse 2em 2.6em at 50% 1.4em, #ecd9ae 0 91%, #b9853a 93% 98%, #0000 100%) 3.8em 0 / 7.6em 100% repeat-x;
+  filter: drop-shadow(0 5px 6px #0b0204b3);
+  pointer-events: none;
+  animation: mo-mantovana 420ms var(--mo-fuori) 60ms backwards;
+}
+.lightbox[data-world='motivo'][data-leaving]::before {
+  animation: mo-mantovana 200ms ease-in reverse forwards;
+}
+@keyframes mo-mantovana {
+  from {
+    transform: translateY(-110%);
+  }
+}
+.lightbox[data-world='motivo'] .lb-stage {
+  margin-top: 3.4rem;
+}
+.lightbox[data-world='motivo'] .lb-slide {
+  padding: 1.6rem 1.6rem 2rem;
+}
+/* La ribalta: assi del palco, e i lumi a terra che illuminano la cornice dal basso. */
+.lightbox[data-world='motivo'] .lb-bar {
+  padding-top: 1.25rem;
+  background: linear-gradient(#1b0903c7, #2a0f06b8 40%, #120502e6), var(--mo-legno);
+  border-top: 3px solid #d9a441;
+}
+.lightbox[data-world='motivo'] .lb-bar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 4.2rem;
+  background:
+    radial-gradient(ellipse 0.95rem 0.8rem at 50% 100%, #fff3cc 0 40%, #e9a63c 62%, #6b3d10 88%, #0000 92%) 50% 100% / 7rem 100% repeat-x,
+    radial-gradient(ellipse 3.4rem 4rem at 50% 100%, #ffb95480, #ff9a3c00) 50% 100% / 7rem 100% repeat-x;
+  pointer-events: none;
+}
+.lightbox[data-world='motivo'] .lb-bar p {
+  font-size: 1.25rem;
+  text-shadow: 0 1px 0 #0b0204;
+}
+.lightbox[data-world='motivo'] .lb-bar span {
+  text-shadow: 0 1px 0 #0b0204;
+}
+.lightbox[data-world='motivo'] .lb-bar > div {
+  gap: 1rem;
+}
+.lightbox[data-world='motivo'] .lb-bar button {
+  --sopra: 0.35rem;
+  --sotto: 0.5rem;
+  --lato: 1.2rem;
+  border: 0;
+}
+.lightbox[data-world='motivo'] .lb-bar button:focus-visible {
+  color: var(--mo-china);
+  background: none;
+}
+@media (hover: hover) {
+  .lightbox[data-world='motivo'] .lb-bar button:hover {
+    color: var(--mo-china);
+    background: none;
+  }
+}
+/* L'anello sta dentro la tavola: fuori salirebbe su quella accanto. */
+.lightbox[data-world='motivo'] .lb-bar button:focus-visible {
+  outline: 3px solid #14222b;
+  outline-offset: -6px;
+  box-shadow: none;
+}
+.lightbox[data-world='motivo'] .lb-bar button:disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .lightbox[data-world='motivo']::before {
+    height: 4.2em;
+    background-size: 100% 0.45em, 100% 100%, 5.6em 100%, 5.6em 100%;
+    background-position: 0 0, 0 0.45em, 0 0, 2.8em 0;
+  }
+  .lightbox[data-world='motivo'] .lb-slide {
+    padding-inline: 0.7rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar > div {
+    gap: 0.5rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar button {
+    --lato: 0.65rem;
+    font-size: 1.12rem;
+  }
+}
+@media (max-width: 374px) {
+  .lightbox[data-world='motivo'] .lb-bar > div {
+    gap: 0.25rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar span {
+    min-width: 2.6rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar button {
+    --lato: 0.4rem;
+    font-size: 1rem;
+  }
+}
+
+/* Telefono di traverso: palco e mantovana si fanno piccoli, o la schermata ingrandita sarebbe più piccola della sua miniatura. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .lightbox[data-world='motivo'] {
+    --listello: 0.62px;
+  }
+  .lightbox[data-world='motivo']::before {
+    font-size: 0.62rem;
+  }
+  .lightbox[data-world='motivo'] .lb-stage {
+    margin-top: 1.4rem;
+  }
+  .lightbox[data-world='motivo'] .lb-slide {
+    padding-block: 1.8rem 1.9rem;
+  }
+  .lightbox[data-world='motivo'] .lb-slide img {
+    width: min(100cqw, 100cqh * var(--ratio), var(--w) * 1.5);
+  }
+  .lightbox[data-world='motivo'] .lb-bar {
+    gap: 0.35rem 1.2rem;
+    padding-block: 0.5rem calc(env(safe-area-inset-bottom) + 0.6rem);
+  }
+  .lightbox[data-world='motivo'] .lb-bar p {
+    flex-basis: 15rem;
+    font-size: 1.1rem;
+    line-height: 1.2;
+  }
+  .lightbox[data-world='motivo'] .lb-bar > div {
+    gap: 0.5rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar span {
+    min-width: 3.4rem;
+  }
+  .lightbox[data-world='motivo'] .lb-bar button {
+    --lato: 0.8rem;
+    font-size: 1.12rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox[data-world='motivo'],
+  .lightbox[data-world='motivo']::backdrop,
+  .lightbox[data-world='motivo']::before {
+    animation: none !important;
+  }
+}

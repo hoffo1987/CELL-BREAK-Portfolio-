@@ -38,6 +38,8 @@ export interface Notte {
 }
 
 export const VERBI = ['ardere', 'andare', 'restare', 'chiamare'] as const;
+/** I passi di una notte: tante candele sulla corona, tanti nodi sul filo della luna. */
+export const PASSI = 8;
 
 /** I tempi della caduta corta, in secondi: sono quelli del gioco. */
 export const CADE = { stacca: 0.1, frena: 0.44, cede: 0.47, urto: 0.5, copre: 0.99, torna: 1.4, fine: 2.24 } as const;

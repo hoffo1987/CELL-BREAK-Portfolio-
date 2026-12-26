@@ -1,0 +1,168 @@
+/* Le storie: lastre di luna rotte, e ricucite con l'oro. */
+
+.mo-lastra {
+  /* Quanto entra la rottura, e quanto vale un punto del suo disegno: 140 punti, che col testo devono crescere insieme o un ramo lo tocca. */
+  --rotta: 5.6rem;
+  --passo: 0.0525rem;
+  position: relative;
+  margin: 1.9rem 0 0 var(--sposta);
+  padding: 1.5rem calc(var(--rotta) + 7.5rem) 1.75rem 1.9rem;
+  color: var(--mo-china);
+  rotate: var(--storta);
+  isolation: isolate;
+}
+.mo-lastra + .mo-lastra {
+  margin-top: 2.6rem;
+}
+/* Lo spessore della pietra, e l'ombra che fa. */
+.mo-lastra::before,
+.mo-lastra::after {
+  content: '';
+  position: absolute;
+  z-index: -3;
+  inset: 0;
+  clip-path: var(--mo-asse);
+}
+.mo-lastra::before {
+  translate: 5px 13px;
+  background: #04090c8c;
+}
+.mo-lastra::after {
+  translate: 0 6px;
+  background: linear-gradient(90deg, #8c7d64, #a89878 40%, #7f7059);
+}
+.mo-pezzo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(172deg, #fff8e566, #0000 34%, #7d6e5538), url('./figurine/pelle.webp') 20% 30% / 900px;
+  clip-path: var(--grande);
+}
+.mo-lastra:nth-of-type(2) .mo-pezzo {
+  background-position: 0 0, 74% 80%;
+}
+.mo-lastra:nth-of-type(3) .mo-pezzo {
+  background-position: 0 0, 46% 4%;
+}
+.mo-caduto {
+  clip-path: var(--piccolo);
+  transition: transform 340ms cubic-bezier(0.3, 1.35, 0.6, 1) 60ms;
+}
+.mo-lastra:not([data-seen]) .mo-caduto {
+  transform: translate(17px, 30px) rotate(5deg);
+}
+.mo-crepa {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: var(--rotta);
+  width: calc(140 * var(--passo));
+  height: 100%;
+  overflow: visible;
+}
+.mo-crepa .mo-colata {
+  stroke: #8a5410;
+  stroke-width: 0.9;
+  clip-path: inset(0 -20px 0 -20px);
+  transition: clip-path 340ms cubic-bezier(0.5, 0, 0.4, 1) 350ms;
+}
+.mo-lastra:not([data-seen]) .mo-colata {
+  clip-path: inset(0 -20px 100% -20px);
+}
+.mo-caduto > * {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--rotta) / 2 + 1.75rem);
+  translate: 50% -50%;
+}
+/* Da sedici passi a sette: gli altri restano incavi. */
+.mo-accorcia {
+  display: grid;
+  grid-template-columns: repeat(4, 1rem);
+  gap: 0.42rem;
+}
+.mo-accorcia i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #9c8c6e;
+  box-shadow: inset 0 2px 2px #4e412c, 0 1px 0 #fff6dd;
+}
+.mo-accorcia i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff0bd, #e2a02f 52%, #7f500f);
+}
+.mo-accorcia i:nth-child(n + 8)::before {
+  opacity: 0;
+  scale: 0.2;
+  transition: opacity 180ms, scale 220ms;
+  transition-delay: calc(460ms + (15 - var(--i)) * 26ms);
+}
+.mo-lastra:not([data-seen]) .mo-accorcia i::before {
+  opacity: 1;
+  scale: 1;
+}
+/* La campana è cava davvero, e il batacchio è un pendolo. */
+.mo-campana {
+  width: 7.4rem;
+  transform-origin: 50% 6%;
+}
+.mo-lastra[data-seen] .mo-campana {
+  animation: mo-rintocco 690ms ease-in-out 240ms backwards;
+}
+@keyframes mo-rintocco {
+  from {
+    transform: rotate(-13deg);
+  }
+  30% {
+    transform: rotate(10deg);
+  }
+  58% {
+    transform: rotate(-5.5deg);
+  }
+  80% {
+    transform: rotate(2.4deg);
+  }
+}
+/* Gli occhi restano in quadro fino al colpo. */
+.mo-inquadra {
+  width: 7.6rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(#101c25, #2a3a44);
+  border: 4px solid #4a3a26;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 #fff6dd, inset 0 2px 6px #000;
+}
+.mo-inquadra .mo-figurina {
+  width: 118%;
+  max-width: none;
+  margin: -29% 0 0 -9%;
+  filter: none;
+  transition: translate 560ms cubic-bezier(0.2, 0.9, 0.3, 1) 300ms;
+}
+.mo-lastra:not([data-seen]) .mo-inquadra .mo-figurina {
+  translate: 0 -62%;
+}
+.mo-regola-d-oro {
+  margin: 2.8rem 0 0 0.4rem;
+  font-size: 1.55em;
+  font-style: italic;
+  line-height: 1.24;
+  text-shadow: 0 1px 0 #04090c;
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 1180px) {
+  .mo-lastra {
+    --rotta: 2.5rem;
+    --passo: 0.03rem;
+    margin-left: 0;
+    padding: 1.3rem 6.95rem 1.6rem 1.15rem;
+  }
+  .mo-caduto > * {
+    right: calc(var(--rotta) / 2 + 0.95rem);
+    scale: 0.72;
+  }
+}

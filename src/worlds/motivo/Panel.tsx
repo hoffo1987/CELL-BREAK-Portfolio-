@@ -1,10 +1,19 @@
 import './panel.css';
-import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
+import './visore.css';
+import type { CSSProperties, ReactNode } from 'react';
+import type { ProjectEntry } from '../../types/project';
+import { CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
-
-const PASSI = 8;
+import { useNotte } from './ascolto';
+import { Figurina, Laccio, storta } from './carta';
+import { Conti } from './Conti';
+import type { NomeFigurina } from './figurine';
+import { Filo } from './Filo';
+import { PASSI } from './notte';
+import { Lastra, Vena } from './oro';
+import { Regole } from './Regole';
 
 /** I cinque volti, incisi come le icone del gioco: un tratto solo, mai simmetrico. */
 const VOLTI: readonly { nome: string; tinta: string; segno: ReactNode }[] = [
@@ -31,18 +40,53 @@ const VOLTI: readonly { nome: string; tinta: string; segno: ReactNode }[] = [
   },
 ];
 
-function Volto({ quale }: { quale: number }) {
+/** La manina delle locandine: «leggi qui». */
+const MANINA = (
+  <svg viewBox="0 0 56 34" aria-hidden="true">
+    <path d="M3 9 12 7l1 20-9 1zM13 10q6-1 10-5 5-3 9-1 2 2-1 5M26 11 48 9.5q5 0 5 3t-5 3.5l-16 1q4 1 3 4t-5 2.5q3 1 2 3.5t-5 2.5q-8 2-15-4" />
+  </svg>
+);
+
+/** Chi recita ogni pezzo nell'elenco. */
+const ATTORI: Readonly<Record<string, NomeFigurina>> = {
+  luna: 'luna', corona: 'corona', manovella: 'manovella', figura: 'figura', maschere: 'chiamare', pietra: 'pietra',
+};
+
+/** Che cosa portava il pezzo rotto di ogni storia: la strada troppo lunga, la campana bucata, il viso fuori dallo schermo. */
+const EMBLEMI: readonly ReactNode[] = [
+  <span key="passi" className="mo-accorcia">
+    {Array.from({ length: 16 }, (_, i) => (
+      <i key={i} style={{ '--i': i } as CSSProperties} />
+    ))}
+  </span>,
+  <Figurina key="campana" nome="chiamare" className="mo-campana" />,
+  <span key="viso" className="mo-inquadra">
+    <Figurina nome="luna" />
+  </span>,
+];
+
+/** Il titolo fa il gesto del gioco: due lettere, una davanti all'altra, si scambiano il posto. */
+function Titolo({ testo }: { testo: string }) {
+  const lettere = [...testo.toLowerCase()];
   return (
-    <svg className="mo-volto" viewBox="0 0 42 42" aria-hidden="true">
-      {VOLTI[quale]!.segno}
-    </svg>
+    <h2 aria-label={testo}>
+      {lettere.map((lettera, i) => (
+        <span key={i} data-lettera={lettera} aria-hidden="true">
+          {i === 0 ? lettera.toUpperCase() : lettera}
+        </span>
+      ))}
+    </h2>
   );
 }
 
-/** Un numero per riga: carta storta, ma ogni volta uguale a sé stessa. */
-const storta = (gradi: number, sposta = 0): CSSProperties => ({ '--storta': `${gradi}deg`, '--sposta': `${sposta}rem` }) as CSSProperties;
+/** Quanto manca alla luna, a parole. */
+function diceLuna(restano: number, volto: number, isAlba: boolean): string {
+  if (isAlba) return 'la luna si è fermata';
+  if (restano === 0) return volto === 3 ? 'va alla luna' : 'la luna cade';
+  return restano === 1 ? 'un passo alla luna' : `${restano} passi alla luna`;
+}
 
-/** MOTIVO: cartellini col filo, targhe di legno, la luna appesa che scende di un nodo a ogni passo. */
+/** MOTIVO: un teatrino di carta appeso al filo della luna. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   // Senza 3D non c'è una notte in corso: resta l'immagine ferma, prima del primo volto.
   const isFerma = controls.length === 0;
@@ -59,23 +103,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           </li>
         ))}
       </ul>
-
-      <div className="mo-luna" style={{ '--scesi': isAlba ? 0 : passi } as CSSProperties} aria-hidden="true">
-        <svg className="mo-nodi" viewBox="0 0 20 260" preserveAspectRatio="none">
-          <path d="M10 0q2 60 0 120t0 140" />
-        </svg>
-        {Array.from({ length: PASSI }, (_, i) => (
-          <i key={i} style={{ '--n': i + 1 } as CSSProperties} data-passato={!isAlba && i < passi} />
-        ))}
-        <svg className="mo-tonda" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" />
-          <path className="mo-crateri" d="M9 15q3-4 6-2-1 4-6 2M35 33q4-2 5 1-2 4-5-1M31 8q3-1 4 2-3 2-4-2M12 34q3-1 4 2-3 2-4-2" />
-          <path className="mo-ombra" d="M38 7q14 16 0 34-12 9-24 3 26 0 24-37z" />
-          <path className="mo-faccia" d="M12 22q5-5 10 0M27 21q5-5 10 0M13 23q4 4 8 0M28 23q4 3 8-1M24 24l-2 8 4 1M19 38q6-2 11 0" />
-          <path className="mo-crepa" d="M26 2l-3 6 4 4-4 5 2 5" />
-        </svg>
-      </div>
-
+      <Filo passi={passi} isAlba={isAlba} />
       <ExitButton dispatch={dispatch} className="mo-esci">
         Esci
       </ExitButton>
@@ -84,83 +112,75 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         <article className="mo-foglio">
           <header>
             <p className="mo-genere">{project.kind}</p>
-            <h2>{project.title}</h2>
+            <Titolo testo={project.title} />
             <p className="mo-stato">
-              {project.status}. {project.period}.
+              {project.status}. <span>{project.period}.</span>
             </p>
           </header>
 
-          <div className="mo-carta mo-apre" style={storta(-0.7)}>
+          <div className="mo-carta mo-apre" data-reveal style={storta(-0.7)}>
+            <Laccio />
             <p className="mo-motto">{project.tagline}</p>
             <p>{project.summary}</p>
           </div>
-          <Links project={project} />
+          <div className="mo-comincia">
+            <Links project={project} />
+            {!isFerma && (
+              <p className="mo-prova">
+                {MANINA}
+                <span>
+                  <span data-cue="corona">Qui la corona si gira a mano.</span> {project.interactiveHint}
+                </span>
+              </p>
+            )}
+          </div>
+          <Conti facts={project.facts} />
 
-          <dl className="mo-conti">
-            {project.facts.map((fact) => (
-              <div key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <Regole features={project.features} />
 
-          <section className="mo-carta mo-regole" aria-label="Come si gioca" style={storta(0.5, 0.6)}>
-            <dl>
-              {project.features.map((feature) => (
-                <div key={feature.title}>
-                  <dt>{feature.title}</dt>
-                  <dd>{feature.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="mo-stampe" aria-label="Schermate dal gioco">
+          <Vena quale={0} />
+          <section className="mo-stampe" aria-label="Schermate dal gioco" data-shot="citta">
             {project.shots.map((shot, i) => (
-              <figure key={shot.src} style={storta([-1.1, 0.8, -0.5, 1.2][i % 4]!, i % 2 ? 1.2 : 0)}>
-                <ShotImage shots={project.shots} index={i} />
-                <figcaption>{shot.alt}</figcaption>
+              <figure key={shot.src} style={storta([-0.9, 1.1, -1.3, 0.8][i % 4]!)} data-shot={i === 1 ? 'finestre' : undefined} data-reveal>
+                <div>
+                  <ShotImage shots={project.shots} index={i} />
+                  <figcaption>{shot.alt}</figcaption>
+                </div>
               </figure>
             ))}
           </section>
 
-          <section className="mo-storie">
+          <Vena quale={1} />
+          <section className="mo-storie" data-shot="alto">
             <h3>Perché è così</h3>
             {project.stories.map((story, i) => (
-              <p key={story} className="mo-carta" style={storta([0.6, -0.8, 0.4][i % 3]!, [0, 1.6, 0.5][i % 3]!)}>
+              <Lastra key={story} quale={i} gradi={[0.5, -0.6, 0.4][i % 3]!} sposta={[0, 1.2, 0.3][i % 3]!} emblema={EMBLEMI[i]}>
                 {story}
-              </p>
+              </Lastra>
             ))}
-            <p className="mo-regola">{project.aside}</p>
+            <p className="mo-regola-d-oro">{project.aside}</p>
           </section>
 
-          <section className="mo-elenco">
+          <Vena quale={0} />
+          <section className="mo-pezzi" data-pieces data-shot="">
             <h3>Pezzo per pezzo</h3>
-            <dl>
-              {project.explodedCallouts.map((pezzo) => (
-                <div key={pezzo.partId}>
-                  <dt>{pezzo.label}</dt>
-                  <dd>{pezzo.detail}</dd>
+            <dl data-reveal>
+              {project.explodedCallouts.map(({ partId, label, detail }, i) => (
+                <div key={partId} data-cue={partId} style={{ '--i': i } as CSSProperties}>
+                  <dt>
+                    {ATTORI[partId] && <Figurina nome={ATTORI[partId]} />}
+                    <CueWord className="mo-cue">{label}</CueWord>
+                  </dt>
+                  <dd>{detail}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
-          <section className="mo-elenco">
-            <h3>Chi ha fatto cosa</h3>
-            <dl>
-              {project.credits.map((credit) => (
-                <div key={credit.who}>
-                  <dt>{credit.who}</dt>
-                  <dd>{credit.did}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>Fatto con {project.stack.join(', ')}.</p>
-          </section>
+          <Locandina project={project} />
 
-          <section className="mo-carta mo-manca" style={storta(-0.5, 0.3)}>
+          <section className="mo-carta mo-manca" data-reveal style={storta(-0.5, 0.3)}>
+            <Laccio />
             <h3>Cosa manca</h3>
             {project.limits.map((limit) => (
               <p key={limit}>{limit}</p>
@@ -174,9 +194,11 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       {!isFerma && (
         <div className="mo-listello">
           <p className="mo-addosso" style={{ '--verbo': VOLTI[volto]!.tinta } as CSSProperties}>
-            <Volto key={volto} quale={volto} />
+            <svg key={volto} className="mo-volto" viewBox="0 0 42 42" aria-hidden="true">
+              {VOLTI[volto]!.segno}
+            </svg>
             <output>{VOLTI[volto]!.nome}</output>
-            <span>{isAlba ? 'la luna si è fermata' : restano === 0 ? (volto === 3 ? 'va alla luna' : 'la luna cade') : restano === 1 ? 'un passo alla luna' : `${restano} passi alla luna`}</span>
+            <span>{diceLuna(restano, volto, isAlba)}</span>
           </p>
           <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
         </div>
@@ -185,25 +207,20 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
   );
 }
 
-const cornice = (): HTMLElement | null => document.getElementById('scheda');
-
-/** La notte vera, contata dalla scena: arriva come variabili CSS sulla cornice e qui diventa parola. */
-function useNotte(isFerma: boolean): { passi: number; volto: number; isAlba: boolean } {
-  const stato = useSyncExternalStore(segui, isFerma ? () => '0 0 0' : leggi);
-  const [passi, volto, alba] = stato.split(' ').map(Number) as [number, number, number];
-  return { passi, volto, isAlba: alba === 1 };
-}
-
-function leggi(): string {
-  const stile = cornice()?.style;
-  const numero = (nome: string): number => Number(stile?.getPropertyValue(nome) || 0);
-  return `${Math.round(numero('--passi') * PASSI)} ${Math.round(numero('--volto') * 4)} ${numero('--alba') > 0.3 ? 1 : 0}`;
-}
-
-function segui(avvisa: () => void): () => void {
-  const elemento = cornice();
-  if (!elemento) return () => undefined;
-  const osserva = new MutationObserver(avvisa);
-  osserva.observe(elemento, { attributes: true, attributeFilter: ['style'] });
-  return () => osserva.disconnect();
+/** Chi ha fatto cosa, come sul manifesto fuori dal teatro. */
+function Locandina({ project }: { project: ProjectEntry }) {
+  return (
+    <section className="mo-locandina" data-reveal>
+      <h3>Chi ha fatto cosa</h3>
+      <dl>
+        {project.credits.map(({ who, did }) => (
+          <div key={who}>
+            <dt>{who}</dt>
+            <dd>{did}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>Fatto con {project.stack.join(', ')}.</p>
+    </section>
+  );
 }

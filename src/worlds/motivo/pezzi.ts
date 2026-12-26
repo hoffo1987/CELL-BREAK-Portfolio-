@@ -1,6 +1,7 @@
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import type { SlotName } from '../../engine/palette';
+import { PASSI } from './notte';
 
 /**
  * I modelli del gioco. Il caricatore comune butta via texture, perni e forme chiave: qui servono tutti e tre,
@@ -74,7 +75,7 @@ function piano(da: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): TH
 // ------------------------------------------------------------------ corona
 
 /** La corona del carnevale ha venti passi. Qui ne bastano otto: stessi pezzi, giro più stretto. */
-export const PASSI = 8;
+export { PASSI };
 const PASSI_FILE = 20;
 const RAGGIO_FILE = 3.9426;
 export const RAGGIO = (RAGGIO_FILE * PASSI) / PASSI_FILE;
@@ -107,8 +108,8 @@ export function piega(da: THREE.BufferGeometry): THREE.BufferGeometry {
 const LATO = 128;
 const letture = new WeakMap<object, Uint8ClampedArray>();
 
-function punti(material: THREE.MeshStandardMaterial): Uint8ClampedArray | null {
-  const immagine = material.map?.image as CanvasImageSource | undefined;
+function punti(mappa: THREE.Texture | null): Uint8ClampedArray | null {
+  const immagine = mappa?.image as CanvasImageSource | undefined;
   if (!immagine) return null;
   const nota = letture.get(immagine);
   if (nota) return nota;
@@ -121,21 +122,13 @@ function punti(material: THREE.MeshStandardMaterial): Uint8ClampedArray | null {
   return dati;
 }
 
-/**
- * Per la base: divide un pezzo nei solidi di cui è fatto e dà a ognuno lo slot del colore più vicino al suo.
- * `minimo` lascia fuori i solidi troppo piccoli: a china diventerebbero macchie.
- */
-export function perColore(pezzo: Pezzo, tavola: readonly (readonly [hex: string, slot: SlotName])[], minimo = 0): [SlotName, THREE.BufferGeometry][] {
-  const { geometry, material } = pezzo;
-  const p = geometry.getAttribute('position');
-  const uv = geometry.getAttribute('uv');
-  const indice = geometry.index!;
-  const dati = punti(material);
-  const colori = tavola.map(([hex, slot]) => {
-    const n = Number.parseInt(hex.slice(1), 16);
-    return { slot, r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-  });
+/** Dove comincia, nelle letture, il colore di una coordinata uv. */
+const texel = (u: number, v: number): number => (Math.min(LATO - 1, Math.floor(v * LATO)) * LATO + Math.min(LATO - 1, Math.floor(u * LATO))) * 4;
 
+/** I solidi di cui è fatto un pezzo, ognuno con i vertici delle sue facce. Punti che coincidono stanno insieme. */
+function solidiDi(geometry: THREE.BufferGeometry): number[][] {
+  const p = geometry.getAttribute('position');
+  const indice = geometry.index!;
   const padri = Array.from({ length: p.count }, (_, i) => i);
   const capo = (i: number): number => {
     let a = i;
@@ -154,24 +147,80 @@ export function perColore(pezzo: Pezzo, tavola: readonly (readonly [hex: string,
     padri[capo(indice.getX(i + 1))] = a;
     padri[capo(indice.getX(i + 2))] = a;
   }
-
-  const solidi = new Map<number, { facce: number[]; r: number; g: number; b: number }>();
+  const solidi = new Map<number, number[]>();
   for (let i = 0; i < indice.count; i += 3) {
-    const a = capo(indice.getX(i));
-    let solido = solidi.get(a);
-    if (!solido) solidi.set(a, (solido = { facce: [], r: 0, g: 0, b: 0 }));
     const v = indice.getX(i);
-    solido.facce.push(v, indice.getX(i + 1), indice.getX(i + 2));
-    if (!dati || !uv) continue;
-    const o = (Math.min(LATO - 1, Math.floor(uv.getY(v) * LATO)) * LATO + Math.min(LATO - 1, Math.floor(uv.getX(v) * LATO))) * 4;
-    solido.r += dati[o]!;
-    solido.g += dati[o + 1]!;
-    solido.b += dati[o + 2]!;
+    const a = capo(v);
+    let facce = solidi.get(a);
+    if (!facce) solidi.set(a, (facce = []));
+    facce.push(v, indice.getX(i + 1), indice.getX(i + 2));
   }
+  return [...solidi.values()];
+}
 
-  return [...solidi.values()].flatMap(({ facce, r, g, b }): [SlotName, THREE.BufferGeometry][] => {
+/** Un solido con il suo ingombro, per riconoscerlo da dove sta: una lancetta, una sedia, un vetro. */
+export interface Solido {
+  facce: number[];
+  scatola: THREE.Box3;
+}
+
+export function solidiConMisure(geometry: THREE.BufferGeometry): Solido[] {
+  const p = geometry.getAttribute('position');
+  const punto = new THREE.Vector3();
+  return solidiDi(geometry).map((facce) => {
+    const scatola = new THREE.Box3();
+    for (const v of facce) scatola.expandByPoint(punto.fromBufferAttribute(p, v));
+    return { facce, scatola };
+  });
+}
+
+/** Quanta luce c'è dipinta in mezzo alle facce di un solido, 0-765: i vetri accesi si riconoscono così. */
+export function luceDipinta({ geometry, material }: Pezzo, { facce }: Solido): number {
+  const dati = punti(material.emissiveMap);
+  const uv = geometry.getAttribute('uv');
+  if (!dati || !uv) return 0;
+  let somma = 0;
+  for (let i = 0; i < facce.length; i += 3) {
+    const [a, b, c] = [facce[i]!, facce[i + 1]!, facce[i + 2]!];
+    const o = texel((uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3);
+    somma += dati[o]! + dati[o + 1]! + dati[o + 2]!;
+  }
+  return somma / (facce.length / 3);
+}
+
+/** Gli stessi vertici, solo alcune facce: così un pezzo del modello può muoversi da solo senza copiare niente. */
+export function soloFacce(da: THREE.BufferGeometry, solidi: readonly Solido[]): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  for (const [nome, attributo] of Object.entries(da.attributes)) geometry.setAttribute(nome, attributo);
+  geometry.setIndex(solidi.flatMap(({ facce }) => facce));
+  return geometry;
+}
+
+/**
+ * Per la base: divide un pezzo nei solidi di cui è fatto e dà a ognuno lo slot del colore più vicino al suo.
+ * `minimo` lascia fuori i solidi troppo piccoli: a china diventerebbero macchie.
+ */
+export function perColore(pezzo: Pezzo, tavola: readonly (readonly [hex: string, slot: SlotName])[], minimo = 0): [SlotName, THREE.BufferGeometry][] {
+  const { geometry, material } = pezzo;
+  const uv = geometry.getAttribute('uv');
+  const dati = punti(material.map);
+  const colori = tavola.map(([hex, slot]) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    return { slot, r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  });
+
+  return solidiDi(geometry).flatMap((facce): [SlotName, THREE.BufferGeometry][] => {
     const n = facce.length / 3;
     if (n < minimo) return [];
+    let [r, g, b] = [0, 0, 0];
+    if (dati && uv) {
+      for (let i = 0; i < facce.length; i += 3) {
+        const o = texel(uv.getX(facce[i]!), uv.getY(facce[i]!));
+        r += dati[o]!;
+        g += dati[o + 1]!;
+        b += dati[o + 2]!;
+      }
+    }
     let meglio = colori[0]!;
     let distanza = Infinity;
     for (const colore of colori) {

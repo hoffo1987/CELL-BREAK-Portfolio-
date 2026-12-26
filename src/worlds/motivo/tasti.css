@@ -1,0 +1,411 @@
+/* Tutto ciò che si preme: tessere di cartone, assi, cartelli di strada. Il bersaglio sta fermo; sotto la scritta si muove la tavola. */
+
+:where(.mo, .lightbox[data-world='motivo']) :is(.w-key, .w-links a, .w-pager button, .ask .btn, .mo-esci, .lb-bar button) {
+  --tavola: var(--mo-carta);
+  --sagoma: var(--mo-asse);
+  --costa: #93815c;
+  --mossa: rotate(-0.9deg);
+  --premuto: 0px;
+  position: relative;
+  isolation: isolate;
+  padding: calc(var(--sopra) + var(--premuto)) var(--lato) calc(var(--sotto) - var(--premuto));
+  color: var(--mo-china);
+  font: 600 1.25rem/1.1 Grenze, serif;
+  background: none;
+  user-select: none;
+  touch-action: manipulation;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--tavola);
+    clip-path: var(--sagoma);
+    transition: transform 240ms var(--mo-molla), filter 160ms;
+  }
+  /* Lo spessore: la stessa sagoma, tre pixel più giù. */
+  &::after {
+    z-index: -2;
+    translate: 0 3px;
+    background: var(--costa);
+  }
+  @media (hover: hover) {
+    &:hover::before,
+    &:hover::after {
+      transform: var(--mossa);
+    }
+    &:hover::before {
+      filter: brightness(1.1);
+    }
+  }
+  /* Premuta, scende fino in fondo al suo spessore, e la scritta con lei. */
+  &:active {
+    --premuto: 3px;
+  }
+  &:active::before {
+    transform: translateY(3px);
+    filter: brightness(0.93);
+    transition-duration: 60ms;
+  }
+}
+
+/* ------------------------------------------------------------ l'insegna del gioco, su due funi */
+
+.mo-comincia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.1rem 1.9rem;
+  margin: 1.7rem 0 0 3.4rem;
+}
+.mo .w-links {
+  position: relative;
+  margin: 0;
+}
+.mo .w-links::before {
+  content: '';
+  position: absolute;
+  inset: -2.6rem 1.15rem 60%;
+  background:
+    var(--mo-groppo) 0 0 / 10px 10px no-repeat, var(--mo-groppo) 100% 0 / 10px 10px no-repeat, var(--mo-fune) 3px 5px / 3px 100% no-repeat,
+    var(--mo-fune) calc(100% - 4px) 5px / 3px 100% no-repeat;
+}
+.mo .w-links a {
+  --tavola:
+    radial-gradient(circle at 1.2rem 50%, #6f6048 0 3px, #2b211a 3.4px 4.6px, #0000 5.4px),
+    radial-gradient(circle at calc(100% - 1.2rem) 46%, #6f6048 0 3px, #2b211a 3.4px 4.6px, #0000 5.4px),
+    var(--mo-legno);
+  --costa: #5c4526;
+  /* Un chiodo cede. */
+  --mossa: rotate(1.3deg);
+  --sopra: 0.7rem;
+  --sotto: 0.95rem;
+  --lato: 2.9rem;
+  display: inline-block;
+  font-size: 1.6rem;
+  white-space: nowrap;
+  text-decoration: none;
+  text-shadow: 0 1px 0 #fff3d899;
+}
+.mo .w-links a::before {
+  transform-origin: 1.2rem 50%;
+}
+/* Accanto all'insegna, che cosa si prova senza uscire di qui. */
+.mo-prova {
+  flex: 1 1 17rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-style: italic;
+  line-height: 1.28;
+  text-wrap-style: pretty;
+  text-shadow: 0 1px 0 #04090c;
+}
+.mo-prova svg {
+  flex: none;
+  width: 2.9rem;
+  fill: none;
+  stroke: var(--mo-spago);
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px #04090c);
+}
+
+/* ------------------------------------------------------------ il listello dello scambio */
+
+.mo-listello {
+  position: absolute;
+  z-index: 2;
+  bottom: 3.2vh;
+  left: 48vw;
+  right: 1.5vw;
+  margin-inline: auto;
+  width: fit-content;
+  padding: 0.55rem 1.3rem 0.9rem;
+  background: #071016d9;
+  clip-path: var(--mo-nastro);
+  transform-origin: 50% 100%;
+  transition: transform 420ms var(--mo-fuori) 420ms, opacity 240ms 420ms, visibility 660ms;
+}
+.mo-addosso {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0.3rem 0.35rem;
+  font-size: 1.15em;
+  line-height: 1;
+}
+.mo-addosso output {
+  font-weight: 600;
+  color: var(--verbo);
+}
+.mo-addosso span {
+  margin-left: auto;
+  padding-left: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.mo[data-vicina='true'] .mo-addosso span {
+  color: #ffc2a6;
+}
+.mo-volto {
+  width: 2.5rem;
+  fill: none;
+  stroke: var(--verbo);
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  animation: mo-arriva 300ms var(--mo-molla);
+}
+@keyframes mo-arriva {
+  from {
+    scale: 0.5;
+    rotate: -24deg;
+  }
+}
+.mo .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.mo .w-key {
+  --sopra: 0.35rem;
+  --sotto: 0.55rem;
+  --lato: 1.15rem;
+  min-height: 3rem;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.mo .w-key:nth-child(even) {
+  --mossa: rotate(0.9deg);
+}
+/* Smonta diventa Ricomponi: è già largo per la parola più lunga, così premendolo non si sposta niente. */
+.mo .w-key:last-child {
+  min-width: calc(4.1em + var(--lato) * 2);
+}
+/* Il gesto del gioco è uno: solo il suo tasto è di legno. */
+.mo .w-key:first-child {
+  --tavola: url('/models/motivo/legno.webp') 0 60% / 40rem;
+  --costa: #5c4526;
+  text-shadow: 0 1px 0 #fff3d899;
+}
+/* Acceso, resta giù. */
+.mo .w-key:is([aria-pressed='true'], [data-on='true']) {
+  --tavola: #4a3640;
+  --premuto: 3px;
+  color: var(--mo-osso);
+}
+.mo .w-key:is([aria-pressed='true'], [data-on='true'])::before {
+  transform: translateY(3px);
+}
+
+/* ------------------------------------------------------------ uscita: un'asse legata in cima al filo della luna, come la maniglia di un campanello */
+
+.mo .mo-esci {
+  --tavola: var(--mo-groppo) 50% 1px / 10px 10px no-repeat, url('/models/motivo/legno.webp') 30% 20% / 40rem;
+  --costa: #5c4526;
+  --mossa: rotate(4deg);
+  --sopra: 0.45rem;
+  --sotto: 0.35rem;
+  --lato: 0;
+  position: absolute;
+  z-index: 3;
+  top: var(--mo-uscita-y);
+  left: var(--mo-uscita-x);
+  width: var(--mo-uscita);
+  height: 2.9rem;
+  font-size: 1.3rem;
+  line-height: 1;
+  text-shadow: 0 1px 0 #fff3d899;
+  rotate: -1.6deg;
+  transition: translate 700ms var(--mo-fuori) 200ms;
+}
+/* Pende dal nodo, e indicata oscilla attorno a quello. */
+.mo .mo-esci::before,
+.mo .mo-esci::after {
+  transform-origin: 50% 6px;
+}
+
+/* ------------------------------------------------------------ domande e passaggio agli altri progetti */
+
+.mo .ask {
+  --ink: var(--mo-nero);
+  --chalk: var(--mo-osso);
+  margin-top: 3.4rem;
+  padding: 1.2rem 1.6rem 1.5rem;
+  background: #071016d9;
+  border: 0;
+  clip-path: var(--mo-nastro);
+}
+.mo .ask::before,
+.mo .ask::after {
+  content: none;
+}
+.mo .ask-note {
+  margin-top: 0.5rem;
+}
+.mo .ask input {
+  color: var(--mo-china);
+  background: var(--mo-osso);
+  border: 0;
+}
+.mo .ask input::placeholder {
+  color: #1b1512c9;
+}
+.mo .ask-ideas button {
+  border-width: 1px;
+  font-weight: 600;
+}
+/* Quello comune del sito è nero, con l'ombra e il retino, e si sposta sotto il dito: qui è una tessera come le altre. */
+.mo .ask .btn {
+  --sopra: 0.6rem;
+  --sotto: 0.8rem;
+  --lato: 1.3rem;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+@media (hover: hover) {
+  .mo .ask .btn:hover:not(:active) {
+    --sopra: 0.6rem;
+    --sotto: 0.8rem;
+    --lato: 1.3rem;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+}
+.mo .ask .btn::before {
+  mask: none;
+  opacity: 1;
+}
+.mo .w-pager {
+  margin-top: 3.2rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+/* Due cartelli di strada, ognuno con la sua punta: indicati, si allungano da quella parte. */
+.mo .w-pager button {
+  --tavola: var(--mo-legno);
+  --costa: #5c4526;
+  --sagoma: polygon(0 52%, 1.5rem 3px, 62% 0, calc(100% - 3px) 3px, 100% 60%, calc(100% - 4px) calc(100% - 2px), 40% 100%, 1.6rem calc(100% - 3px));
+  --mossa: translateX(-0.4rem);
+  --sopra: 0.6rem;
+  --sotto: 0.75rem;
+  --lato: 1.5rem;
+  min-height: 3.9rem;
+  padding-left: 2.7rem;
+  text-align: left;
+  font-size: 1.3rem;
+}
+.mo .w-pager button:last-child {
+  --tavola: url('/models/motivo/legno.webp') 60% 80% / 46rem;
+  --sagoma: polygon(100% 52%, calc(100% - 1.5rem) 3px, 38% 0, 3px 3px, 0 60%, 4px calc(100% - 2px), 60% 100%, calc(100% - 1.6rem) calc(100% - 3px));
+  --mossa: translateX(0.4rem);
+  padding-inline: 1.5rem 2.7rem;
+  text-align: right;
+}
+.mo .w-pager small {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+@media (max-width: 1279px) {
+  .mo .w-key {
+    --lato: 0.65rem;
+    font-size: 1.12rem;
+  }
+  .mo .w-controls {
+    gap: 0.5rem;
+  }
+}
+
+/* Dove manca il posto i tasti stanno su una riga sola, con le scritte in due. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px), (max-width: 1060px) {
+  .mo-addosso {
+    margin: 0 0.5rem 0.2rem;
+  }
+  .mo-addosso span {
+    padding-left: 0;
+  }
+  .mo-volto {
+    width: 2rem;
+  }
+  .mo .w-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .mo .w-key {
+    --sopra: 0.2rem;
+    --sotto: 0.4rem;
+    --lato: 0.2rem;
+    font-size: 1.02rem;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+}
+
+/* In verticale stanno in fondo, sotto il pollice. */
+@media (max-aspect-ratio: 1/1) {
+  .mo-comincia {
+    margin-left: 1.6rem;
+  }
+  .mo-listello {
+    left: 0;
+    right: 0;
+    bottom: -0.6rem;
+    width: auto;
+    padding: 0.5rem 0.6rem 1.5rem;
+    background: #0a141a;
+  }
+}
+
+/* Telefono sdraiato: l'altezza è della notte. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  /* Accanto alla colonna, non sopra: coprirebbe la fine delle ultime righe. */
+  .mo-listello {
+    left: calc(var(--mo-sinistra) + var(--mo-largo) - 0.6rem);
+    right: 0.3rem;
+    bottom: 0.35rem;
+    padding: 0.3rem 0.5rem 0.55rem;
+  }
+  .mo .w-controls {
+    gap: 0.35rem;
+  }
+  .mo-addosso {
+    font-size: 1em;
+  }
+  .mo-volto {
+    width: 1.6rem;
+  }
+}
+
+/* Dove la colonna è stretta due cartelli grandi non ci stanno, e la punta di quello a destra uscirebbe dallo schermo. */
+@media (max-width: 400px), (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 800px) {
+  .mo-comincia {
+    margin-left: 1rem;
+  }
+  .mo .w-links a {
+    --lato: 2.4rem;
+    font-size: 1.5rem;
+  }
+  .mo .w-pager {
+    gap: 0.6rem;
+  }
+  .mo .w-pager button {
+    --lato: 1rem;
+    padding-left: 2rem;
+    font-size: 1.1rem;
+  }
+  .mo .w-pager button:last-child {
+    padding-inline: 1rem 2rem;
+  }
+}

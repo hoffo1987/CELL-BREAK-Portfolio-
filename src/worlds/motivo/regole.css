@@ -1,0 +1,422 @@
+/* Le regole del gioco, ognuna con la sua scenetta di carta. Gli attori escono dal bordo del cartiglio: è un teatrino, non una figurina incollata. */
+
+@import './verbi.css';
+
+.mo-regole {
+  margin-top: 5.6rem;
+}
+.mo-regole dl > div + div {
+  margin-top: 7.4rem;
+}
+.mo-regola {
+  min-height: 12.4rem;
+}
+.mo-regola dt {
+  font-size: 2.25em;
+  line-height: 0.95;
+}
+.mo-regola dd {
+  margin-top: 0.6rem;
+  font-size: 1.15em;
+}
+.mo-scena {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.mo-scena .mo-figurina {
+  position: absolute;
+  max-width: none;
+}
+
+/* ------------------------------------------------------------ un gesto solo: i due volti si danno il cambio */
+
+[data-quadro='gesto'] {
+  min-height: 14.4rem;
+  padding-right: 18.4rem;
+}
+.mo-scambio {
+  right: 0.5rem;
+  bottom: -1.5rem;
+  width: 17rem;
+  height: 16.4rem;
+}
+.mo-scambio > .mo-figurina {
+  left: -0.4rem;
+  bottom: 0;
+  width: 9rem;
+}
+.mo-scambio > .mo-figurina:nth-child(2) {
+  left: auto;
+  right: -0.4rem;
+}
+/* Il perno sta a metà tra i due visi: una maschera passa sopra, l'altra sotto. */
+.mo-giro {
+  position: absolute;
+  top: 5.1rem;
+  left: 50%;
+}
+.mo-giro .mo-figurina {
+  left: -7rem;
+  top: -3.1rem;
+  width: 5.2rem;
+}
+.mo-giro .mo-figurina + .mo-figurina {
+  left: 1.8rem;
+}
+.mo-giro,
+.mo-giro .mo-figurina {
+  transition: rotate 640ms cubic-bezier(0.5, 0, 0.25, 1) 120ms;
+}
+[data-quadro='gesto'][data-seen] .mo-giro {
+  rotate: 180deg;
+}
+[data-quadro='gesto'][data-seen] .mo-giro .mo-figurina {
+  rotate: -180deg;
+}
+@media (hover: hover) {
+  [data-quadro='gesto'][data-seen]:hover .mo-giro {
+    rotate: 360deg;
+  }
+  [data-quadro='gesto'][data-seen]:hover .mo-giro .mo-figurina {
+    rotate: -360deg;
+  }
+}
+
+/* ------------------------------------------------------------ la luna cade: tre nodi, poi il colpo */
+
+[data-quadro='luna'] {
+  padding-right: 13.4rem;
+}
+.mo-caduta {
+  right: -1.6rem;
+  top: -7.4rem;
+  bottom: -1.8rem;
+  width: 14rem;
+  overflow: visible;
+}
+.mo-caduta i {
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: 0;
+  bottom: 8rem;
+  width: 3px;
+  background: var(--mo-fune);
+}
+.mo-caduta i::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.2rem;
+  background: radial-gradient(circle at 50% 50%, #f4e6c2 0 0.18rem, #a88d56 0.27rem, #0000 0.3rem) 0 0.4rem / 100% 2.3rem repeat-y;
+}
+.mo-caduta .mo-figurina {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(5px 9px 2px #04090c8c);
+}
+[data-quadro='luna'][data-reveal]:not([data-seen]) .mo-caduta .mo-figurina {
+  transform: translateY(-6.9rem);
+}
+[data-quadro='luna'][data-seen] .mo-caduta .mo-figurina {
+  animation: mo-cade 700ms linear;
+}
+@media (hover: hover) {
+  [data-quadro='luna'][data-seen]:hover .mo-caduta .mo-figurina {
+    animation: mo-ricade 620ms linear;
+  }
+}
+@keyframes mo-cade {
+  0%, 12% {
+    transform: translateY(-6.9rem);
+  }
+  20%, 32% {
+    transform: translateY(-4.6rem);
+  }
+  40%, 52% {
+    transform: translateY(-2.3rem);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  72% {
+    transform: none;
+  }
+  80% {
+    transform: scale(1.06, 0.92);
+  }
+  91% {
+    transform: translateY(-0.35rem) scale(0.99, 1.01);
+  }
+}
+@keyframes mo-ricade {
+  30% {
+    transform: translateY(-2.3rem);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  62% {
+    transform: none;
+  }
+  74% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+/* ------------------------------------------------------------ perché: la pietra appesa al suo punto di domanda */
+
+[data-quadro='perche'] {
+  padding-right: 12.6rem;
+}
+.mo-domanda {
+  right: 0.6rem;
+  top: -5.6rem;
+  width: 11rem;
+  height: 19rem;
+  transform-origin: 50% 0;
+}
+.mo-domanda svg {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  height: 6.6rem;
+  translate: -50% 0;
+  fill: none;
+  stroke: #d99c3c;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  overflow: visible;
+  filter: drop-shadow(1px 2px 0 #5d3a0c) drop-shadow(2px 4px 2px #04090c99);
+}
+.mo-domanda .mo-figurina {
+  left: 50%;
+  top: 5.3rem;
+  width: 10.4rem;
+  translate: -50% 0;
+  filter: drop-shadow(4px 7px 1px #04090c80);
+  transition: filter 460ms 240ms;
+}
+/* La finestra: la luce si allarga sul cartiglio. */
+.mo-domanda::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 7.6rem;
+  width: 15rem;
+  height: 11rem;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, #ffc45fb8, #ffb04a59 40%, #ffa53800);
+  mix-blend-mode: soft-light;
+  transition: opacity 500ms 180ms;
+}
+[data-quadro='perche'][data-reveal]:not([data-seen]) .mo-domanda .mo-figurina {
+  filter: brightness(0.4) saturate(0.5) drop-shadow(4px 7px 1px #04090c80);
+}
+[data-quadro='perche'][data-reveal]:not([data-seen]) .mo-domanda::after {
+  opacity: 0;
+}
+[data-quadro='perche'][data-seen] .mo-domanda {
+  animation: mo-pende 700ms ease-in-out;
+}
+@media (hover: hover) {
+  [data-quadro='perche'][data-seen]:hover .mo-domanda {
+    animation: mo-pende-ancora 700ms ease-in-out;
+  }
+}
+@keyframes mo-pende {
+  from {
+    transform: rotate(9deg);
+  }
+  35% {
+    transform: rotate(-5deg);
+  }
+  68% {
+    transform: rotate(2.2deg);
+  }
+}
+@keyframes mo-pende-ancora {
+  28% {
+    transform: rotate(-5deg);
+  }
+  62% {
+    transform: rotate(3deg);
+  }
+  84% {
+    transform: rotate(-1deg);
+  }
+}
+
+/* ------------------------------------------------------------ il carillon: la striscia forata, e le note già venute */
+
+[data-quadro='carillon'] {
+  padding-bottom: 8.6rem;
+}
+.mo-striscia {
+  left: 2.2rem;
+  right: -2.1rem;
+  bottom: 1.15rem;
+  height: 6.6rem;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0000 92%, #6b542e80), linear-gradient(#0000 78%, #a78c5738), #fbf4e0;
+  box-shadow: 0 0 0 1px #8a7450, 4px 7px 0 #04090c73;
+  rotate: 0.9deg;
+}
+.mo-striscia svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 700ms cubic-bezier(0.2, 0.75, 0.3, 1) 60ms;
+}
+.mo-righi {
+  fill: none;
+  stroke: #1b15122e;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mo-righi + .mo-righi {
+  stroke: #64172566;
+  stroke-width: 1.5;
+}
+.mo-striscia rect {
+  fill: #14222b;
+}
+.mo-striscia rect[data-suonata='true'] {
+  fill: #dd9a26;
+  stroke: #7c4c0c;
+  stroke-width: 1;
+}
+[data-quadro='carillon'][data-reveal]:not([data-seen]) .mo-striscia svg {
+  transform: translateX(62%);
+}
+/* Senza 3D non c'è una corona da girare. */
+.mo[data-ferma='true'] [data-quadro='carillon'] small {
+  display: none;
+}
+[data-quadro='carillon'] small {
+  position: absolute;
+  left: 3.4rem;
+  bottom: -2.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--mo-osso);
+  text-shadow: 0 1px 0 #04090c;
+}
+
+/* ------------------------------------------------------------ un sussurro: dal cappuccio al volto da scegliere */
+
+[data-quadro='sussurro'] {
+  min-height: 17rem;
+  padding-bottom: 10.6rem;
+}
+.mo-bisbiglio {
+  left: 2.6rem;
+  right: -1.4rem;
+  bottom: -1.9rem;
+  height: 13.4rem;
+}
+.mo-bisbiglio .mo-figurina:first-child {
+  left: 0;
+  bottom: 0;
+  width: 7.8rem;
+}
+.mo-bisbiglio .mo-figurina:last-child {
+  right: 0;
+  bottom: 1.6rem;
+  width: 8.8rem;
+  filter: drop-shadow(0 0 16px #8b9dffb3) drop-shadow(3px 5px 0 #1b15123d);
+  transition: filter 320ms 420ms, transform 420ms var(--mo-molla) 420ms;
+}
+.mo-bisbiglio svg {
+  position: absolute;
+  left: 7rem;
+  right: 7.8rem;
+  bottom: 5.2rem;
+  width: calc(100% - 14.8rem);
+  height: 4.4rem;
+  overflow: visible;
+  fill: none;
+  stroke: #3e4a93;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 11;
+  clip-path: inset(-10px -10px -10px -10px);
+  transition: clip-path 520ms cubic-bezier(0.4, 0, 0.6, 1) 60ms;
+}
+[data-quadro='sussurro'][data-reveal]:not([data-seen]) svg {
+  clip-path: inset(-10px 100% -10px -10px);
+}
+[data-quadro='sussurro'][data-reveal]:not([data-seen]) .mo-figurina:last-child {
+  filter: brightness(0.62) saturate(0.5) drop-shadow(3px 5px 0 #1b15123d);
+  transform: scale(0.9);
+}
+@media (hover: hover) {
+  [data-quadro='sussurro'][data-seen]:hover .mo-figurina:last-child {
+    transform: scale(1.07) rotate(3deg);
+    transition-delay: 0s;
+  }
+}
+
+/* Nella colonna stretta la scenetta sta sotto le parole, o accanto se è piccola. */
+@media (max-aspect-ratio: 1/1), (max-width: 1180px) {
+  .mo-regole dl > div + div {
+    margin-top: 5.6rem;
+  }
+  .mo-regola,
+  .mo-regola[data-quadro] {
+    padding-right: 1.2rem;
+  }
+  .mo-carta.mo-regola[data-quadro='gesto'] {
+    padding-bottom: 14.6rem;
+  }
+  .mo-scambio {
+    right: calc(50% - 9.4rem);
+    scale: 0.92;
+    transform-origin: 50% 100%;
+  }
+  /* Le parole scorrono di fianco al filo, larghe, e poi attorno alla luna. */
+  .mo-carta.mo-regola[data-quadro='luna'] {
+    min-height: 13.2rem;
+  }
+  [data-quadro='luna'] dt::before {
+    content: '';
+    float: right;
+    width: 6.4rem;
+    height: 11.4rem;
+    shape-outside: polygon(56% 0, 100% 0, 100% 100%, 18% 100%, 0 82%, 0 66%, 22% 46%, 56% 42%);
+  }
+  .mo-caduta {
+    right: -1rem;
+    top: -5.6rem;
+    bottom: auto;
+    width: 8rem;
+    height: 19.8rem;
+  }
+  .mo-caduta i {
+    bottom: 5rem;
+  }
+  /* La pietra pende fino a metà cartiglio: più sotto le parole tornano larghe. */
+  [data-quadro='perche'] dt::before {
+    content: '';
+    float: right;
+    width: 6.2rem;
+    height: 7.6rem;
+  }
+  .mo-domanda {
+    right: -1.4rem;
+    width: 9rem;
+    scale: 0.8;
+  }
+  .mo-domanda .mo-figurina {
+    width: 8.8rem;
+  }
+  .mo-striscia {
+    left: 0.6rem;
+    right: -1.1rem;
+  }
+  [data-quadro='carillon'] small {
+    left: 0.8rem;
+  }
+  .mo-bisbiglio {
+    left: 0.6rem;
+    right: -0.4rem;
+  }
+}
