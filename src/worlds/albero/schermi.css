@@ -1,0 +1,167 @@
+/* Il monitor sugli schermi stretti: sotto i 1280 pixel, sul telefono in piedi e sul telefono sdraiato. */
+
+@media (max-width: 1280px) and (min-aspect-ratio: 1/1) {
+  .al-histogram,
+  .al-play {
+    display: none;
+  }
+  .al-stato {
+    display: block;
+  }
+}
+@media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+  .al-live {
+    gap: 1rem;
+    dd {
+      font-size: 1.05rem;
+    }
+  }
+  .world[data-world='albero'] .al-key {
+    padding-inline: 0.7rem;
+  }
+  .al-deck {
+    grid-template-columns: 5.6rem minmax(0, 1fr) minmax(0, 1fr) minmax(6.3rem, auto);
+  }
+  .al-line ol {
+    gap: 0;
+  }
+  .al-line button {
+    letter-spacing: -0.03em;
+  }
+}
+/* Sul telefono e nelle finestre strette le ghiere lasciano il posto al loro nome. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px), (max-width: 800px) {
+  .world[data-world='albero'] .al-key {
+    padding: 0.3rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .al-ring > span {
+    white-space: normal;
+  }
+  .al-ring small span,
+  .al-ring svg {
+    display: none;
+  }
+}
+/* In verticale: l'immagine sopra con le sue letture, la scheda sotto, i comandi in fondo. */
+@media (max-aspect-ratio: 1/1) {
+  .world[data-world='albero'] {
+    --al-high: calc(env(safe-area-inset-top) + 76px);
+    --al-low: calc(env(safe-area-inset-bottom) + 84px);
+    --al-cut: 48vh;
+  }
+  .al-play,
+  .al-histogram,
+  .al-line :is(p, ol, .al-righello i, .al-righello u) {
+    display: none;
+  }
+  .al-stato {
+    display: block;
+  }
+  .al-window,
+  .al-frame {
+    inset: var(--al-high) 0 auto;
+    height: calc(var(--al-cut) - var(--al-high));
+  }
+  .al-frame {
+    margin: 0.7rem;
+    height: calc(var(--al-cut) - var(--al-high) - 1.4rem - 30px);
+  }
+  .al-live {
+    inset: calc(var(--al-cut) - 30px) 0 auto;
+    height: 30px;
+    min-height: 0;
+    padding: 0 0.9rem;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    align-items: center;
+    background: rgb(5 5 7 / 0.82);
+    dt {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      overflow: hidden;
+    }
+    dd {
+      min-width: 0;
+      font: 700 1rem / 1.3 var(--al-mono);
+    }
+  }
+  .al-top {
+    padding-top: calc(env(safe-area-inset-top) + 0.8rem);
+  }
+  /* Resta il filo che avanza con la lettura. */
+  .al-line {
+    inset: var(--al-cut) 0 auto;
+    z-index: 1;
+    width: auto;
+    height: 2px;
+    padding: 0;
+    background: var(--al-hair);
+  }
+  .al-righello {
+    height: 2px;
+    margin: 0;
+    background: none;
+    b {
+      inset: 0;
+    }
+  }
+  .al-deck {
+    inset: auto 0 0;
+    padding: 0 0.6rem env(safe-area-inset-bottom);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .world[data-world='albero'] .al-key {
+    width: 100%;
+    min-height: 64px;
+  }
+  @media (max-width: 385px) {
+    .world[data-world='albero'] .al-key {
+      padding-inline: 0.1rem;
+      letter-spacing: -0.04em;
+    }
+  }
+}
+/* Finestra stretta o telefono sdraiato: accanto alla scheda i quattro comandi non ci stanno. Prendono tutta la riga, e la linea del tempo diventa un filo. */
+@media (max-width: 800px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='albero'] {
+    --al-side: 46vw;
+    --al-low: calc(64px + env(safe-area-inset-bottom));
+  }
+  .al-line :is(p, ol, .al-righello i, .al-righello u) {
+    display: none;
+  }
+  .al-line {
+    inset: auto 0 var(--al-low);
+    z-index: 1;
+    width: auto;
+    height: 2px;
+    padding: 0;
+    background: var(--al-hair);
+  }
+  .al-righello {
+    height: 2px;
+    margin: 0;
+    background: none;
+    b {
+      inset: 0;
+    }
+  }
+  .al-deck {
+    inset: auto 0 0;
+    padding-left: var(--al-pad);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .world[data-world='albero'] .al-key {
+    width: 100%;
+    min-height: 48px;
+  }
+  /* Le letture lasciano la destra ai bottoni del sito. */
+  .al-live {
+    left: calc(var(--al-pad) + 6.2rem);
+  }
+}

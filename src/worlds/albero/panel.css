@@ -1,7 +1,8 @@
 @import './fonts.css';
 
-/* Colori del monitor originale. Le bande nere sono il formato 2.39:1 e portano letture e comandi. */
+/* Il monitor: bande nere del formato 2.39:1, strumenti, linea del tempo, ghiere. La scheda che scorre è in bobina.css, i disegni in disegni.css, gli schermi stretti in schermi.css. */
 .world[data-world='albero'] {
+  --al-black: #050507;
   --al-text: #e9e4d8;
   --al-dim: #aba598;
   --al-amber: #ffb347;
@@ -9,13 +10,15 @@
   --al-hair: rgb(233 228 216 / 0.18);
   --al-mono: 'JetBrains Mono', ui-monospace, monospace;
   --al-bar: calc((100vh - 100vw / 2.39) / 2);
-  /* Almeno quanto basta ai due bottoni del sito: sugli schermi 21:9 la banda del formato sarebbe più bassa di loro. */
+  /* Almeno quanto basta ai bottoni del sito: sugli schermi 21:9 la banda del formato sarebbe più bassa di loro. */
   --al-high: clamp(max(68px, 2.3vh + 3.4rem), var(--al-bar), 116px);
-  --al-low: clamp(92px, var(--al-bar), 116px);
+  --al-low: calc(clamp(92px, var(--al-bar), 116px) + env(safe-area-inset-bottom));
   --al-side: clamp(23rem, 38vw, 42rem);
-  --al-pad: clamp(1rem, 2vw, 2.2rem);
+  --al-pad: max(clamp(1rem, 2vw, 2.2rem), env(safe-area-inset-left));
   /* Sugli schermi piccoli il rem del sito scende a 15 px: qui i testi si fermano a 16 e 14. */
   --al-small: max(14px, 0.875rem);
+  /* Come si posa una mano sulla ghiera. */
+  --al-ease: cubic-bezier(0.2, 0, 0, 1);
   color: var(--al-text);
   font: 400 max(16px, 1rem) / 1.55 'Albert Sans', system-ui, sans-serif;
 
@@ -27,16 +30,18 @@
     border-radius: 0;
     cursor: pointer;
   }
-  :is(button, a):focus-visible {
+  :is(button, a, [data-zoom]):focus-visible {
     outline: 2px solid var(--al-amber);
     outline-offset: 2px;
   }
 }
-
-:where(.world[data-world='albero']) :where(h2, h3, p, dl, dd, ul, ol, figure) {
+:where(.world[data-world='albero']) :where(h2, h3, p, dl, dt, dd, ul, ol, figure) {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.al-monitor {
+  display: contents;
 }
 
 /* ---------------------------------------------------------------- inquadratura */
@@ -47,261 +52,165 @@
   inset: var(--al-high) 0 var(--al-low) var(--al-side);
   pointer-events: none;
 }
-/* Guide del mirino: angoli e croce. */
+/* Guide del mirino: gli angoli dicono quanto si vede, la croce il centro, le tacche ai lati il ritaglio vero del formato. A ogni stacco si richiudono sull'immagine. */
 .al-frame {
   margin: clamp(0.8rem, 1.6vw, 1.6rem);
-  opacity: 0.55;
-  transition: opacity 0.4s 0.5s;
-  --tick: linear-gradient(var(--al-text) 0 0);
+  transition: opacity 0.25s;
+  --mark: rgb(233 228 216 / 0.62);
+  --tick: linear-gradient(var(--mark) 0 0);
   background:
     var(--tick) 0 0 / 22px 1px, var(--tick) 0 0 / 1px 22px,
     var(--tick) 100% 0 / 22px 1px, var(--tick) 100% 0 / 1px 22px,
     var(--tick) 0 100% / 22px 1px, var(--tick) 0 100% / 1px 22px,
     var(--tick) 100% 100% / 22px 1px, var(--tick) 100% 100% / 1px 22px;
   background-repeat: no-repeat;
-}
+  animation: al-mira 420ms var(--al-ease) backwards;
 
+  i {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 17px;
+    height: 1px;
+    margin-left: -8px;
+    background: var(--mark);
+    animation: al-tacca 420ms 120ms var(--al-ease) backwards;
+  }
+  i + i {
+    rotate: 90deg;
+  }
+  span {
+    position: absolute;
+    inset: 0;
+    margin-block: auto;
+    aspect-ratio: var(--al-ratio);
+    background:
+      var(--tick) 0 0 / 14px 1px, var(--tick) 100% 0 / 14px 1px,
+      var(--tick) 0 100% / 14px 1px, var(--tick) 100% 100% / 14px 1px;
+    background-repeat: no-repeat;
+    display: grid;
+    /* In basso c'è quasi sempre erba: in alto la scritta finirebbe sulla chioma. */
+    place-items: end;
+    padding: 0.5rem 1px;
+    font: 400 var(--al-small) / 1 var(--al-mono);
+    animation: al-ritaglio 500ms 80ms var(--al-ease) backwards;
+    /* Una targhetta, come le scritte dei monitor: si legge anche sul cielo acceso. */
+    b {
+      padding: 0.2rem 0.3rem;
+      font-weight: 400;
+      background: rgb(5 5 7 / 0.72);
+    }
+  }
+}
+@keyframes al-ritaglio {
+  from {
+    scale: 1 1.12;
+    opacity: 0;
+  }
+}
+@keyframes al-mira {
+  from {
+    opacity: 0;
+    scale: 1.035;
+  }
+}
+@keyframes al-tacca {
+  from {
+    scale: 0 1;
+  }
+}
 /* ---------------------------------------------------------------- banda alta */
 
 .al-top {
   position: absolute;
   inset: 0 0 auto;
   height: var(--al-high);
-  /* A destra i due bottoni del sito: crescono con lo schermo, e il posto lasciato cresce con loro. */
-  padding: 0 calc(var(--edge) + 8.6rem) 0 var(--al-pad);
+  /* La stessa riga dei bottoni del sito, a destra. */
+  padding: 2.3vh var(--al-pad) 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: clamp(1rem, 2vw, 2rem);
-  background: #050507;
+  background: var(--al-black);
   font: 400 var(--al-small) / 1.3 var(--al-mono);
-  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+  transition: translate 0.45s var(--al-ease);
+  > * {
+    min-height: 48px;
+    align-content: center;
+  }
 }
 .world[data-world='albero'] .al-exit {
-  min-height: 44px;
-  padding: 0 1.1rem;
+  min-height: 48px;
+  padding: 0 1.2rem;
   border: 1px solid var(--al-hair);
   border-radius: 3px;
   font-weight: 700;
-  &:hover {
-    border-color: var(--al-amber);
-    color: var(--al-amber);
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--al-amber);
+      color: var(--al-amber);
+    }
   }
+}
+/* Lo stato sta nella testata. Dove non c'è posto, passa sotto il titolo. */
+.al-stato {
+  display: none;
+  margin-top: 0.3rem;
+  font-style: normal;
+  color: var(--al-dim);
 }
 .al-play {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  color: var(--al-dim);
+  /* Il segno del nastro fermo: le riprese sono finite. Un punto rosso vorrebbe dire che si sta girando. */
   &::before {
     content: '';
     width: 0.6rem;
     aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--al-rec);
+    background: var(--al-dim);
   }
 }
-.al-camera {
-  margin-left: auto;
-  display: flex;
-  gap: clamp(1rem, 2.2vw, 2.4rem);
-  dt {
-    color: var(--al-dim);
-    &::first-letter {
-      text-transform: uppercase;
-    }
-  }
-  dd {
-    font-weight: 700;
-  }
-}
-
-/* ---------------------------------------------------------------- scheda */
-
-.al-reel {
+/* Le letture stanno sopra l'immagine di cui parlano; le cifre hanno il loro posto e non spostano niente. */
+.al-live {
   position: absolute;
-  inset: var(--al-high) auto var(--al-low) 0;
-  width: var(--al-side);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #6b665c transparent;
-  padding: clamp(1.4rem, 3.2vh, 2.6rem) var(--al-pad) 3rem;
-  background: rgb(10 11 16 / 0.86);
-  border-right: 1px solid var(--al-hair);
-  transition:
-    opacity 0.35s 0.35s,
-    translate 0.45s 0.35s cubic-bezier(0.2, 0, 0, 1);
-
-  > section + section {
-    margin-top: 3.2rem;
-  }
-  h2 {
-    font: 300 clamp(2.3rem, 3.7vw, 4rem) / 0.98 'Albert Sans', sans-serif;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
-  }
-  h3 {
-    font: 300 1.65rem / 1.15 'Albert Sans', sans-serif;
-    letter-spacing: -0.01em;
-    margin-bottom: 1rem;
-  }
-  h3:not(:first-child) {
-    margin-top: 2.6rem;
-  }
-  p,
-  dd,
-  li {
-    max-width: 66ch;
-    text-wrap: pretty;
-  }
-  section > p + p {
-    margin-top: 0.9rem;
-  }
-  .al-kind {
-    margin-top: 0.9rem;
-    font: italic 300 1.15rem / 1.4 'Albert Sans', sans-serif;
-    color: var(--al-amber);
-  }
-  .al-lede {
-    font-size: 1.0625rem;
-  }
-}
-.al-reel .w-links {
-  margin-top: 1.3rem;
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 1.2rem;
-    border-radius: 3px;
-    background: var(--al-amber);
-    color: #1a1206;
-    font-weight: 600;
-    text-decoration: none;
-    &:hover {
-      background: #ffc875;
-    }
-  }
-}
-/* Bollettino di ripresa: righe sottili, valori allineati. */
-.al-report div,
-.al-credits div {
+  left: calc(var(--al-side) + clamp(0.8rem, 1.6vw, 1.6rem));
   display: grid;
-  grid-template-columns: 10.5rem 1fr;
-  gap: 0.2rem 1.2rem;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--al-hair);
-}
-.al-report dt,
-.al-credits dt {
-  color: var(--al-dim);
-}
-.al-shots {
-  display: grid;
-  gap: 1.4rem;
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 2px;
+  grid-template-columns: repeat(3, auto);
+  gap: clamp(1.2rem, 2.4vw, 2.6rem);
+  transition: opacity 0.25s;
+  &[hidden] {
+    display: none;
   }
-  figcaption {
-    margin-top: 0.45rem;
-    font-size: 0.9375rem;
+  dt {
     color: var(--al-dim);
-  }
-}
-.al-action {
-  display: grid;
-  gap: 1.3rem;
-  dt {
-    font-weight: 600;
-    color: var(--al-amber);
-  }
-}
-.al-aside {
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.15rem;
-}
-.al-limits li + li {
-  margin-top: 0.7rem;
-}
-.al-pieces {
-  dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.9rem 1.4rem;
-  }
-  dt {
-    font: 700 var(--al-small) / 1.5 var(--al-mono);
-    color: var(--al-amber);
   }
   dd {
-    font-size: 0.9375rem;
-    line-height: 1.4;
+    min-width: 7ch;
+    font: 700 1.25rem / 1.25 var(--al-mono);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 }
-.al-reel .w-pager {
-  margin-top: 3rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--al-hair);
-  border-block: 1px solid var(--al-hair);
-  button {
-    min-height: 68px;
-    padding: 0.7rem 0.8rem;
-    text-align: left;
-    background: #0a0b10;
-    &:hover {
-      color: var(--al-amber);
-    }
-  }
-  small {
-    display: block;
-    font: 400 var(--al-small) / 1.4 var(--al-mono);
-    color: var(--al-dim);
+.al-histogram {
+  position: absolute;
+  /* A destra ci sono i bottoni del sito: crescono con lo schermo, e il posto lasciato cresce con loro. */
+  right: calc(var(--edge) + 13.4rem);
+  width: 144px;
+  height: 40px;
+  border-bottom: 1px solid var(--al-hair);
+  opacity: 0;
+  transition: opacity 0.3s;
+  &[data-live] {
+    opacity: 1;
   }
 }
 
-/* "Ask the Build", ridisegnato come un campo del monitor. */
-.world[data-world='albero'] .ask {
-  margin-top: 3.2rem;
-  padding: 1.2rem 0 0;
-  background: none;
-  border-top: 1px solid var(--al-hair);
-  .ask-note {
-    color: var(--al-dim);
-  }
-  .ask-ideas button,
-  .btn {
-    min-height: 44px;
-    padding: 0.4rem 1rem;
-    border: 1px solid var(--al-hair);
-    border-radius: 3px;
-    background: #111218;
-    color: var(--al-text);
-    font: 600 1rem / 1.3 'Albert Sans', sans-serif;
-    box-shadow: none;
-    transform: none;
-    clip-path: none;
-    &:hover {
-      border-color: var(--al-amber);
-    }
-  }
-  input {
-    min-height: 44px;
-    border: 1px solid var(--al-hair);
-    border-radius: 3px;
-    background: #050507;
-    color: inherit;
-    font: inherit;
-  }
-  .ask-log p[data-from='user'] {
-    background: #2a1f10;
-    color: var(--al-amber);
-    font-weight: 600;
-  }
+/* Il monitor spento: resta il film. */
+[data-guide='false'] :is(.al-frame, .al-live, .al-histogram[data-live]) {
+  opacity: 0;
 }
 
 /* ---------------------------------------------------------------- banda bassa: linea del tempo */
@@ -312,58 +221,75 @@
   inset: auto auto 0 0;
   width: var(--al-side);
   height: var(--al-low);
-  padding: 0 var(--al-pad);
+  padding: 0 clamp(1rem, 2vw, 2.2rem) env(safe-area-inset-bottom) var(--al-pad);
   display: grid;
   align-content: center;
-  background: #050507;
+  background: var(--al-black);
   font: 400 var(--al-small) / 1.3 var(--al-mono);
-  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+  transition: translate 0.45s var(--al-ease);
 
   p {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     color: var(--al-dim);
   }
-  output:first-child {
-    font-weight: 700;
+  p b {
+    font: 700 1.35rem / 1.2 var(--al-mono);
+    letter-spacing: -0.02em;
     color: var(--al-text);
   }
   ol {
-    position: relative;
     display: flex;
     justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 0.4rem;
-  }
-  /* La linea e la testina che la percorre. */
-  ol::before,
-  ol::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 1px;
-    width: 100%;
-    background: var(--al-hair);
-  }
-  ol::after {
-    height: 2px;
-    background: var(--al-amber);
-    transform-origin: 0 0;
-    scale: var(--letto) 1;
+    gap: 0.5rem;
   }
   button {
     min-width: 44px;
     min-height: 44px;
     padding: 0;
     color: var(--al-dim);
-    &:hover,
+    transition: color 0.15s;
     &[aria-current] {
       color: var(--al-text);
     }
+    @media (hover: hover) {
+      &:hover {
+        color: var(--al-text);
+      }
+    }
     &[aria-current] {
       font-weight: 700;
+      text-decoration: underline 2px var(--al-amber);
+      text-underline-offset: 0.45em;
     }
+  }
+}
+/* La pellicola: ogni tacca è uno stacco, al suo posto vero. La testina la percorre. */
+.al-righello {
+  position: relative;
+  height: 13px;
+  margin-top: 0.35rem;
+  background: linear-gradient(var(--al-hair) 0 0) 0 50% / 100% 1px no-repeat;
+
+  i {
+    position: absolute;
+    inset: 2px auto 2px calc(var(--at) * 100%);
+    width: 1px;
+    background: var(--al-dim);
+  }
+  b {
+    position: absolute;
+    inset: 5px 0;
+    background: var(--al-amber);
+    transform-origin: 0 0;
+    scale: var(--letto) 1;
+  }
+  u {
+    position: absolute;
+    inset: 0;
+    translate: calc(var(--letto) * 100%);
+    background: linear-gradient(var(--al-amber) 0 0) 0 0 / 2px 100% no-repeat;
   }
 }
 
@@ -373,19 +299,21 @@
   position: absolute;
   inset: auto 0 0 var(--al-side);
   height: var(--al-low);
-  padding: 0 clamp(0.8rem, 1.6vw, 1.6rem);
+  --side: clamp(0.8rem, 1.6vw, 1.6rem);
+  padding: 0 max(var(--side), env(safe-area-inset-right)) env(safe-area-inset-bottom) var(--side);
   display: grid;
-  grid-template-columns: auto minmax(0, 13.5rem) minmax(0, 11.5rem) auto;
+  /* L'ultimo tasto ha già la larghezza di «Ricomponi»: cambiando nome non sposta gli altri. */
+  grid-template-columns: minmax(6.6rem, 9rem) minmax(0, 17rem) minmax(0, 13rem) minmax(7.2rem, auto);
   justify-content: space-between;
   align-items: center;
-  gap: 0.6rem;
-  background: #050507;
+  gap: 0.7rem;
+  background: var(--al-black);
   font: 400 var(--al-small) / 1.3 var(--al-mono);
-  transition: translate 0.45s cubic-bezier(0.2, 0, 0, 1);
+  transition: translate 0.45s var(--al-ease);
 }
 .world[data-world='albero'] .al-key {
-  min-height: 60px;
-  padding: 0.4rem 1.1rem;
+  min-height: 72px;
+  padding: 0.5rem 1.1rem;
   border: 1px solid var(--al-hair);
   border-radius: 3px;
   background: #111218;
@@ -393,58 +321,122 @@
   transition:
     background 0.15s,
     border-color 0.15s;
-  &:hover {
-    border-color: var(--al-amber);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--al-amber);
+    }
   }
   &:active,
-  &[aria-pressed='true'] {
+  &:is([aria-pressed='true'], [data-on='true']) {
     background: #2a1f10;
     border-color: var(--al-amber);
   }
 }
-.world[data-world='albero'] .al-gust {
+/* La raffica: tre fili d'aria che attraversano il tasto, sopra e sotto il nome, quando il fronte parte davvero. */
+.al-gust {
+  position: relative;
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #1a1206;
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  path {
+    --passa: clamp(0, var(--raffica, 6) * 1.1 - var(--n, 0), 1.6);
+    stroke-dasharray: 0.55 2;
+    stroke-dashoffset: calc(0.56 - var(--passa) * 1.05);
+    /* Passato il fronte non resta niente. */
+    opacity: clamp(0, (1.9 - var(--raffica, 6)) * 4, 0.6);
+    transition: stroke-dashoffset 0.12s linear;
+  }
+  path:nth-child(2) {
+    --n: 0.16;
+  }
+  path:nth-child(3) {
+    --n: 0.32;
+  }
+}
+.world[data-world='albero'] .al-gust .al-key {
+  width: 100%;
   background: var(--al-amber);
   border-color: var(--al-amber);
   color: #1a1206;
-  &:hover {
-    background: #ffc875;
+  @media (hover: hover) {
+    &:hover {
+      background: #ffc875;
+    }
   }
   &:active {
     background: #e89a2c;
   }
 }
-/* Ghiera: due tacche vere e l'indice che corre dall'una all'altra insieme all'obiettivo. */
+/* Le ghiere: il nome sopra, la scala vera sotto. */
 .al-ring {
   text-align: left;
+  > span {
+    display: block;
+    white-space: nowrap;
+  }
   small {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.25rem;
+    margin-top: 0.2rem;
     font-size: var(--al-small);
     font-weight: 400;
-    white-space: nowrap;
     color: var(--al-dim);
   }
-  i {
-    position: relative;
-    flex: 1;
-    height: 11px;
-    background: linear-gradient(var(--al-hair) 0 0) 50% / 100% 1px no-repeat;
-  }
-  i::after {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 calc(var(--dove) * (100% - 3px));
-    width: 3px;
-    background: var(--al-amber);
+  svg {
+    display: block;
+    height: 26px;
+    fill: none;
+    stroke: var(--al-dim);
+    stroke-width: 1;
   }
 }
-.al-focus {
-  --dove: var(--fuoco, 0);
+.al-ghiera {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.2rem;
+  /* La scala sparisce curvando via, come sul barilotto. */
+  mask: linear-gradient(90deg, #0000, #000 18% 82%, #0000);
+  svg {
+    width: 160px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  text {
+    font: 400 12px / 1 var(--al-mono);
+    text-anchor: middle;
+    fill: var(--al-dim);
+    stroke: none;
+  }
+  g {
+    transition: translate 0.12s linear;
+  }
+  .al-soggetto {
+    stroke: var(--al-amber);
+    stroke-width: 3;
+  }
+  .al-indice {
+    stroke: var(--al-text);
+    stroke-width: 1.5;
+  }
 }
-.al-sun {
-  --dove: var(--sole, 0);
+.al-meridiana {
+  flex: 1;
+  min-width: 0;
+  circle {
+    fill: var(--al-amber);
+    stroke: none;
+    translate: 0 calc(var(--sole, 0) * 12px);
+    transition: translate 0.12s linear;
+  }
 }
 
 /* ---------------------------------------------------------------- entrata e uscita */
@@ -463,7 +455,6 @@
   }
   .al-frame {
     opacity: 0;
-    transition-delay: 0s;
   }
 }
 @starting-style {
@@ -478,9 +469,6 @@
     opacity: 0;
     translate: -2rem 0;
   }
-  .al-frame {
-    opacity: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .al-top,
@@ -490,6 +478,13 @@
   .al-frame {
     transition: opacity 0.2s;
   }
+  .al-frame,
+  .al-frame i {
+    animation: none;
+  }
+  .al-gust svg {
+    display: none;
+  }
 }
 
 .app:has(.world[data-world='albero'][data-open='true']) .hud-top .btn {
@@ -497,69 +492,4 @@
   --label: #e9e4d8;
   border: 1px solid rgb(233 228 216 / 0.18);
   border-radius: 3px;
-}
-
-/* ---------------------------------------------------------------- schermi stretti */
-
-@media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
-  .al-camera div:nth-child(n + 3) {
-    display: none;
-  }
-  .world[data-world='albero'] .al-key {
-    padding-inline: 0.7rem;
-  }
-  .al-line ol {
-    gap: 0;
-  }
-  .al-line button {
-    letter-spacing: -0.03em;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .world[data-world='albero'] {
-    --al-high: 76px;
-    --al-low: 84px;
-  }
-  .al-camera,
-  .al-line,
-  .al-frame,
-  .al-play {
-    display: none;
-  }
-  .al-window {
-    inset: var(--al-high) 0 auto;
-    height: calc(48vh - var(--al-high));
-  }
-  .al-reel {
-    inset: 48vh 0 var(--al-low);
-    width: auto;
-    border-right: 0;
-    border-top: 1px solid var(--al-hair);
-  }
-  .al-reel h2 {
-    font-size: clamp(2.3rem, 11vw, 4rem);
-  }
-  .al-report div,
-  .al-credits div {
-    grid-template-columns: 1fr;
-  }
-  .al-deck {
-    inset: auto 0 0;
-    padding: 0 0.6rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-  .world[data-world='albero'] .al-key {
-    padding: 0.3rem;
-    text-align: center;
-  }
-  @media (max-width: 385px) {
-    .world[data-world='albero'] .al-key {
-      padding-inline: 0.1rem;
-      letter-spacing: -0.04em;
-    }
-  }
-  .al-ring small span {
-    display: none;
-  }
 }

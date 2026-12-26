@@ -1,0 +1,228 @@
+/* Il monitor da usare: i cursori muovono la ripresa, e lo schermo piccolo ripete in disegno quello che fanno. */
+
+.al-consolle {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 1.1rem 1.6rem;
+  margin-top: 1.8rem;
+  font: 400 var(--al-small) / 1.3 var(--al-mono);
+
+  .al-schermo {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    overflow: hidden;
+    aspect-ratio: 1.72;
+    border: 1px solid var(--al-dim);
+    border-radius: 4px;
+    background: linear-gradient(#2a1d45, #8a3a4c 62%, #d9742f);
+    > * {
+      position: absolute;
+    }
+    svg {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      fill: #150d14;
+      :is(g, path) {
+        transition:
+          translate 0.12s linear,
+          rotate 0.12s linear,
+          opacity 0.12s linear;
+      }
+    }
+    b {
+      top: 0.4rem;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    i {
+      inset: 21% 5%;
+      --tick: linear-gradient(var(--al-text) 0 0);
+      background:
+        var(--tick) 0 0 / 14px 1px, var(--tick) 0 0 / 1px 14px,
+        var(--tick) 100% 0 / 14px 1px, var(--tick) 100% 0 / 1px 14px,
+        var(--tick) 0 100% / 14px 1px, var(--tick) 0 100% / 1px 14px,
+        var(--tick) 100% 100% / 14px 1px, var(--tick) 100% 100% / 1px 14px;
+      background-repeat: no-repeat;
+      transition: scale 0.7s 0.2s var(--al-ease);
+    }
+  }
+  &:not([data-seen]) .al-schermo i {
+    scale: 1.12 1.3;
+  }
+  .al-notte {
+    fill: #0d0a26;
+    opacity: clamp(0, (0.66 - var(--k-sole)) * 1.2, 0.76);
+  }
+  /* Il diaframma: più si apre, più si scioglie il fondo. */
+  .al-lontano {
+    filter: blur(calc(var(--k-apertura) * 1.3px));
+  }
+  .al-astro {
+    fill: #fff0d2;
+    translate: 78px calc(42px + (0.66 - var(--k-sole)) * 46px);
+  }
+  .al-raggio {
+    fill: #ffc27a;
+    opacity: calc(var(--k-raggi) * 0.55);
+  }
+  .al-ulivo path {
+    transform-origin: 0 0;
+    rotate: calc(var(--k-vento) * 5deg);
+  }
+  .al-ciuffi {
+    fill: none;
+    stroke: #150d14;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    transform: skewX(calc(var(--k-vento) * -34deg));
+    transform-origin: 0 74px;
+  }
+  .al-bande {
+    fill: #000;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.15rem;
+  }
+  label {
+    display: block;
+    cursor: pointer;
+    /* Il posto per la cornice del fuoco, che sennò taglia le gambe delle lettere. */
+    span {
+      display: block;
+      margin-bottom: 3px;
+    }
+  }
+  /* Un filo e una tacca dov'era il cursore: così si ritrova il posto di partenza. */
+  input {
+    --alto: 26px;
+    --filo:
+      linear-gradient(var(--al-dim) 0 0) 0 50% / 100% 1px no-repeat,
+      linear-gradient(var(--al-dim) 0 0) calc(3px + var(--casa) * (100% - 6px)) 50% / 1px 9px no-repeat;
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: var(--alto);
+    margin: 0;
+    background: none;
+    cursor: grab;
+    transform-origin: 0 50%;
+    transition: scale 0.6s calc(0.1s + var(--n) * 0.07s) var(--al-ease);
+    &:active {
+      cursor: grabbing;
+    }
+    &::-webkit-slider-runnable-track {
+      height: var(--alto);
+      background: var(--filo);
+    }
+    &::-moz-range-track {
+      height: var(--alto);
+      background: var(--filo);
+    }
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 7px;
+      height: 17px;
+      margin-top: calc((var(--alto) - 17px) / 2);
+      border-radius: 1px;
+      background: var(--al-amber);
+      transition: background 0.15s;
+    }
+    &::-moz-range-thumb {
+      width: 7px;
+      height: 17px;
+      border: 0;
+      border-radius: 1px;
+      background: var(--al-amber);
+    }
+    &:active::-webkit-slider-thumb {
+      background: #ffd9a0;
+    }
+    @media (hover: hover) {
+      &:hover::-webkit-slider-thumb {
+        background: #ffd9a0;
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--al-amber);
+      outline-offset: 1px;
+    }
+  }
+  &:not([data-seen]) input {
+    scale: 0 1;
+  }
+
+  /* Il tasto della ripresa originale, che qui si può anche toccare. */
+  .al-guide {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 48px;
+    padding: 0 0.4rem 0 0;
+    transition: color 0.15s;
+    kbd {
+      display: grid;
+      place-items: center;
+      width: 2.8rem;
+      height: 2.6rem;
+      border: 1px solid var(--al-dim);
+      border-radius: 6px;
+      box-shadow: 0 3px 0 var(--al-dim);
+      font: 700 1.1rem / 1 var(--al-mono);
+      transition:
+        translate 0.1s,
+        box-shadow 0.1s,
+        border-color 0.15s;
+    }
+    @media (hover: hover) {
+      &:hover {
+        color: var(--al-amber);
+        kbd {
+          border-color: var(--al-amber);
+        }
+      }
+    }
+    &:active kbd {
+      translate: 0 3px;
+      box-shadow: 0 0 0 var(--al-dim);
+    }
+  }
+}
+@media (pointer: coarse) {
+  .al-consolle input {
+    --alto: 44px;
+    &::-webkit-slider-thumb {
+      width: 12px;
+      height: 26px;
+      margin-top: 9px;
+    }
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 26px;
+    }
+  }
+}
+/* Sul telefono l'immagine vera sta subito accanto: lo schermo piccolo serve solo se manca il 3D. */
+@media (max-width: 800px), (max-height: 520px) {
+  .al-consolle {
+    grid-template-columns: 1fr;
+    &[data-live] .al-schermo {
+      display: none;
+    }
+    ul {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem 1.4rem;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-consolle * {
+    transition: none !important;
+  }
+}

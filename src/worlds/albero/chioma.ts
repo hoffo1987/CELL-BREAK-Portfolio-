@@ -9,6 +9,8 @@ import { FOOT, frontDelay, SCALE, WIND } from './ripresa';
 /** Quante si staccano nel culmine, come nella ripresa. */
 const LOOSE = 48;
 const BYTES = 20;
+/** Un numero primo: saltando di tanto si passa una volta sola da ogni foglia. */
+const STRIDE = 7919;
 /** I vertici di una coppia di foglie opposte: lungo la foglia, di traverso, da che parte. Punta e picciolo smussati, come una foglia d'ulivo. */
 const BLADE = 6;
 const CORNERS = [-1, 1].flatMap((side) => [[0, 0, side], [0.28, 1, side], [0.28, -1, side], [0.74, 0.8, side], [0.74, -0.8, side], [1, 0, side]] as const);
@@ -51,9 +53,10 @@ export async function loadLeaves(): Promise<THREE.BufferGeometry> {
   const leaf = new Int8Array(total * CORNERS.length * 4);
   const index = new Uint32Array(total * 2 * FACES.length);
   for (let i = 0; i < total; i++) {
-    // Quelle che volano via nascono da foglie sparse nella chioma, senza toglierne nessuna.
-    const loose = i - count;
-    const o = 32 + (loose >= 0 ? (loose * 157) % count : i) * BYTES;
+    // Prima quelle che volano via, nate da foglie sparse nella chioma senza toglierne nessuna. Poi le altre, mescolate:
+    // così la prima metà del mesh è una chioma intera, solo più rada, e dove non serve si disegna quella.
+    const loose = i < LOOSE ? i : -1;
+    const o = 32 + (loose >= 0 ? (loose * 157) % count : ((i - LOOSE) * STRIDE) % count) * BYTES;
     const byte = (at: number): number => data.getInt8(o + at);
     const place = [0, 1, 2].map((k) => low[k]! + (data.getUint16(o + k * 2, true) / 65535) * (high[k]! - low[k]!));
     CORNERS.forEach((corner, c) => {
@@ -77,10 +80,22 @@ export async function loadLeaves(): Promise<THREE.BufferGeometry> {
   return geometry;
 }
 
+/** Quanta chioma serve da `distance`: da lontano, o sfocata di `melt`, meno foglie e più grandi, così la massa resta quella. */
+export function leafShare(distance: number, melt: number): number {
+  const { smoothstep } = THREE.MathUtils;
+  return (1 - 0.4 * smoothstep(distance, 3, 6.5) - 0.2 * smoothstep(distance, 6.5, 9)) * (1 - 0.4 * smoothstep(melt, 0.03, 0.06));
+}
+
+/** Disegna solo una parte delle foglie, 0-1. */
+export function thin(leaves: THREE.BufferGeometry, share: number): void {
+  leaves.drawRange.count = share >= 1 ? Infinity : Math.floor((leaves.getIndex()!.count * share) / FACES.length) * FACES.length;
+}
+
 /** Le foglie vere sono lunghe 5-7 centimetri: da qui sparirebbero, quindi crescono, quanto già nell'originale. */
 const GROW = 2.1;
 
-export function leafMaterial(air: Aria, sway: Sway): THREE.MeshBasicNodeMaterial {
+/** `bulk`: quanto ingrandirle, quando se ne disegnano meno. */
+export function leafMaterial(air: Aria, sway: Sway, bulk: { value: number }): THREE.MeshBasicNodeMaterial {
   const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   const vNormal = varying(vec3(0), 'vFoglia') as unknown as Vec3Node;
   const vLight = varying(vec4(0), 'vLuce') as unknown as Vec4Node;
@@ -107,7 +122,7 @@ export function leafMaterial(air: Aria, sway: Sway): THREE.MeshBasicNodeMaterial
     const across = V.mul(cos(roll)).add(N.mul(sin(roll))).toVar();
     const normal = normalize(cross(U, across)).toVar();
     // Nel file la lunghezza è in decimetri.
-    const size = axis.w.mul(0.1 * SCALE * GROW);
+    const size = axis.w.mul(0.1 * SCALE * GROW).mul(bulk as unknown as FloatNode);
     const blade = U.mul(shape.x.mul(size)).add(across.mul(shape.y.mul(size).mul(0.115)));
 
     const still = treeBend(root.xyz as unknown as Vec3Node, air, sway).toVar();
@@ -139,7 +154,8 @@ export function leafMaterial(air: Aria, sway: Sway): THREE.MeshBasicNodeMaterial
   const through = facingSun.abs().mul(glowThrough(air, 4).mul(2.3).add(0.2)).mul(open);
   const amber = mix(vec3(0.42, 0.13, 0.012), vec3(1, 0.5, 0.1), random);
   const lit = air.color.sun.mul(amber).mul(through).mul(0.86);
-  const fill = air.color.ambient.mul(1.25).add(vec3(0.07, 0.075, 0.03)).mul(skin).mul(vLight.y.mul(1.7).add(0.3));
+  // Il cielo dà alla foglia un verde suo, che se ne va insieme alla luce.
+  const fill = air.color.ambient.mul(1.25).add(vec3(0.226, 0.242, 0.097).mul(air.color.ambient.z)).mul(skin).mul(vLight.y.mul(1.7).add(0.3));
   const graze = air.color.sun.mul(skin).mul(max(facingSun, 0)).mul(open).mul(0.35);
   material.colorNode = vec4(lit.add(fill).add(graze).mul((sway.hover as unknown as FloatNode).mul(0.35).add(1)), 1);
   return material;
