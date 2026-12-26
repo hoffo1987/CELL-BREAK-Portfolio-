@@ -23,6 +23,8 @@ const NORMA = 1.6;
 const FILO = 2.6;
 /** Quanto si può passare lontano da uno stelo e averlo ancora sotto il puntatore, in unità mondo. */
 const PRESA = 0.09;
+/** Di quanto si abbassa uno stelo visto dalla mappa. */
+const RASO = 0.86;
 
 /** Le facce guardano dall'altra parte: di una forma chiusa si vede l'interno, cioè solo il bordo che sporge da ciò che ha davanti. */
 function rovescia(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -109,7 +111,7 @@ export function preparaLumi(rig: ArtifactRig, lastre: Lastre, partita: Partita, 
   const orlo = attribute<'float'>('orlo', 'float');
   const lontano = distance(cameraPosition, radice.mul(vec4(0, 1, 0, 1)).xyz) as unknown as FloatNode;
   // Un lume addosso alla camera coprirebbe tutto il quadro, e il vento ce lo piega dentro: anche quello si abbassa.
-  const basso = piatto.mul(0.86).max(float(1).sub(smoothstep(0.5, 0.8, lontano)));
+  const basso = piatto.mul(RASO).max(float(1).sub(smoothstep(0.5, 0.8, lontano)));
   const cresce = orlo.mul(FILO / S).mul(lontano).mul(lastre.u.grande).div(lastre.u.focale);
   const allunga = p.y.sub(0.3).div(NORMA - 0.3).clamp(0, 1).mul(attribute<'float'>('alto', 'float').sub(NORMA)).mul(float(1).sub(quale));
   const material = lastre.materia({
@@ -163,6 +165,8 @@ export function preparaLumi(rig: ArtifactRig, lastre: Lastre, partita: Partita, 
     },
     /** Dov'è adesso la fiamma di un lume, in unità mondo. */
     fiamma: (i: number, dove: THREE.Vector3): THREE.Vector3 => fiamme[i]!.getWorldPosition(dove),
+    /** Dove ci si posa su un lume caduto, in unità mondo: l'orlo del piattino, che a stelo sdraiato guarda in su. */
+    posa: (i: number, dove: THREE.Vector3): THREE.Vector3 => steli[i]!.localToWorld(dove.set(0, (fiamme[i]!.position.y - 0.2) * (1 - RASO * piatto.value), -0.4)),
     update(dt: number, toccato: number): void {
       // Il motore rimette i suoi materiali ogni volta che mostra il mondo.
       if (nascosti[0]?.material !== nulla) for (const pezzo of nascosti) pezzo.material = nulla;

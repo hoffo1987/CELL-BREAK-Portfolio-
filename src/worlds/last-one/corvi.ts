@@ -116,20 +116,24 @@ export function preparaCorvi(
   geometry.instanceCount = QUANTI;
 
   // ---------------------------------------------------------------- dove ci si posa
+  /** La cima di un pezzo, misurata la prima volta che serve: il mondo può nascere a partita finita, col blocco della bandiera ancora a scala zero. */
   const cimaDi = (nome: string, fuori = 0): (() => THREE.Vector3) => {
     const gruppo = rig.root.getObjectByName(nome)!;
-    const scatola = new THREE.Box3();
-    const parziale = new THREE.Box3();
-    gruppo.updateWorldMatrix(true, true);
-    const inversa = gruppo.matrixWorld.clone().invert();
-    gruppo.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      parziale.setFromBufferAttribute(o.geometry.getAttribute('position') as THREE.BufferAttribute);
-      scatola.union(parziale.applyMatrix4(o.matrixWorld).applyMatrix4(inversa));
-    });
-    const punto = new THREE.Vector3((scatola.min.x + scatola.max.x) / 2, scatola.max.y + fuori, (scatola.min.z + scatola.max.z) / 2);
+    const misura = (): THREE.Vector3 => {
+      const scatola = new THREE.Box3();
+      const parziale = new THREE.Box3();
+      gruppo.updateWorldMatrix(true, true);
+      const inversa = gruppo.matrixWorld.clone().invert();
+      gruppo.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        parziale.setFromBufferAttribute(o.geometry.getAttribute('position') as THREE.BufferAttribute);
+        scatola.union(parziale.applyMatrix4(o.matrixWorld).applyMatrix4(inversa));
+      });
+      return new THREE.Vector3((scatola.min.x + scatola.max.x) / 2, scatola.max.y + fuori, (scatola.min.z + scatola.max.z) / 2);
+    };
+    let punto: THREE.Vector3 | undefined;
     const mondo = new THREE.Vector3();
-    return () => gruppo.localToWorld(mondo.copy(punto));
+    return () => gruppo.localToWorld(mondo.copy((punto ??= misura())));
   };
   const anello = rig.parts.find((part) => part.id === 'anello')!.object;
   const sullAnello = (a: number): (() => THREE.Vector3) => {
@@ -141,7 +145,7 @@ export function preparaCorvi(
   const posatoi = [...fuori, cimaDi('bandiera', 0.1)];
   /** Dopo i posatoi fissi, uno per ogni lume spento. */
   const candela = new THREE.Vector3();
-  const punto = (n: number): THREE.Vector3 => (n < posatoi.length ? posatoi[n]!() : lumi.fiamma(n - posatoi.length, candela));
+  const punto = (n: number): THREE.Vector3 => (n < posatoi.length ? posatoi[n]!() : lumi.posa(n - posatoi.length, candela));
   /** A partita finita sull'isola non ci si posa più: i blocchi cadono, e chi è rimasto in piedi dev'essere solo. */
   const regge = (n: number): boolean => n < fuori.length || (partita.inPiedi > 1 && (n < posatoi.length || partita.vivi[n - posatoi.length]! < 0.05));
   const libero = (n: number): boolean => regge(n) && !corvi.some((c) => c.verso === n);
@@ -220,6 +224,11 @@ export function preparaCorvi(
     return scelte[Math.floor(r() * scelte.length)] ?? c.verso;
   }
   function vola(c: Corvo, forte: number): void {
+    if (reducedMotion) {
+      // Senza volo: al prossimo fotogramma è già là.
+      c.verso = altrove(c);
+      return;
+    }
     c.da.copy(c.corpo.position);
     c.verso = altrove(c);
     c.su.copy(punto(c.verso));
@@ -280,7 +289,7 @@ export function preparaCorvi(
             if (!reducedMotion) c.guarda = c.yaw + r.tra(-0.5, 0.5);
           }
           // Gli uccelli non girano piano: scattano.
-          const posa = -POSA * (i === allerta ? 0.4 : 1) + sen(time * 1.3 + i) * 0.04;
+          const posa = -POSA * (i === allerta ? 0.4 : 1) + (reducedMotion ? 0 : sen(time * 1.3 + i) * 0.04);
           o.rotation.set(o.rotation.x + (posa - o.rotation.x) * min(1, dt * 11), o.rotation.y + (c.guarda - o.rotation.y) * min(1, dt * 22), 0);
           o.position.y += ZAMPE * GRANDE;
           stati[i]!.x += ((i === allerta ? 0.42 : 0) - stati[i]!.x) * min(1, dt * 12);

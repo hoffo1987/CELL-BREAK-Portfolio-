@@ -23,6 +23,8 @@ const TRUCIOLI = 44;
 const LARGO = { lento: 12.5, veloce: 3.2 };
 /** Un trattino ogni tanti pixel. */
 const PASSO = 7;
+/** Dopo quanti pixel comincia il taglio, e mai meno di altrettanti CSS: fino a 6 per il motore è un tocco, e su un corvo o sull'anello non lascia segno. */
+const PARTE = 7;
 /** Secondi di quiete prima che passi il rullo, e quanto ci mette. */
 const RULLO = { attesa: 4.6, dura: 1.15 };
 /** La sgorbia sta appena davanti agli occhi: nessun pezzo della scena la copre. */
@@ -280,7 +282,7 @@ export function preparaSgorbia(
     const [ux, uy] = [mano.dx / v, mano.dy / v];
     if (attaccato < 0) {
       attaccato = lancia(mano.x, mano.y, 0, 0, 0);
-      Object.assign(voli[attaccato]!, { dura: 99, spin: 0, lato: 1, riccio: 0.6, stringe: 0 });
+      Object.assign(voli[attaccato]!, { spin: 0, lato: 1, riccio: 0.6, stringe: 0 });
       mano.stacca = r.tra(70, 130);
       mano.ultimoTruciolo = mano.strada;
     }
@@ -292,7 +294,6 @@ export function preparaSgorbia(
     volo.giro = Math.atan2(uy, ux) + 0.35;
     volo.grande = (4 + mano.largo * 1.15) * (0.4 + cresce * 0.9);
     volo.riccio = 0.8 + cresce * 5.2;
-    volo.eta = 0;
     if (cresce < 1) return;
     const spinta = clamp(mano.svelta * 0.24, 90, 420);
     Object.assign(volo, { dura: r.tra(0.7, 1.1), vx: ux * spinta + r.tra(-70, 70), vy: uy * spinta * 0.6 + r.tra(170, 330), spin: r.tra(-12, 12), stringe: 2 });
@@ -325,7 +326,7 @@ export function preparaSgorbia(
       versoLavoro(ray);
       const [dx, dy] = [appoggio.x - mano.x, appoggio.y - mano.y];
       const d = Math.hypot(dx, dy);
-      if (d < (mano.incide ? 1.5 : 4)) return;
+      if (d < (mano.incide ? 1.5 : (PARTE * 800 * lastre.u.grande.value) / dimensioni.y)) return;
       if (!mano.incide) {
         mano.incide = true;
         seme = r.tra(0.05, 1);
@@ -371,6 +372,7 @@ export function preparaSgorbia(
     },
     /** Il tocco era per altro: niente segno. */
     lascia(): void {
+      attaccato = -1;
       Object.assign(mano, { giu: false, incide: false });
     },
     /** Il quadro è cambiato: la lastra va ricoperta subito. */
@@ -391,8 +393,8 @@ export function preparaSgorbia(
     },
     update(dt: number): void {
       ora += dt;
-      // La velocità si misura per fotogramma: il mouse può mandare più punti nello stesso istante.
-      if (mano.giu) mano.svelta += (clamp(mano.corsa / dt, 0, 5200) - mano.svelta) * Math.min(1, dt * 22);
+      // La velocità si misura per fotogramma: il mouse può mandare più punti nello stesso istante. Nel fermo immagine di un colpo il tempo non passa.
+      if (mano.giu && dt > 0) mano.svelta += (clamp(mano.corsa / dt, 0, 5200) - mano.svelta) * Math.min(1, dt * 22);
       mano.corsa = 0;
       // ------------------------------------------------ rullo
       const pieno = vivi > TRATTI * 0.82;
@@ -426,8 +428,9 @@ export function preparaSgorbia(
         const vivo = volo.eta < volo.dura;
         if (vivo) {
           inVolo = true;
-          volo.eta += dt;
+          // Il tempo gli corre da quando si stacca, comunque finisca il gesto.
           if (i !== attaccato) {
+            volo.eta += dt;
             volo.vy -= 1150 * dt;
             volo.vx *= 1 - dt * 1.1;
             volo.x += volo.vx * dt;

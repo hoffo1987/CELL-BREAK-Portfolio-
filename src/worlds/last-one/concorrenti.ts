@@ -350,7 +350,7 @@ export function preparaConcorrenti(rig: ArtifactRig, lastre: Lastre, partita: Pa
     /** `inMappa` 0-1: visti dall'alto lasciano il posto ai loro giri disegnati. */
     update(dt: number, inDiretta: number, inFesta: number, inMappa: number, toccato: number, arrivo: Arrivo): void {
       if (!reducedMotion) ora += dt;
-      if (inDiretta > 0.01) ribalta.update(dt, esce, TUTTI);
+      if (inDiretta > 0.01) ribalta.update(reducedMotion ? 0 : dt, esce, TUTTI);
       isola.worldToLocal(occhio.copy(camera.position));
       const solo = partita.inPiedi === 1;
       vittoria = reducedMotion ? Number(solo) : clamp(vittoria + (solo ? dt : -dt) / RITORNO, 0, 1);
@@ -367,7 +367,8 @@ export function preparaConcorrenti(rig: ArtifactRig, lastre: Lastre, partita: Pa
       for (let i = 0; i < TUTTI; i++) {
         const c = gente[i]!;
         const v = partita.vivi[i]!;
-        if (c.vivo && v < c.prima - 1e-4) cade(c);
+        // Rientrando in fretta la partita è già nuova, ma i lumi di prima si stanno ancora riaccendendo: non è caduto nessuno.
+        if (c.vivo && v < c.prima - 1e-4 && partita.inPiedi < TUTTI) cade(c);
         else if (!c.vivo && v > c.prima + 1e-4) Object.assign(c, { vivo: true, torna: 0 });
         c.prima = v;
         c.eta += dt;
@@ -375,10 +376,12 @@ export function preparaConcorrenti(rig: ArtifactRig, lastre: Lastre, partita: Pa
         c.scatto = max(0, c.scatto - dt * 3.2);
         if (c.vivo) {
           cammina(c, i);
-          const aria = inDiretta > 0.01 && !solo ? ribalta.posto(i, segno) : -1;
-          c.scena += ((aria < 0 ? 0 : inDiretta) - c.scena) * min(1, dt * 5);
+          // Chi vince lascia la scena e la festa man mano che va al suo posto; riaccendendo ci rientra allo stesso modo.
+          const via = solo || i === ultimo.chi ? vittoria : 0;
+          const aria = inDiretta > 0.01 && via < 1 ? ribalta.posto(i, segno) : -1;
+          c.scena += ((aria < 0 ? 0 : inDiretta) - c.scena) * (reducedMotion ? 1 : min(1, dt * 5));
           if (aria >= 0) {
-            const q = c.scena;
+            const q = c.scena * (1 - via);
             if (Math.abs(segno.z - c.z) > 0.02 && q > 0.9 && aria > 0) c.verso = segno.z > c.z ? 0 : 1;
             c.x += (segno.x - c.x) * q;
             c.z += (segno.z - c.z) * q;
@@ -398,7 +401,7 @@ export function preparaConcorrenti(rig: ArtifactRig, lastre: Lastre, partita: Pa
             c.verso = x < arrivo.x ? 0 : 1;
             if (q > 0.5) c.blocco = blocco;
           }
-          const w = solo ? 0 : inFesta;
+          const w = inFesta * (1 - via);
           if (w > 0.002) {
             const { x, y, z } = festa[i]!;
             // Ci arrivano saltellando, poi saltano a onda, sempre sullo stesso tempo.
@@ -410,16 +413,18 @@ export function preparaConcorrenti(rig: ArtifactRig, lastre: Lastre, partita: Pa
             c.scatto = max(c.scatto, salto * 0.55 * w);
             if (w > 0.5) c.verso = x > 2.7 ? 1 : 0;
           }
-          if (solo) {
+          if (solo || via > 0) {
             const { x, y, z, blocco } = podio[i]!;
             c.x += (x - c.x) * vittoria;
             c.y += (y - c.y) * vittoria;
             c.z += (z - c.z) * vittoria;
             if (vittoria > 0.5) c.blocco = blocco;
-            ultimo.chi = i;
-            ultimo.dove.set(c.x + spostato(c.blocco, 0), c.y + spostato(c.blocco, 1) + STATURA, c.z + spostato(c.blocco, 2));
-            isola.localToWorld(ultimo.dove);
-            const onda = reducedMotion ? 0 : Math.abs(sin(ora * 5));
+            if (solo) {
+              ultimo.chi = i;
+              ultimo.dove.set(c.x + spostato(c.blocco, 0), c.y + spostato(c.blocco, 1) + STATURA, c.z + spostato(c.blocco, 2));
+              isola.localToWorld(ultimo.dove);
+            }
+            const onda = reducedMotion ? 0 : Math.abs(sin(ora * 5)) * vittoria;
             c.y += onda * 1.1;
             c.scatto = max(c.scatto, onda * 0.5);
           }

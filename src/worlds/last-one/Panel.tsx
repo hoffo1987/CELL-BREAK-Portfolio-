@@ -62,6 +62,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <p className="lo-stato">
               {project.status}. {project.period}.
             </p>
+            {!isFerma && <p className="lo-consegna">{project.interactiveHint}</p>}
           </header>
 
           <dl className="lo-conti">

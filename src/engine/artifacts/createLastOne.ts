@@ -436,6 +436,8 @@ function createLastOne({ kit, live, interactSfx, emit }: ArtifactContext): Artif
   }
 
   function onPartClick(partId: string, local: THREE.Vector3): void {
+    // Smontata l'isola, i lumi si sono spostati: il più vicino si cerca dove sono adesso.
+    const qui = lumi.group.worldToLocal(kit.root.localToWorld(local.clone()));
     const p = local.divideScalar(S);
     p.y += MEZZO;
     // Finita la partita, qualunque tocco ne comincia un'altra: vale anche nella base, dove i comandi non ci sono.
@@ -447,7 +449,8 @@ function createLastOne({ kit, live, interactSfx, emit }: ArtifactContext): Artif
       let vicino = -1;
       let meglio = partId === 'lumi' ? 9 : 1.1;
       candele.forEach((lume, i) => {
-        const d = hypot(lume.at[0] - p.x, lume.at[2] - p.z);
+        const { x, z } = lume.base.position;
+        const d = hypot(x - qui.x, z - qui.z);
         if (d < meglio && inPiedi(i)) [vicino, meglio] = [i, d];
       });
       if (vicino >= 0) {
@@ -498,7 +501,10 @@ function createLastOne({ kit, live, interactSfx, emit }: ArtifactContext): Artif
         roccia.crollo = -1;
         roccia.molla.snap(0);
       });
-      sagome.forEach((sagoma) => (sagoma.eta = Infinity));
+      for (const sagoma of sagome) {
+        sagoma.eta = Infinity;
+        for (const { gruppo } of sagoma.meta) gruppo.scale.setScalar(0);
+      }
       partita.vivi.fill(1);
     },
     dispose() {

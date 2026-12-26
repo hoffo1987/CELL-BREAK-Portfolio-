@@ -46,6 +46,7 @@
 .lo[data-ferma='true'] {
   --tinta: 0.1056;
   --smontato: 0;
+  --pezzo: -1;
 }
 /* L'ultimo in piedi: lo stesso manifesto, stampato di notte. */
 .lo[data-notte='true'] {
@@ -55,7 +56,7 @@
 .lo[data-viola='true'] {
   --lo-su: #f7f5f0;
 }
-.lo :is(h2, h3, h3 button, dd, .w-key, .lo-esci, .lo-genere, .lo-regola, .lo-arena, .lo-conto, .lo-linguette, .lo-cast dt, .w-links a, .w-pager button) {
+.lo :is(h2, h3, h3 button, dd, .w-key, .lo-esci, .lo-genere, .lo-consegna, .lo-regola, .lo-arena, .lo-conto, .lo-linguette, .lo-cast dt, .w-links a, .w-pager button) {
   font-family: Archivo, 'Arial Narrow', sans-serif;
   font-style: italic;
   font-weight: 900;
@@ -258,6 +259,13 @@
 .lo-stato {
   margin-top: 0.9rem;
   font-weight: 700;
+}
+/* Che cosa fare nella scena: c'è solo dove c'è la partita. */
+.lo-consegna {
+  margin-top: 0.9rem;
+  font-size: 1.4rem;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 /* I numeri contati, come le righe di un cartellone: un filetto grosso, poi cifre enormi battute una a una. */

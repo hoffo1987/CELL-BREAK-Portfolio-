@@ -318,7 +318,11 @@ function createWorld({ rig, renderer, camera, reducedMotion, signal, emit }: Wor
       if (!misurate.equals(dimensioni)) {
         misurate.copy(dimensioni);
         misuraFinestra();
-        if (stampa.u.ferma.value) daTirare = 0;
+        // Le lastre hanno ancora la misura di prima e la camera deve arrivare: intanto si rivede l'immagine viva, poi si tira una copia nuova.
+        if (stampa.u.ferma.value || daTirare >= 0) {
+          stampa.u.ferma.value = 0;
+          daTirare = 0.9;
+        }
       }
 
       // Contro sole la luce scende fin quasi all'orizzonte.
