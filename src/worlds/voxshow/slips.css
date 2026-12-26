@@ -1,0 +1,184 @@
+/* VOXSHOW, i foglietti aggiunti al copione: le domande al modello del browser e l'elenco dei pezzi quando la postazione è smontata. */
+
+/* ------------------------------------------------------------ domande */
+
+/* Un foglio aggiunto al copione, celeste come le pagine riviste: domande e risposte sono battute, con il nome sopra. */
+.vx-desk .ask {
+  position: relative;
+  max-width: 46rem;
+  margin: 1.8rem auto 0;
+  padding: 2rem 3.4rem 2.3rem 5.6rem;
+  rotate: -0.35deg;
+  color: var(--vx-ink);
+  color-scheme: light;
+  font: 400 1.06rem/1.5 var(--vx-type);
+  background:
+    radial-gradient(circle closest-side, #14110d 0 72%, #0000 80%) 1.7rem 2.1rem / 1.1rem 1.1rem no-repeat,
+    radial-gradient(circle closest-side, #14110d 0 72%, #0000 80%) 1.7rem calc(100% - 2.1rem) / 1.1rem 1.1rem no-repeat,
+    linear-gradient(90deg, #0000001c, #0000 2.2rem),
+    var(--vx-grain),
+    #cfdcd8;
+  box-shadow: 0 0.12rem 0 #93a5a1, 0.35rem 0.5rem 0 #00000073, 0 1.4rem 2.6rem #000000a6;
+}
+.vx-desk .ask h3 {
+  margin-bottom: 0.6rem;
+}
+.vx-desk .ask-log p,
+.vx-desk .ask-log p[data-from='user'] {
+  justify-self: stretch;
+  max-width: none;
+  padding: 0 2.4rem;
+  color: inherit;
+  font-weight: 400;
+  background: none;
+}
+.vx-desk .ask-log p::before {
+  content: 'Risposta';
+  display: block;
+  padding-left: 4rem;
+  color: var(--vx-pencil);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.vx-desk .ask-log p[data-from='user']::before {
+  content: 'Tu';
+}
+.vx-desk .ask-ideas {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+}
+.vx-desk .ask-ideas button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  border: 0;
+  color: var(--vx-pencil);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (hover: hover) {
+  .vx-desk .ask-ideas button:hover {
+    color: var(--vx-pencil);
+    background: linear-gradient(#0000 18%, #f2cf74 0 82%, #0000 0);
+  }
+}
+.vx-desk .ask input {
+  min-height: 2.9rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  border-bottom: 2px solid var(--vx-ink);
+  background: none;
+}
+.vx-desk .ask input::placeholder {
+  color: #4f4a41;
+  opacity: 1;
+}
+.vx-desk .ask .btn:disabled {
+  opacity: 1;
+  color: var(--vx-mist);
+}
+
+/* ------------------------------------------------------------ elenco dei pezzi */
+
+/* Un foglietto appoggiato sul copione. Sta dentro la zona che scorre: in fondo ha il suo posto e non copre niente. */
+.vx-parts {
+  position: sticky;
+  bottom: 0;
+  max-width: 46rem;
+  margin: 2rem auto 0;
+  padding: 1rem 1.8rem 1.1rem;
+  color: var(--vx-ink);
+  font: 400 1.02rem/1.35 var(--vx-type);
+  background: linear-gradient(#fffaf0, var(--vx-paper) 60%);
+  box-shadow: 0 -0.1rem 0 #b7ab94, 0 -0.8rem 1.8rem #0a0605a6;
+  animation: vx-slip 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.vx-desk:has(.vx-parts) {
+  padding-bottom: 0;
+  /* Quanto occupa il foglietto: ciò che prende il fuoco non ci finisce sotto. */
+  scroll-padding-bottom: 18rem;
+}
+@keyframes vx-slip {
+  from {
+    transform: translateY(100%);
+  }
+}
+.vx-parts h3 {
+  margin-bottom: 0.35rem;
+}
+.vx-parts dl div {
+  display: grid;
+  grid-template-columns: 11.2rem 1fr;
+  gap: 1rem;
+  margin-inline: -0.6rem;
+  padding: 0.28rem 0.6rem;
+  background: linear-gradient(#f2cf74, #f2cf74) 0 0 / 0 100% no-repeat;
+  transition: background-size 260ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* La riga che si indica: in sala si accende il pezzo, qui passa l'evidenziatore. */
+@media (hover: hover) {
+  .vx-parts dl div:hover {
+    background-size: 100% 100%;
+  }
+}
+.vx-parts dl div + div {
+  border-top: 1px solid #1c191540;
+}
+.vx-parts dt {
+  font-weight: 700;
+  color: var(--vx-pencil);
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .vx-desk .ask {
+    padding: 1.7rem 1.8rem 1.9rem 4rem;
+    font-size: 1rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .vx-parts {
+    margin-inline: -0.7rem;
+    padding: 0.7rem 1rem 0.8rem;
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .vx-parts dl div {
+    display: block;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .vx-parts dt {
+    display: inline;
+  }
+  .vx-parts dt::after {
+    content: ': ';
+  }
+  .vx-parts dd {
+    display: inline;
+  }
+  .vx-desk .ask {
+    rotate: none;
+    padding: 1.5rem 1.2rem 1.7rem 3.1rem;
+    font-size: 1rem;
+    background-position: 0.7rem 1.7rem, 0.7rem calc(100% - 1.7rem), 0 0, 0 0;
+  }
+  .vx-desk .ask form {
+    flex-wrap: wrap;
+  }
+  .vx-desk .ask input {
+    flex: 1 0 100%;
+  }
+  .vx-desk .ask-log p,
+  .vx-desk .ask-log p[data-from='user'] {
+    padding-inline: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-desk .vx-parts,
+  .vx-parts h3::before {
+    animation: none;
+  }
+}

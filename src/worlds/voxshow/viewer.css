@@ -1,0 +1,125 @@
+/* Il visore: le schermate del gioco sono fotogrammi di una pellicola tesa davanti alla lampada. */
+
+.lightbox[data-world='voxshow'] {
+  --lb-back: #0b0705f2;
+  --lb-ink: #f1e4c6;
+  --lb-font: 600 1.15rem/1.35 var(--vx-plate);
+  --lb-edge: 0 0 0 2px #070403;
+  /* Tra il fotogramma e il bordo della pellicola: i fori, e fuori dai fori il numero. */
+  --band: 3.6rem;
+  --gap: 1.5rem;
+  --holes: 30;
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='28' preserveAspectRatio='none'%3E%3Crect x='11' y='1' width='18' height='26' rx='5'/%3E%3C/svg%3E");
+  --claw: 380ms cubic-bezier(0.4, 0, 0.2, 1.04);
+}
+/* Una lampada calda dietro la pellicola: dai fori si vede lei. */
+.lightbox[data-world='voxshow']::backdrop {
+  background: radial-gradient(58% 78% at 50% 47%, #ffd99bf7, #dd9440f5 45%, #6b3a16f5 74%, #160c06fa), #0b0705;
+}
+
+/* Qui i fotogrammi stanno uno accanto all'altro, e di fianco a quello che si guarda spuntano i vicini. Per questo si sposta ogni fotogramma e non tutta la fila. */
+.lightbox[data-world='voxshow'] .lb-stage {
+  container-type: size;
+  transform: translate(var(--turn, 0px), var(--pull, 0px));
+}
+.lightbox[data-world='voxshow'] .lb-stage:not([style*='--turn'], [style*='--pull']) {
+  transition: transform var(--claw);
+}
+.lightbox[data-world='voxshow'] .lb-slide {
+  /* Le schermate sono 16:9: da lì, e da quanto resta libero, viene l'altezza della pellicola. */
+  --frame: min(calc((100cqw - 2 * var(--edge)) * 9 / 16), calc(100cqh - 2 * var(--band) - 1.4rem), 1080px);
+  --pitch: calc((var(--frame) * 16 / 9 + var(--gap)) / var(--holes));
+  container-type: normal;
+  position: relative;
+  flex: 0 0 calc(var(--pitch) * var(--holes));
+  translate: calc(50cqw - 50% - var(--at) * 100%) 0;
+  transition: translate var(--claw);
+  counter-increment: vx-frame;
+}
+/* Ingrandita, la schermata passa sopra le vicine. */
+.lightbox[data-world='voxshow'] .lb-slide[aria-hidden='false'] {
+  z-index: 1;
+}
+.lightbox[data-world='voxshow'] .lb-slide img {
+  position: relative;
+  width: calc(var(--frame) * 16 / 9);
+  border-radius: 6px;
+  transition: filter 240ms, translate 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lightbox[data-world='voxshow'] .lb-slide[aria-hidden='true'] img {
+  filter: brightness(0.38);
+}
+/* Pellicola e numero stanno sotto la schermata: ingrandendola li copre. */
+.lightbox[data-world='voxshow'] .lb-slide::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - var(--frame) / 2 - var(--band)) 0;
+  background: linear-gradient(#5b3417, #1f130b 1.1rem, #120b07 var(--band) calc(100% - var(--band)), #1f130b calc(100% - 1.1rem), #5b3417);
+  mask:
+    var(--hole) 0 1.15rem / var(--pitch) 1.75rem repeat-x,
+    var(--hole) 0 calc(100% - 1.15rem) / var(--pitch) 1.75rem repeat-x,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* Prima del primo fotogramma e dopo l'ultimo la pellicola continua, di un numero intero di fori. */
+.lightbox[data-world='voxshow'] .lb-slide:first-child::before {
+  left: calc(-24 * var(--pitch));
+}
+.lightbox[data-world='voxshow'] .lb-slide:last-child::before {
+  right: calc(-24 * var(--pitch));
+}
+.lightbox[data-world='voxshow'] .lb-slide::after {
+  content: counter(vx-frame) / '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--gap) / 2 + 0.2rem);
+  top: calc(50% + var(--frame) / 2 + var(--band) - 1.06rem);
+  color: #ffb45c;
+  font: 600 0.85rem/1 var(--vx-plate);
+}
+
+/* La pellicola si infila di lato mentre la schermata vola al suo posto; chiudendo si sfila. */
+.lightbox[data-world='voxshow'] .lb-slide:is(::before, ::after) {
+  animation: vx-thread 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes vx-thread {
+  from {
+    translate: 100vw 0;
+  }
+}
+@starting-style {
+  .lightbox[data-world='voxshow'] .lb-slide[aria-hidden='true'] img {
+    translate: 100vw 0;
+  }
+}
+.lightbox[data-world='voxshow'][data-leaving] .lb-slide:is(::before, ::after) {
+  animation: vx-unthread 220ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+@keyframes vx-unthread {
+  to {
+    translate: 100vw 0;
+  }
+}
+.lightbox[data-world='voxshow'][data-leaving] .lb-slide[aria-hidden='true'] img {
+  translate: 100vw 0;
+  transition: translate 220ms cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+/* I tasti sono quelli della consolle: li disegna console.css. */
+.lightbox[data-world='voxshow'] .lb-bar {
+  background: linear-gradient(#0b070500, #0b0705e6 1.4rem);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .lightbox[data-world='voxshow'] {
+    --band: 3.1rem;
+    --gap: 0.8rem;
+    --holes: 14;
+    --vx-side: 0.55rem;
+  }
+  /* Qui la pellicola è una fascia sola: la lampada sta raccolta dietro di lei. */
+  .lightbox[data-world='voxshow']::backdrop {
+    background: radial-gradient(88% 27% at 50% 42%, #ffd99bf7, #cf8438f5 42%, #46270ff7 76%, #0f0906fa), #0b0705;
+  }
+}

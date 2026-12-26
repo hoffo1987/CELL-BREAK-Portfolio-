@@ -1,0 +1,486 @@
+/* Le tavole a matita del copione, i segni rossi e blu di chi dirige, l'elenco che si conta da solo. */
+
+.world[data-world='voxshow'] {
+  --vx-lead: #3a342d;
+  --vx-crayon: #b8321f;
+  --vx-blue: #2c608c;
+  /* La grana della carta mangia il tratto: è ciò che fa sembrare matita una riga. */
+  --vx-tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23t)'/%3E%3C/svg%3E");
+  /* Pennarello: bordi storti, due passate, più scuro dove si stacca. */
+  --vx-marker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 30' preserveAspectRatio='none'%3E%3Cpath d='M2 5C36 2 120 5 197 2c2 7 0 16 2 25C150 29 60 26 3 28 0 20 1 12 2 5Z' opacity='.8'/%3E%3Cpath d='M1 15C60 12 140 17 199 13v11C140 27 60 24 2 26ZM194 2h4l2 25h-4Z' opacity='.35'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ evidenziatore e parole che indicano */
+
+:is(.vx-page, .vx-parts, .vx-desk .ask) h3 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0.12em 0.5em 0.12em 0.35em;
+  margin-left: -0.35em;
+  font: 700 1.06rem/1.3 var(--vx-type);
+  text-transform: uppercase;
+}
+:is(.vx-page, .vx-parts, .vx-desk .ask) h3::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--vx-hi, #f2cf74);
+  mask: var(--vx-marker) 0 0 / 100% 100%;
+  transform-origin: 0 50%;
+  transition: transform 380ms cubic-bezier(0.45, 0, 0.15, 1) 60ms;
+}
+h3[data-reveal]:not([data-seen])::before {
+  transform: scaleX(0);
+}
+.vx-parts h3::before {
+  animation: vx-mark 380ms 200ms cubic-bezier(0.45, 0, 0.15, 1) backwards;
+}
+@keyframes vx-mark {
+  from {
+    transform: scaleX(0);
+  }
+}
+.vx-lines li:nth-child(3n + 2) h3 {
+  --vx-hi: #a9cfd0;
+}
+.vx-lines li:nth-child(3n) h3 {
+  --vx-hi: #e5a99a;
+}
+
+/* Sottolineate a matita. Passandoci, la matita diventa rossa e l'evidenziatore ci corre sotto. */
+.vx-cue {
+  text-decoration: underline 1.5px #3a342d73;
+  text-underline-offset: 0.24em;
+  background: linear-gradient(#f2cf74, #f2cf74) 0 60% / 0 78% no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 220ms cubic-bezier(0.3, 0, 0.2, 1), text-decoration-color 120ms;
+}
+@media (hover: hover) {
+  .vx-cue:hover {
+    text-decoration-color: var(--vx-crayon);
+    background-size: 100% 78%;
+  }
+}
+
+/* ------------------------------------------------------------ tavole */
+
+.vx-board {
+  margin-top: 1.5rem;
+}
+.vx-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  mask: var(--vx-tooth) 0 0 / 220px 220px;
+}
+:is(.vx-drawing, .vx-tick) path {
+  fill: none;
+  stroke: var(--vx-lead);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Il vuoto è più lungo del pieno: a disegno non cominciato non resta nemmeno il puntino iniziale. */
+  stroke-dasharray: 1 1.2;
+  transition: stroke-dashoffset 370ms cubic-bezier(0.45, 0, 0.25, 1) var(--after, 0ms), stroke-width 140ms;
+}
+.vx-drawing .vx-thin {
+  stroke-width: 1;
+  opacity: 0.62;
+}
+.vx-drawing .vx-tone {
+  stroke-width: 1.1;
+  opacity: 0.6;
+}
+.vx-drawing .vx-red {
+  stroke: var(--vx-crayon);
+  stroke-width: 2.1;
+}
+.vx-drawing .vx-blue {
+  stroke: var(--vx-blue);
+}
+[data-reveal]:not([data-seen]) :is(.vx-drawing, .vx-tick) path {
+  stroke-dashoffset: 1.1;
+}
+.vx-hit {
+  fill: #0000;
+  pointer-events: all;
+}
+.vx-scrawl,
+.vx-cells b,
+.vx-proofs b {
+  font-family: 'Reenie Beanie', 'Segoe Print', cursive;
+  font-weight: 400;
+  line-height: 1;
+  fill: var(--vx-crayon);
+  color: var(--vx-crayon);
+}
+.vx-scrawl.vx-ink {
+  fill: var(--vx-lead);
+}
+/* Tavole di più riquadri: in fila sul foglio, a due a due sul telefono. */
+.vx-cells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.vx-cells b {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 1.55rem;
+  text-align: center;
+  transform-origin: 50% 40%;
+  transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.vx-cells + div {
+  margin-top: 0.7rem;
+}
+@media (hover: hover) {
+  .vx-drawing [data-cue]:hover path,
+  [data-cue]:hover > .vx-drawing path {
+    stroke-width: 2.1;
+  }
+  .vx-drawing [data-cue]:hover .vx-red,
+  [data-cue]:hover > .vx-drawing .vx-red {
+    stroke-width: 3;
+  }
+  .vx-cells [data-cue]:hover b {
+    transform: scale(1.14) rotate(-2deg);
+  }
+}
+.vx-reel {
+  transform-origin: 70px 48px;
+  transition: rotate 700ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+[data-reveal]:not([data-seen]) .vx-reel {
+  rotate: -200deg;
+}
+@media (hover: hover) {
+  [data-cue]:hover > .vx-reel {
+    rotate: 144deg;
+  }
+}
+
+/* Provini a contatto: un pezzo di pellicola che attraversa il foglio da un bordo all'altro. */
+.vx-proofs {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 0 0.3rem;
+  margin: 1.9rem -3.4rem 3.6rem -5.6rem;
+  padding: 1.25rem 2.2rem;
+  rotate: -0.7deg;
+  transition: translate 460ms cubic-bezier(0.2, 0.75, 0.2, 1);
+  background:
+    linear-gradient(90deg, #0000 0.32rem, var(--vx-paper) 0 0.88rem, #0000 0) 0 0.42rem / 1.2rem 0.44rem repeat-x,
+    linear-gradient(90deg, #0000 0.32rem, var(--vx-paper) 0 0.88rem, #0000 0) 0 calc(100% - 0.42rem) / 1.2rem 0.44rem repeat-x,
+    #14100d;
+  box-shadow: 0.1rem 0.25rem 0.35rem #00000059;
+}
+.vx-proofs > div {
+  position: relative;
+  min-height: 2.75rem;
+}
+.vx-proofs svg {
+  display: block;
+  width: 100%;
+  background: #2b221b;
+  overflow: visible;
+}
+.vx-wave {
+  fill: none;
+  stroke: #e8dcc2;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.vx-pick {
+  fill: none;
+  stroke: #ff5a41;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  opacity: 0;
+  transition: opacity 90ms;
+}
+.vx-proofs [data-on] .vx-pick {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.vx-proofs [data-on] .vx-wave {
+  stroke: #ffd28a;
+}
+@media (hover: hover) {
+  .vx-proofs [data-cue]:hover svg {
+    background: #46362a;
+  }
+}
+.vx-proofs b {
+  position: absolute;
+  top: calc(100% + 1.35rem);
+  left: -0.2rem;
+  font-size: 1.7rem;
+}
+.vx-proofs div:last-child b {
+  left: auto;
+  right: -0.2rem;
+}
+/* La striscia entra tirata da un lato, e si ferma sul fotogramma. */
+.vx-board:has(.vx-proofs) {
+  overflow-x: clip;
+  margin-inline: -5.6rem -3.4rem;
+  padding: 0 3.4rem 0 5.6rem;
+}
+[data-reveal]:not([data-seen]) .vx-proofs {
+  translate: 62% 0;
+}
+
+/* ------------------------------------------------------------ appunti a margine, nota a mano, caselle */
+
+.vx-story {
+  display: grid;
+  grid-template-columns: 1fr 7rem;
+  gap: 0 1.6rem;
+  align-items: start;
+  margin-top: 1.1rem;
+}
+.vx-doodle {
+  margin-top: 0.35rem;
+}
+.vx-page .vx-hand {
+  font: 400 2.05rem/1.02 'Reenie Beanie', 'Segoe Print', cursive;
+  color: var(--vx-pencil);
+  rotate: -1.6deg;
+  max-width: 24ch;
+  margin: 1.9rem 0 0 auto;
+}
+.vx-hand span {
+  display: inline-block;
+  white-space: pre;
+  clip-path: inset(-30% -10% -30% 0);
+  transition: clip-path 90ms linear calc(var(--n) * 36ms);
+}
+.vx-hand:not([data-seen]) span {
+  clip-path: inset(-30% 100% -30% 0);
+}
+.vx-tick {
+  position: absolute;
+  left: -0.15rem;
+  top: 0.2rem;
+  width: 1.25rem;
+  overflow: visible;
+}
+.vx-tick path {
+  stroke: var(--vx-crayon);
+  stroke-width: 1.7;
+}
+
+/* ------------------------------------------------------------ elenco dei personaggi */
+
+.vx-cast {
+  margin-top: 1.7rem;
+  container-type: inline-size;
+}
+.vx-cast > div {
+  display: flex;
+  align-items: start;
+  gap: 0.8rem;
+  padding-block: 0.35rem;
+}
+.vx-cast dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vx-cast dd {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.2rem 0.8rem;
+  text-align: end;
+}
+.vx-cast dd::before,
+.vx-cast .vx-count::before {
+  content: '';
+  flex: 1 0 0;
+  min-width: 0;
+  border-bottom: 2px dotted #1c191566;
+}
+.vx-cast dd:has(.vx-count)::before {
+  display: none;
+}
+/* Il disegno lascia sempre un tratto ai puntini. Se non ci sta tanto largo da contarlo, il valore va a capo. */
+.vx-cast .vx-count {
+  --room: max(min(100% - 3.2rem, var(--wide)), min(100%, var(--least)));
+  flex: 1 1 calc(var(--least) + 3.2rem);
+  min-width: 0;
+  min-height: 1lh;
+  display: flex;
+  align-items: center;
+}
+.vx-cast .vx-count::before {
+  margin-right: 0.8rem;
+}
+.vx-cast svg {
+  flex: none;
+  width: var(--room);
+  overflow: visible;
+}
+/* Un numero intero di pixel per colonna, se no i punti vengono uno diverso dall'altro. */
+.vx-cast .vx-dots {
+  width: round(down, var(--room), calc(var(--columns) * var(--vx-pixel, 1px)));
+}
+@media (min-resolution: 2dppx) {
+  .vx-cast {
+    --vx-pixel: 0.5px;
+  }
+}
+@media (min-resolution: 3dppx) {
+  .vx-cast {
+    --vx-pixel: 0.3333px;
+  }
+}
+.vx-cast dd > span {
+  flex: none;
+}
+.vx-cast path {
+  fill: none;
+  stroke: var(--vx-ink);
+}
+.vx-cast .vx-seat {
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+.vx-cast .vx-first {
+  stroke: var(--vx-crayon);
+}
+.vx-cast .vx-head {
+  stroke-width: 1.2;
+}
+.vx-cast .vx-full {
+  fill: var(--vx-ink);
+}
+.vx-cast .vx-voice {
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+/* I puntini corrono, il valore arriva battuto a macchina. */
+.vx-cast dd::before,
+.vx-cast .vx-count {
+  clip-path: inset(-2px -2px -2px -2px);
+  transition: clip-path 420ms steps(28) var(--row);
+}
+.vx-cast dd > span {
+  clip-path: inset(0 -0.1em 0 0);
+  transition: clip-path 200ms steps(9) calc(var(--row) + 360ms);
+}
+.vx-cast:not([data-seen]) .vx-count,
+.vx-cast:not([data-seen]) dd::before {
+  clip-path: inset(-2px 100% -2px -2px);
+}
+.vx-cast:not([data-seen]) dd > span {
+  clip-path: inset(0 100% 0 0);
+}
+.vx-cast > div:nth-child(1) {
+  --row: 0ms;
+}
+.vx-cast > div:nth-child(2) {
+  --row: 40ms;
+}
+.vx-cast > div:nth-child(3) {
+  --row: 80ms;
+}
+.vx-cast > div:nth-child(4) {
+  --row: 120ms;
+}
+/* Su un foglio da telefono: nome e valore su una riga, e sotto, a tutta larghezza, ciò che si conta. */
+@container (max-width: 25rem) {
+  .vx-cast > div {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.8rem;
+    padding-block: 0.5rem;
+  }
+  .vx-cast dd {
+    display: contents;
+  }
+  .vx-cast dd:has(.vx-count)::before {
+    display: block;
+  }
+  .vx-cast dd > span {
+    margin-left: auto;
+  }
+  .vx-cast .vx-count {
+    --room: min(100%, var(--wide));
+    order: 1;
+    flex: 0 0 100%;
+    min-height: 0;
+  }
+  .vx-cast .vx-count::before {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .vx-proofs {
+    margin-inline: -4rem -1.8rem;
+    padding-inline: 1.2rem;
+  }
+  .vx-board:has(.vx-proofs) {
+    margin-inline: -4rem -1.8rem;
+    padding-inline: 4rem 1.8rem;
+  }
+  .vx-story {
+    grid-template-columns: 1fr;
+  }
+  .vx-doodle {
+    width: 7rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .vx-desk .vx-parts h3 {
+    display: none;
+  }
+  .vx-cells {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem 1.2rem;
+  }
+  .vx-drawing path {
+    stroke-width: 2.1;
+  }
+  .vx-drawing .vx-red {
+    stroke-width: 3;
+  }
+  /* Il disegno si dimezza: le parole a mano no. */
+  .vx-scrawl[font-size='30'] {
+    font-size: 42px;
+  }
+  .vx-proofs {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.9rem 0.4rem;
+    margin: 2.9rem -1.2rem 3.2rem -3.1rem;
+    padding-inline: 1.4rem;
+  }
+  /* Su due file il primo nome non può stare sotto: va sopra la pellicola. */
+  .vx-proofs div:first-child b {
+    top: auto;
+    bottom: calc(100% + 1.3rem);
+  }
+  .vx-board:has(.vx-proofs) {
+    margin-inline: -3.1rem -1.2rem;
+    padding-inline: 3.1rem 1.2rem;
+  }
+  .vx-story {
+    grid-template-columns: 1fr;
+  }
+  .vx-doodle {
+    width: 7rem;
+    margin-left: auto;
+  }
+}

@@ -367,9 +367,13 @@ function createVoxShow({ kit, live, interactSfx, emit }: ArtifactContext, model:
     });
   };
 
+  /** Come nel gioco: lo stesso tasto registra e ferma. */
+  const label = (): void => emit({ type: 'control', id: 'registra', label: isRecording ? 'Stop' : 'Registra' });
+
   const toggle = (): void => {
     isRecording = !isRecording;
     applyLamp();
+    label();
     emit({ type: 'sfx', id: interactSfx, rate: isRecording ? 1 : 0.92 });
     emit({ type: 'rim', power: isRecording ? 1.4 : 0.75 });
     if (isRecording) emit({ type: 'impact', strength: 0.5, partId: 'onair' });
@@ -435,6 +439,7 @@ function createVoxShow({ kit, live, interactSfx, emit }: ArtifactContext, model:
       lift.snap(0);
       showPage(0);
       applyLamp();
+      label();
       emit({ type: 'rim', power: 0.75 });
     },
     dispose: () => kit.dispose(),
