@@ -117,6 +117,12 @@
   transition: background-size 260ms cubic-bezier(0.3, 0, 0.2, 1);
 }
 /* La riga che si indica: in sala si accende il pezzo, qui passa l'evidenziatore. */
+.vx-parts .vx-cue > span {
+  background: none;
+}
+.vx-parts dl div:has(:focus-visible) {
+  background-size: 100% 100%;
+}
 @media (hover: hover) {
   .vx-parts dl div:hover {
     background-size: 100% 100%;

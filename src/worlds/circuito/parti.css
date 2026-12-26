@@ -106,16 +106,23 @@
 .ci-pieces div:nth-child(4)::before {
   transition-delay: 420ms;
 }
-.ci-pieces button {
-  padding: 0;
-  border: 0;
-  background: none;
+.ci-pieces dt {
   color: var(--ci-green);
   font: 600 1.25rem/1.3 var(--ci-display);
-  text-align: start;
-  text-decoration: underline 2px #0000;
+}
+/* Il nome e la sua figura sono lo stesso bersaglio, alto quanto un dito. */
+.ci-pieces .w-cue {
+  position: static;
+}
+.ci-pieces .w-cue::after {
+  content: '';
+  position: absolute;
+  inset: -0.2rem 0 auto;
+  height: 3.3rem;
+}
+.ci-pieces .w-cue > span {
+  text-decoration: underline 2px color-mix(in srgb, var(--ci-copper) 45%, transparent);
   text-underline-offset: 0.2em;
-  cursor: pointer;
   transition: text-decoration-color 160ms;
 }
 .ci-pieces .ci-mark {
@@ -127,7 +134,7 @@
   transition: translate 220ms var(--ci-frena), filter 220ms;
 }
 /* Indicato, il pezzo si alza qui come si alza nella stanza. */
-.ci-pieces div:is(:hover, :focus-within) button {
+.ci-pieces div:is(:hover, :focus-within) .w-cue > span {
   text-decoration-color: var(--ci-copper);
 }
 .ci-pieces div:is(:hover, :focus-within) .ci-mark {

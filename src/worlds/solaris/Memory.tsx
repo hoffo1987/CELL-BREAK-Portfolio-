@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CuedText, type Cues, cutAtCues } from '../cues';
 import { memories } from './filo';
-import { Cued, type Cues, cutAt } from './Parole';
 
 /** Nel gioco il testo incastonato perde due parole ogni 60 millisecondi, a partire dalla fine. */
 const EMBER_MS = 60;
@@ -31,7 +31,7 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
   /** Le parole numerate: chi sparisce lo decide il numero. */
   const [parts, count] = useMemo(() => {
     let at = 0;
-    const cuts = cutAt(text, cues).map((part) => ({ cue: part.cue, words: (part.text.match(/\S+\s*|\s+/g) ?? []).map((word) => ({ word, at: at++ })) }));
+    const cuts = cutAtCues(text, cues).map((part) => ({ ...part, words: (part.text.match(/\S+\s*|\s+/g) ?? []).map((word) => ({ word, at: at++ })) }));
     return [cuts, at];
   }, [text, cues]);
   const [fate, setFate] = useState<Fate>('aperto');
@@ -74,17 +74,25 @@ export function Memory({ id, shot, story, cues, note, isLive, onFate }: MemoryPr
       <div className="sf-page" aria-live="polite" aria-busy={fate === 'brucia'}>
         <p className="sf-prose" aria-hidden={fate === 'bruciato' || undefined}>
           {isWhole ? (
-            <Cued text={text} cues={cues} />
+            <CuedText text={text} cues={cues} className="sf-cue" />
           ) : (
-            parts.map(({ cue, words }, i) => (
-              <span key={i} className={cue && 'sf-cue'}>
-                {words.map(({ word, at }) => (
-                  <span key={at} data-heat={heat(at)}>
-                    {word}
-                  </span>
-                ))}
-              </span>
-            ))
+            parts.map(({ cue, before, after, words }, i) => {
+              const embers = words.map(({ word, at }) => (
+                <span key={at} data-heat={heat(at)}>
+                  {word}
+                </span>
+              ));
+              // La frase che indicava la scena tiene il posto che aveva da pulsante: bruciando non deve muoversi niente.
+              return cue ? (
+                <span key={i} className="w-whole">
+                  <span data-heat={heat(words[0]!.at)}>{before}</span>
+                  <span className="w-cue sf-cue">{embers}</span>
+                  <span data-heat={heat(words.at(-1)!.at)}>{after}</span>
+                </span>
+              ) : (
+                embers
+              );
+            })
           )}
         </p>
         {fate === 'bruciato' && <p className="sf-fate">Bruciato nella campana del {note}. Ne resta il titolo.</p>}

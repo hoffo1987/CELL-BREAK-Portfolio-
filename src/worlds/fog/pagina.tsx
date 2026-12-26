@@ -1,7 +1,5 @@
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
-
-/** Chi ha chiesto meno movimento: la pagina non scorre da sola. */
-export const isCalma = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+import type { Cues } from '../cues';
 
 /** Di quale posto si sta leggendo: l'ultima sezione che ha passato la metà della pagina. */
 export function useLuogo(pagina: RefObject<HTMLElement | null>): string {
@@ -44,51 +42,16 @@ export function useMutazioni(pagina: RefObject<HTMLElement | null>): void {
   }, [pagina]);
 }
 
-/**
- * Le parole segnate in rosso da qualcuno, voce per voce nell'ordine del testo: la frase e il nome della cosa che indica.
- * Passandoci sopra, o col fuoco, la scena risponde. Vedi `cue` in `scene.ts`.
- */
-export const SEGNATE: readonly (readonly (readonly [frase: string, cosa: string])[])[] = [
-  [['non fidarti di', 'fidarti'], ['guarda dietro di te', 'dietro']],
-  [['impronte di cenere', 'orme']],
-  [["lanterna dell'anima", 'faro']],
-  [['Sguardo', 'sguardo'], ['Ombre', 'ombre'], ['Risonanza', 'risonanza']],
-  [['Due occhi', 'occhi'], ['bocca verticale', 'denti'], ['sette anelli', 'anelli']],
-  [["cicatrice d'argento", 'cicatrice']],
-  [['finestre finte', 'finestre'], ['chiude tutto', 'chiudi']],
+/** Le parole segnate in rosso da qualcuno, voce per voce nell'ordine del testo. Passandoci sopra, o col fuoco, la scena risponde: vedi `cue` in `scene.ts`. */
+export const SEGNATE: readonly Cues[] = [
+  { 'non fidarti di': 'fidarti', 'guarda dietro di te': 'dietro' },
+  { 'impronte di cenere': 'orme' },
+  { "lanterna dell'anima": 'faro' },
+  { Sguardo: 'sguardo', Ombre: 'ombre', Risonanza: 'risonanza' },
+  { 'Due occhi': 'occhi', 'bocca verticale': 'denti', 'sette anelli': 'anelli' },
+  { "cicatrice d'argento": 'cicatrice' },
+  { 'finestre finte': 'finestre', 'chiude tutto': 'chiudi' },
 ];
-
-/** Un testo con le sue parole segnate. Una frase che non c'è più resta semplicemente senza segno. */
-export function Segnato({ testo, parole = [] }: { testo: string; parole?: (typeof SEGNATE)[number] }) {
-  const pezzi: ReactNode[] = [];
-  let resto = testo;
-  for (const [frase, cosa] of parole) {
-    const dove = resto.indexOf(frase);
-    if (dove < 0) continue;
-    // Virgolette e punti attaccati alla frase restano con lei.
-    const [apre] = /\S*$/.exec(resto.slice(0, dove))!;
-    const [chiude] = /^\S*/.exec(resto.slice(dove + frase.length))!;
-    pezzi.push(
-      resto.slice(0, dove - apre.length),
-      <span key={cosa} className="fg-intera">
-        {apre}
-        <Segno frase={frase} cosa={cosa} />
-        {chiude}
-      </span>,
-    );
-    resto = resto.slice(dove + frase.length + chiude.length);
-  }
-  pezzi.push(resto);
-  return pezzi;
-}
-
-export function Segno({ frase, cosa }: { frase: string; cosa: string }) {
-  return (
-    <button type="button" className="fg-word" data-cue={cosa} aria-description="Si vede nella scena">
-      <span>{frase}</span>
-    </button>
-  );
-}
 
 const PASSATO: Readonly<Record<string, string>> = { copia: 'ha copiato', prende: 'ha preso' };
 

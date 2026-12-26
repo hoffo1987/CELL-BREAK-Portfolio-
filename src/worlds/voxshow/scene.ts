@@ -39,7 +39,7 @@ const isShadowPlay = (name: ProgramName): boolean => name !== 'aderenza' && name
 
 /** La sala vera del gioco si scarica insieme alla scena; le schermate del progetto si proiettano sul telo. */
 export async function loadScene(): Promise<WorldFactory> {
-  const [hall, studio] = await Promise.all([loadModel('voxshow/sala.glb'), loadModel('voxshow/postazione.glb'), ...FONTS.map((font) => document.fonts.load(font))]);
+  const [hall, studio] = await Promise.all([loadModel('voxshow/sala.glb'), loadModel('voxshow/postazione.glb'), ...FONTS.map((font) => document.fonts.load(font).catch(() => undefined))]);
   return (context) => createWorld(context, hall, studio);
 }
 
@@ -63,7 +63,7 @@ function createWorld({ project, rig, renderer, camera, reducedMotion, signal, em
   // ---------------------------------------------------------------- telo e ombre
   const loader = new THREE.TextureLoader();
   const photos = project.shots.map((shot) => {
-    const map = keep(loader.load(`${import.meta.env.BASE_URL}${shot.src.replace(/^\//, '')}`));
+    const map = keep(loader.load(shot.src));
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   });

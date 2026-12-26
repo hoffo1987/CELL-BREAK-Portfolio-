@@ -108,7 +108,8 @@
 }
 .fg-hud {
   position: absolute;
-  left: calc(var(--fg-split) + (100% - var(--fg-split)) / 2);
+  /* Sopra la Luna, finché le punte della barra (66 pixel per lato) non arrivano ai bottoni del sito. */
+  left: min(calc(var(--fg-split) + (100% - var(--fg-split)) / 2), calc(100% - 13.4rem - 66 * var(--fg-px)));
   top: 1.1rem;
   translate: -50% 0;
   display: grid;

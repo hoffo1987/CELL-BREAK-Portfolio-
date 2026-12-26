@@ -153,9 +153,9 @@
   clip-path: inset(0 49%);
   opacity: 0;
 }
-/* Il cursore dell'Ordito sporge sotto la sua finestra. */
+/* Il cursore dell'Ordito sporge sotto la sua finestra, e più sotto ancora il nome della casella. */
 :is(.sf-top, .sf-pages, .sf-commands) {
-  clip-path: inset(0 0 calc(-6 * var(--px)));
+  clip-path: inset(0 0 -4rem);
   transition: clip-path 260ms steps(6);
 }
 .sf-pages {
@@ -165,7 +165,7 @@
   transition-delay: 180ms;
 }
 .world[data-world='solaris'][data-open='false'] :is(.sf-top, .sf-pages, .sf-commands) {
-  clip-path: inset(0 50% calc(-6 * var(--px)));
+  clip-path: inset(0 50% -4rem);
   transition: clip-path 170ms steps(5);
 }
 
@@ -211,13 +211,18 @@
 
 /* Le parole che indicano una cosa del ponte: oro, con i puntini sotto. */
 .sf-cue {
-  padding-bottom: 0.1em;
   color: var(--sf-chiaro);
+}
+button.sf-cue > span {
+  padding-bottom: 0.1em;
   background: linear-gradient(90deg, var(--sf-oro) 50%, transparent 0) 0 100% / calc(2 * var(--px)) calc(var(--px) * 0.67) repeat-x;
-  cursor: default;
+}
+button.sf-cue:focus-visible > span {
+  background: linear-gradient(var(--sf-oro) 0 0) 0 100% / 100% calc(var(--px) * 0.67) no-repeat, rgb(220 185 78 / 0.16);
 }
 @media (hover: hover) {
-  .sf-cue:hover {
+  button.sf-cue:hover > span,
+  .sf-parts [data-cue]:hover button.sf-cue > span {
     background: linear-gradient(var(--sf-oro) 0 0) 0 100% / 100% calc(var(--px) * 0.67) no-repeat, rgb(220 185 78 / 0.16);
   }
 }
@@ -275,7 +280,7 @@
   color: #d9dce6;
 }
 .sf-rule dd {
-  font-size: 1.12rem;
+  font-size: 1.2rem;
 }
 .sf-credits > div + div {
   margin-top: 0.7rem;
@@ -321,9 +326,6 @@
 }
 .sf-page > * {
   grid-area: 1 / 1;
-}
-.sf-memory:is([data-fate='brucia'], [data-fate='bruciato']) .sf-cue {
-  background: none;
 }
 [data-heat='brace'] {
   color: #fc8d74;

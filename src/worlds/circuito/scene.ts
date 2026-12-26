@@ -36,8 +36,8 @@ const WAVE_CUES = EMOTIONS.map((_, i) => waveCue(i));
 /** I comandi dell'oggetto che nei posti cambiano mestiere: il nodo ambra e i cerchi di carta. */
 const SWITCH = 'luce';
 const RINGS = 'forma';
-/** Come si chiama il nodo ambra al tasto d'accensione, acceso o spento che sia. */
-const POWER_NAME = 'Accensione';
+/** Che cosa fa il nodo ambra al tasto d'accensione. */
+const POWER_NAMES: Readonly<Record<Ignition['phase'], string | null>> = { fuori: null, buio: 'Accendi', acceso: 'Spegni' };
 /** Un campo di un'inquadratura; del punto guardato, una coordinata sola. */
 type Axis = 0 | 1 | 2;
 const read = (shot: Required<WorldShot>, field: keyof WorldShot, axis: Axis): number => (field === 'look' ? shot.look[axis] : shot[field]);
@@ -235,11 +235,11 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
 
   /** Il nodo ambra accende la corrente e non la notte: cambia nome, sul suo comando e accanto al puntatore. */
   const hourName = rig.controls.find(({ id }) => id === SWITCH)?.label ?? '';
-  let isPower = false;
-  const nameSwitch = (next: boolean): void => {
-    if (isPower === next) return;
-    isPower = next;
-    emit({ type: 'control', id: SWITCH, label: next ? POWER_NAME : hourName });
+  let switchName = hourName;
+  const nameSwitch = (next: string): void => {
+    if (switchName === next) return;
+    switchName = next;
+    emit({ type: 'control', id: SWITCH, label: next });
   };
 
   /**
@@ -290,7 +290,7 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
     rig.root.position.setScalar(0);
     rig.root.scale.setScalar(1);
     signal('--notte', 0);
-    nameSwitch(false);
+    nameSwitch(hourName);
     letTouchRings(true);
   };
 
@@ -444,7 +444,7 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
       }
       delivery.update(share.consegna, dt);
       ignition.update(share.accensione, dt);
-      nameSwitch(ignition.phase !== 'fuori');
+      nameSwitch(POWER_NAMES[ignition.phase] ?? hourName);
       presence.fill(0);
       for (const name of PLACE_NAMES) {
         rest -= share[name];
@@ -466,7 +466,8 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
         uniforms.bore.value.set((markX - dx * markZ) / K, (markY - dy * markZ) / K, dx, dy);
       }
       tell('--forma', journey.amount < 0.5 ? journey.from : journey.to);
-      tell('--tasto', Ignition.PHASES.indexOf(ignition.phase));
+      // La scheda si scurisce insieme alla stanza: scorrendo in fretta non ci si arriva nemmeno.
+      tell('--tasto', ignition.phase === 'buio' && ignition.blackout < 0.4 ? 0 : Ignition.PHASES.indexOf(ignition.phase));
 
       // ---- le parole indicano le cose
       for (let i = 0; i < loud.length; i++) {

@@ -303,7 +303,11 @@
   display: grid;
   gap: 1.35rem;
 }
+/* Il vuoto che resta sta metà sopra la tavola e metà sotto: tutto in fondo, tra una battuta e l'altra cambierebbe ogni volta. */
 .vx-lines li {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
   min-height: 25.5rem;
   counter-increment: battuta;
   position: relative;
@@ -426,14 +430,6 @@
     margin-left: 0.5rem;
     font-size: 1.3rem;
   }
-  /* Accanto al titolo non ci sta: finisce sotto le due righe, a destra, dove cade di solito un timbro. */
-  .vx-stamp {
-    grid-row: 4;
-    grid-column: 1 / -1;
-    justify-self: end;
-    margin-top: 0.9rem;
-    font-size: 1rem;
-  }
   .vx-lines li {
     min-height: 20rem;
   }
@@ -465,6 +461,16 @@
   .vx-page .w-links a {
     display: inline-block;
     padding-block: 0.85rem;
+  }
+}
+/* Accanto al titolo non ci sta: finisce sotto le due righe, a destra, dove cade di solito un timbro. */
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .vx-stamp {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    justify-self: end;
+    margin-top: 0.9rem;
+    font-size: 1rem;
   }
 }
 /* La base azzera durate e attese delle transizioni; le animazioni con un ritardo resterebbero ferme sulla posa di partenza. */

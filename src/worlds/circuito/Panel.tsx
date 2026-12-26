@@ -3,8 +3,8 @@ import './carta.css';
 import './parti.css';
 import './visore.css';
 import { type RefObject, type UIEvent, useEffect, useRef, useState } from 'react';
-import { detectCapabilities } from '../../capabilities/detectCapabilities';
 import type { ProjectShot } from '../../types/project';
+import { CueWord } from '../cues';
 import { useShotViewer } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
@@ -19,17 +19,9 @@ const SHOT_PLACES = ['', 'podio', 'righe', 'libro'];
 /** IL CIRCUITO: la scheda è un rotolo di carta teso tra due rulli; ciò che succede lo stampa la telescrivente. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const root = useRef<HTMLDivElement>(null);
-  const pieces = useRef<HTMLElement>(null);
   const { form, ...tape } = useSignals(root);
   const { night, power, paper } = tape;
   const isLive = controls.length > 0;
-  const isStill = detectCapabilities().reducedMotion;
-  // Smontando il marchio il rotolo corre da solo fino ai nomi dei pezzi.
-  const wasExploded = useRef(isExploded);
-  useEffect(() => {
-    if (isExploded && !wasExploded.current) pieces.current?.scrollIntoView({ block: 'start', behavior: isStill ? 'instant' : 'smooth' });
-    wasExploded.current = isExploded;
-  }, [isExploded, isStill]);
 
   return (
     // La carta si spegne appena arriva il buio, la notte un istante dopo: l'inchiostro deve schiarirsi insieme alla carta.
@@ -51,6 +43,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <Mark />
               <h2>{wordmark(project.title)}</h2>
               <p>{project.kind}</p>
+              <p className="ci-date">
+                {project.period}. {project.status}.
+              </p>
             </header>
             <p className="ci-lede">{project.summary}</p>
 
@@ -74,16 +69,14 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <Rooms project={project} isLive={isLive} form={form} paper={paper} isLit={power === 2} />
             </section>
 
-            <section ref={pieces} className="ci-pieces" data-shot="pezzi">
+            <section className="ci-pieces" data-pieces data-shot="pezzi">
               <h3>I pezzi</h3>
               <dl data-reveal>
                 {project.explodedCallouts.map((piece) => (
                   <div key={piece.partId} data-cue={pieceCue(piece.partId)}>
                     <dt>
-                      <button type="button">
-                        <Mark only={piece.partId} />
-                        {piece.label}
-                      </button>
+                      <Mark only={piece.partId} />
+                      <CueWord>{piece.label}</CueWord>
                     </dt>
                     <dd>{piece.detail}</dd>
                   </div>
@@ -114,7 +107,6 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                 ))}
               </dl>
               <p className="ci-stack">Fatto con {project.stack.join(', ')}.</p>
-              <p className="ci-stack">{project.period}.</p>
             </section>
 
             <section data-shot="">

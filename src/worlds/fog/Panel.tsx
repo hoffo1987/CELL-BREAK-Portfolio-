@@ -3,13 +3,14 @@ import './barra.css';
 import './schermi.css';
 import './gesti.css';
 import './visore.css';
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
+import { CuedText, CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
 import { Conto } from './conti';
 import { RICUCI } from './luna';
-import { alPassato, isCalma, SEGNATE, Segnato, Segno, useLuogo, useMutazioni } from './pagina';
+import { alPassato, SEGNATE, useLuogo, useMutazioni } from './pagina';
 
 /** Il posto del Santuario di cui parla ogni voce, nello stesso ordine del testo. */
 const POSTI = ['cartello', 'impronte', 'faro', 'altari', 'volto', 'taglio', 'teatro'] as const;
@@ -37,15 +38,8 @@ const nth = (n: number): CSSProperties => ({ '--n': n }) as CSSProperties;
  */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const pagina = useRef<HTMLDivElement>(null);
-  const pezzi = useRef<HTMLHeadingElement>(null);
-  const eraSmontata = useRef(isExploded);
   const luogo = useLuogo(pagina);
   useMutazioni(pagina);
-  // Smontando la Luna la pagina scorre fino ai nomi dei pezzi.
-  useEffect(() => {
-    if (isExploded && !eraSmontata.current) pezzi.current?.scrollIntoView({ block: 'start', behavior: isCalma() ? 'instant' : 'smooth' });
-    eraSmontata.current = isExploded;
-  }, [isExploded]);
   const isTagliata = controls.some(({ label }) => label === RICUCI);
   const mano = MANI[luogo] ?? (isTagliata ? 'Ricuci la Luna: tornano anche i sette anelli.' : project.interactiveHint);
   const riuscito = RIUSCITO[luogo];
@@ -109,20 +103,20 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                 <span className="fg-drawing" data-reveal data-muta style={nth(i)} aria-hidden="true" />
                 <h4>{feature.title}</h4>
                 <p>
-                  <Segnato testo={feature.text} parole={SEGNATE[i]} />
+                  <CuedText text={feature.text} cues={SEGNATE[i] ?? {}} className="fg-word" />
                 </p>
               </li>
             ))}
           </ul>
 
-          <h3 ref={pezzi} className="fg-pieces" data-shot="pezzi" data-reveal>
+          <h3 className="fg-pieces" data-pieces data-shot="pezzi" data-reveal>
             La Luna, pezzo per pezzo
           </h3>
           <dl className="fg-hands">
             {project.explodedCallouts.map((part) => (
               <div key={part.partId} data-cue={part.partId}>
                 <dt>
-                  <Segno frase={part.label} cosa={part.partId} />
+                  <CueWord className="fg-word">{part.label}</CueWord>
                 </dt>
                 <dd>{part.detail}</dd>
               </div>

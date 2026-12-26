@@ -148,16 +148,7 @@
   isolation: isolate;
 }
 .fg-word {
-  position: relative;
-  white-space: nowrap;
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--fg-crimson);
-  font: inherit;
-  line-height: inherit;
-  text-align: inherit;
-  cursor: pointer;
 }
 /* Una riga rossa sotto la parola; indicandola il rosso sale a scatti e la riempie. */
 .fg-word::before {
@@ -180,25 +171,6 @@
 }
 .fg-word:active::before {
   background: var(--fg-ink);
-}
-/* Sotto il dito conta anche lo spazio attorno: 44 px in altezza, e di lato fin dove comincia la parola accanto. */
-@media (any-pointer: coarse) {
-  .fg-word::after {
-    content: '';
-    position: absolute;
-    inset: -0.75em -0.25em;
-  }
-}
-/* Due parole possono stare una sopra l'altra: sul proprio testo vince sempre lei, mai lo spazio attorno a quella accanto. */
-.fg-word span {
-  position: relative;
-  z-index: 1;
-  display: block;
-}
-
-/* La punteggiatura non va a capo da sola. */
-.fg-intera {
-  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ il cero al margine: si consuma leggendo */

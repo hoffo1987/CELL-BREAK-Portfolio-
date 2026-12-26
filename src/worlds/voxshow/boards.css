@@ -50,7 +50,7 @@ h3[data-reveal]:not([data-seen])::before {
 }
 
 /* Sottolineate a matita. Passandoci, la matita diventa rossa e l'evidenziatore ci corre sotto. */
-.vx-cue {
+.vx-cue > span {
   text-decoration: underline 1.5px #3a342d73;
   text-underline-offset: 0.24em;
   background: linear-gradient(#f2cf74, #f2cf74) 0 60% / 0 78% no-repeat;
@@ -58,8 +58,12 @@ h3[data-reveal]:not([data-seen])::before {
   box-decoration-break: clone;
   transition: background-size 220ms cubic-bezier(0.3, 0, 0.2, 1), text-decoration-color 120ms;
 }
+.vx-cue:focus-visible > span {
+  text-decoration-color: var(--vx-crayon);
+  background-size: 100% 78%;
+}
 @media (hover: hover) {
-  .vx-cue:hover {
+  .vx-cue:hover > span {
     text-decoration-color: var(--vx-crayon);
     background-size: 100% 78%;
   }

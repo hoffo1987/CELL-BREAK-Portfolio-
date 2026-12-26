@@ -6,6 +6,7 @@ import './visore.css';
 import './stretti.css';
 import type { CSSProperties } from 'react';
 import { detectCapabilities } from '../../capabilities/detectCapabilities';
+import { CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
@@ -66,7 +67,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
           <dl className="lo-conti">
             {project.facts.map((fact, i) => (
               <div key={fact.label} data-cue={NUMERI[i]}>
-                <dt>{fact.label}</dt>
+                <dt>
+                  <CueWord>{fact.label}</CueWord>
+                </dt>
                 <dd>
                   <Cifre>{fact.value}</Cifre>
                 </dd>
@@ -97,14 +100,16 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             {project.aside}
           </p>
 
-          <section className="lo-cast lo-pezzi" data-shot="pezzi" data-reveal>
+          <section className="lo-cast lo-pezzi" data-pieces data-shot="pezzi" data-reveal>
             <h3>
               <Due>Pezzo per pezzo</Due>
             </h3>
             <dl>
               {project.explodedCallouts.map((pezzo, i) => (
                 <div key={pezzo.partId} data-cue={pezzo.partId} style={{ '--i': i } as CSSProperties}>
-                  <dt>{pezzo.label}</dt>
+                  <dt>
+                    <CueWord>{pezzo.label}</CueWord>
+                  </dt>
                   <dd>{pezzo.detail}</dd>
                 </div>
               ))}

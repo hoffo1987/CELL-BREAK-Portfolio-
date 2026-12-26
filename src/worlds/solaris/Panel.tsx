@@ -2,12 +2,12 @@ import './panel.css';
 import './menu.css';
 import './viewer.css';
 import { useEffect, useRef, useState } from 'react';
+import { CuedText, type Cues, CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { ControlButton, ExitButton, Links, Pager, PiecesButton } from '../parts';
 import type { PanelProps } from '../types';
 import { type Fate, isCalm, Memory } from './Memory';
 import { MinuteBar, TestField } from './Numeri';
-import { Cued, type Cues } from './Parole';
 
 /**
  * SOLARIS FRACTA: la scheda è il menu del gioco, una finestra per ogni posto del ponte. Sopra c'è l'Ordito, la fila di otto
@@ -74,16 +74,6 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
     return () => root.removeEventListener('scroll', find);
   }, [isExploded]);
 
-  // Smontando l'oggetto si legge cosa sono i pezzi; ricomponendolo si torna al punto di prima.
-  const reading = useRef(0);
-  useEffect(() => {
-    const root = scroller.current;
-    if (!root || !isExploded) return;
-    reading.current = root.scrollTop;
-    root.scrollTo(0, 0);
-    return () => root.scrollTo(0, reading.current);
-  }, [isExploded]);
-
   /** Porta una finestra all'altezza degli occhi, più su solo se non ci sta: in cima, la scena sarebbe già quella della finestra dopo. */
   const goTo = (id: string): void => {
     const root = scroller.current;
@@ -110,12 +100,12 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
         <nav className="sf-ordito" aria-label="Sezioni" data-wave={place === 'ordito' || undefined}>
           <ol>
             {CELLS.map((cell, i) => (
-              <li key={cell.id} style={{ '--n': i } as React.CSSProperties}>
+              <li key={cell.id} data-name={cell.name} style={{ '--n': i } as React.CSSProperties}>
                 <button
                   type="button"
                   data-kind={cell.kind}
                   data-fate={fates[i - FIRST_MEMORY]}
-                  title={cell.name}
+                  aria-label={`${cell.label}: ${cell.name}`}
                   aria-current={current === i ? 'true' : undefined}
                   onClick={() => goTo(cell.id)}
                 >
@@ -130,12 +120,14 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       <div className="sf-pages" ref={scroller} data-scroll tabIndex={-1}>
         {isExploded && (
-          <section className="sf-win sf-parts" aria-labelledby="sf-pezzi">
+          <section className="sf-win sf-parts" data-pieces aria-labelledby="sf-pezzi">
             <h3 id="sf-pezzi">I pezzi</h3>
             <dl>
               {project.explodedCallouts.map((part) => (
                 <div key={part.partId} data-cue={`pezzo-${part.partId}`}>
-                  <dt>{part.label}</dt>
+                  <dt>
+                    <CueWord className="sf-cue">{part.label}</CueWord>
+                  </dt>
                   <dd>{part.detail}</dd>
                 </div>
               ))}
@@ -190,7 +182,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                   <div key={title} className="sf-win sf-rule" data-shot={spot.shot} data-reveal>
                     <dt>{title}</dt>
                     <dd>
-                      <Cued text={text} cues={spot.cues} />
+                      <CuedText text={text} cues={spot.cues} className="sf-cue" />
                     </dd>
                   </div>
                 )
@@ -232,7 +224,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <div key={credit.who}>
                 <dt>{credit.who}</dt>
                 <dd>
-                  <Cued text={credit.did} cues={CREDIT_CUES} />
+                  <CuedText text={credit.did} cues={CREDIT_CUES} className="sf-cue" />
                 </dd>
               </div>
             ))}

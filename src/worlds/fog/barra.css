@@ -48,6 +48,16 @@
   gap: calc(5 * var(--fg-px));
   margin-top: calc(2 * var(--fg-px));
 }
+/* Il suggerimento parla dei sette anelli: i nodi rispondono uno dopo l'altro, una volta, e si capisce che sono loro. */
+.world[data-open='true'] .fg-nodes i {
+  animation: fg-nodo 420ms steps(4) calc(1100ms + var(--n) * 90ms);
+}
+@keyframes fg-nodo {
+  40% {
+    filter: brightness(1.9);
+    translate: 0 calc(-3 * var(--fg-px));
+  }
+}
 .fg-nodes i {
   --spezzato: clamp(0, var(--anelli, 0) * 7 - var(--n), 1);
   position: relative;

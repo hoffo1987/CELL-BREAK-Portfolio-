@@ -14,7 +14,7 @@ export const POSTI = {
   // L'unica volta che si guarda dall'alto: i tre recinti di rune si leggono come una pianta.
   altari: { da: [2.2, 6, -1.6], verso: [0.4, 1.7, -26], fov: 45, giro: 0, ritto: { arretra: 1, fov: 80 } },
   volto: { misure: 'luna', da: [0.63, -0.33, 3.45], verso: [0.04, 0.18, 0.7], fov: 27, roll: -0.03, ritto: { fov: 37 } },
-  taglio: { misure: 'luna', da: [-1.7, -1.35, 5.4], verso: [0.1, 0.55, 0], fov: 48, roll: 0.1, ritto: { arretra: 1.7, fov: 58, verso: [0.1, -0.05, 0] } },
+  taglio: { misure: 'luna', da: [-1.7, -1.35, 5.4], verso: [0.1, 0.95, 0], fov: 48, roll: 0.1, ritto: { arretra: 1.7, fov: 58, verso: [0.1, -0.05, 0] } },
   teatro: { da: [31, 1.3, 7.5], verso: [40, 0.9, 2], fov: 42, giro: 1, ritto: { arretra: 1.4, fov: 67, verso: [39.7, 1.45, 1.6] } },
   pezzi: { misure: 'luna', da: [0.95, -1.75, 2.5], verso: [0.05, -0.1, 0], fov: 52, roll: -0.08, ritto: { arretra: 1.35, fov: 66, verso: [0.05, 0.04, 0] } },
   // A pelo d'acqua, accanto al viale: di Lune ce ne sono due. Con la Luna così lontana, a sporgersi del tutto si finirebbe sotto.

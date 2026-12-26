@@ -107,7 +107,7 @@
   white-space: nowrap;
 }
 .sf-commands span .w-key {
-  padding-right: 2.5rem;
+  padding-right: 2.9rem;
 }
 .sf-commands span .w-key::after {
   --sf-lato: calc(9 * var(--px));
@@ -131,10 +131,6 @@
 }
 .sf-commands span:nth-child(3) {
   --sf-suona: clamp(0, var(--voce, 0) * 100, 1);
-}
-/* Il La è spento come «Continua» nel menu senza salvataggi, finché la campana è muta. */
-.sf-commands span:nth-child(3) .w-key:not(:hover, :focus-visible) {
-  color: color-mix(in srgb, var(--sf-chiaro) calc(var(--voce, 0) * 100%), var(--sf-spento));
 }
 
 /* ------------------------------------------------------------ l'Ordito */
@@ -181,6 +177,37 @@
 .sf-ordito button[aria-current] {
   color: var(--sf-chiaro);
   background-color: #2a4a9c;
+}
+/* Le etichette sono corte: indicando una casella, sotto si legge il nome intero della sua finestra. */
+.sf-ordito li {
+  position: relative;
+}
+.sf-ordito li::after {
+  content: attr(data-name);
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6 * var(--px));
+  left: 0;
+  padding: 0.15rem 0.7rem 0.25rem;
+  visibility: hidden;
+  color: var(--sf-chiaro);
+  font: 600 max(1rem, 16px)/1.4 var(--sf-voce);
+  white-space: nowrap;
+  background: var(--sf-pannello);
+  border: var(--px) solid var(--sf-oro);
+  pointer-events: none;
+}
+.sf-ordito li:nth-child(n + 5)::after {
+  left: auto;
+  right: 0;
+}
+.sf-ordito li:has(:focus-visible)::after {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .sf-ordito li:hover::after {
+    visibility: visible;
+  }
 }
 /* Il cursore corre da una casella all'altra, a scatti. */
 .sf-cursor {
@@ -374,7 +401,7 @@
     padding: 0 0.6rem 0 1.5rem;
   }
   .sf-commands span .w-key {
-    padding-right: 1.9rem;
+    padding-right: 2.2rem;
   }
   :is(.sf-commands .w-key, .sf-choices button, .sf-end .w-pager button)::before {
     left: 0.3rem;
@@ -416,7 +443,7 @@
     display: none;
   }
   .world[data-world='solaris'] .sf-commands span .w-key {
-    padding-right: calc(9 * var(--px) + 6px);
+    padding-right: calc(9 * var(--px) + 9px);
   }
   .sf-commands span .w-key::after {
     right: 3px;

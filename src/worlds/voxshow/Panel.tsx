@@ -4,6 +4,7 @@ import './console.css';
 import './slips.css';
 import './viewer.css';
 import { useEffect, useState } from 'react';
+import { CuedText, type Cues, CueWord } from '../cues';
 import { ShotImage } from '../Lightbox';
 import { Controls, ExitButton, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
@@ -11,7 +12,7 @@ import { Board, Doodle, Tick } from './Boards';
 import { Cast } from './Cast';
 
 /** Che cosa si inquadra leggendo ogni battuta, e quali sue parole indicano qualcosa in sala. */
-const LINES: readonly { shot: string; cues: Readonly<Record<string, string>> }[] = [
+const LINES: readonly { shot: string; cues: Cues }[] = [
   { shot: 'leggio', cues: { 'chi è al leggio': 'leggio', 'Una take si rifà': 'take' } },
   { shot: 'aderenza', cues: { ritmo: 'ritmo', durata: 'durata', melodia: 'melodia', impronta: 'impronta', 'Nel 3D è stato tolto': 'tolto' } },
   { shot: 'filtri', cues: { caverna: 'voce-0', megafono: 'voce-10' } },
@@ -72,7 +73,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
               <li key={feature.title} data-shot={LINES[i]?.shot}>
                 <Title>{feature.title}</Title>
                 <p>
-                  <Marked text={feature.text} cues={LINES[i]?.cues ?? {}} />
+                  <CuedText text={feature.text} cues={LINES[i]?.cues ?? {}} className="vx-cue" />
                 </p>
                 <Board index={i} voice={voice} />
               </li>
@@ -84,7 +85,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             {project.stories.map((story, i) => (
               <div key={story} className="vx-story">
                 <p>
-                  <Marked text={story} cues={{ 'la sala cambia colore': 'colore' }} />
+                  <CuedText text={story} cues={{ 'la sala cambia colore': 'colore' }} className="vx-cue" />
                 </p>
                 <Doodle index={i} />
               </div>
@@ -133,7 +134,9 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <dl>
               {project.explodedCallouts.map((part) => (
                 <div key={part.partId} data-cue={`pezzo-${part.partId}`}>
-                  <dt>{part.label}</dt>
+                  <dt>
+                    <CueWord className="vx-cue">{part.label}</CueWord>
+                  </dt>
                   <dd>{part.detail}</dd>
                 </div>
               ))}
@@ -153,21 +156,6 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 /** Titolo di una battuta: l'evidenziatore si stende la prima volta che ci si arriva. */
 function Title({ children }: { children: string }) {
   return <h3 data-reveal>{children}</h3>;
-}
-
-/** Le parole di `cues` indicano qualcosa nella scena. Se il testo cambia e una non c'è più, resta il testo com'è. */
-function Marked({ text, cues }: { text: string; cues: Readonly<Record<string, string>> }) {
-  const words = Object.keys(cues);
-  if (words.length === 0) return text;
-  return text.split(new RegExp(`(${words.join('|')})`)).map((part, i) =>
-    Object.hasOwn(cues, part) ? (
-      <span key={i} className="vx-cue" data-cue={cues[part]}>
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
 }
 
 /** Un valore che la scena scrive sulla scheda, riletto solo quando cambia. */

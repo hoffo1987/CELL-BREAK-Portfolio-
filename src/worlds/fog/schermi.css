@@ -23,7 +23,18 @@
     font-size: 1.0625rem;
   }
 }
-/* Un telefono di traverso: niente margine per il cero, e la barra si fa da parte per i due bottoni del sito. */
+/* I quattro comandi in una fila sola: a capo ne resterebbe uno, da solo. */
+@media (min-width: 961px) and (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .world[data-world='fog'] .w-controls {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+  }
+  .world[data-world='fog'] .w-key {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+/* Un telefono di traverso: niente margine per il cero, e la barra si fa da parte per i bottoni del sito. */
 @media (max-width: 960px) and (min-aspect-ratio: 1/1) {
   .fg-candle {
     display: none;
@@ -80,7 +91,7 @@
     --fg-px: 2px;
   }
   .fg-window {
-    inset: 5rem 0 60%;
+    inset: 4.6rem 0 66%;
   }
   .fg-hud {
     left: 50%;
@@ -95,7 +106,7 @@
     }
   }
   .fg-altar {
-    inset: calc(40% + 3.6rem) 0.4rem auto;
+    inset: calc(34% + 3.6rem) 0.4rem auto;
   }
   /* Col dito non c'è un'etichetta accanto al puntatore: il suggerimento resta, sul bordo basso della scena. */
   .fg-altar p {
@@ -105,10 +116,14 @@
     line-height: 1.5;
   }
   .fg-sheet {
-    inset: calc(40% + 7.4rem) 0.4rem 0.4rem;
+    inset: calc(34% + 7.4rem) 0.4rem 0.4rem;
   }
   .fg-text {
     padding-right: calc(1rem + var(--fg-destra));
+  }
+  /* La finestra è bassa: mezza pagina vuota tra un evento e l'altro sarebbe solo strada in più. */
+  .fg-omens {
+    gap: 4.5rem;
   }
   .world[data-open='false'] .fg-sheet {
     transform: translateY(5rem) rotate(1.5deg);
@@ -140,5 +155,8 @@
   }
   .fg-bar i {
     transform: scaleX(calc(1 - var(--anelli, 0)));
+  }
+  .world[data-open='true'] .fg-nodes i {
+    animation: none;
   }
 }

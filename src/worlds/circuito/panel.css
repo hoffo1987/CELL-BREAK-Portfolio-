@@ -425,16 +425,24 @@
   }
   .ci-desk {
     right: 0;
-    bottom: 48%;
+    bottom: calc(48% + 3rem);
     gap: 0.6rem;
   }
+  /* Quattro strisce in una fila, con il nome su due righe: la seconda fila la pagherebbe la carta. */
   .ci .w-controls {
-    gap: 0.5rem;
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+    gap: 0.4rem;
     padding-right: var(--edge);
   }
   .ci .w-controls .w-key {
-    --side: 0.7rem;
-    font-size: 0.95rem;
+    --side: 0.3rem;
+    min-height: 3.1rem;
+    font-size: clamp(0.8125rem, 3.7vw, 1rem);
+    line-height: 1.1;
+    white-space: normal;
+    text-wrap: balance;
   }
   /* La riga più lunga sta su una riga sola anche a 360 px. */
   .ci-tape {
@@ -444,7 +452,7 @@
   }
   .ci-roll {
     --roller: 1.9rem;
-    top: calc(52% + 0.9rem);
+    top: calc(52% - 2.1rem);
     bottom: 0.6rem;
     right: 1.1rem;
     left: 1.1rem;

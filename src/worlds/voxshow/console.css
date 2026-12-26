@@ -2,7 +2,7 @@
 
 .vx-console {
   position: absolute;
-  inset: auto 50% 1.6rem var(--edge);
+  inset: auto calc(50% + 0.6rem) 1.6rem var(--edge);
   padding: 0.75rem 1.6rem;
   background:
     radial-gradient(circle, #8d867b 0 0.14rem, #1a1714 0.16rem 0.22rem, #0000 0.24rem) 0.55rem 50% / 0.5rem 0.5rem no-repeat,
