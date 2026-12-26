@@ -33,6 +33,9 @@ export function RegiaView() {
     return () => connection.close();
   }, [isDismissed]);
 
+  // Finché il palco non risponde, i colori sono quelli del primo progetto: gli stessi con cui si apre il sito.
+  useThemeVariables(projectById(snapshot?.projectId ?? ''), snapshot?.palette ?? null);
+
   if (snapshot) return <RegiaDeck snapshot={snapshot} dispatch={dispatch} />;
   return (
     <main className="regia-wait">
@@ -57,7 +60,6 @@ export function RegiaView() {
 function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: Dispatch }) {
   const { mode, exploded, drawerOpen, controls, flat } = snapshot;
   const project = projectById(snapshot.projectId);
-  useThemeVariables(project, snapshot.palette);
 
   return (
     <main className="regia">
@@ -67,7 +69,7 @@ function RegiaDeck({ snapshot, dispatch }: { snapshot: DeckSnapshot; dispatch: D
       <div className="regia-main">
         <header className="regia-top">
           <div>
-            <h1>{project.title}</h1>
+            <h1 style={{ '--letters': project.title.length } as React.CSSProperties}>{project.title}</h1>
             <p>{project.kind}</p>
           </div>
           <ModeSwitch mode={mode} onToggle={() => dispatch({ type: 'mode' })} />

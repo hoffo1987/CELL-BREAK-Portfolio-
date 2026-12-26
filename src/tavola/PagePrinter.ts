@@ -28,6 +28,8 @@ export interface Print {
   still: StillFrame;
   /** Colore versato dentro il riquadro: centro e raggio. */
   flood: { x: number; y: number; r: number };
+  /** Di quanto il colore è fuori registro rispetto al nero. */
+  slip: { x: number; y: number };
   /** 0 = tutto stampato, 1 = buco sul palco. */
   live: number;
   /** 0-1: prima si traccia, poi si stende il retino. */
@@ -73,6 +75,7 @@ uniform vec4 uBox;
 uniform float uSlant;
 uniform vec4 uFrame;
 uniform vec3 uFlood;
+uniform vec2 uSlip;
 uniform float uLive;
 uniform float uInked;
 
@@ -98,6 +101,19 @@ float wetness(vec2 page, vec4 grit) {
 /** Il foglio di retino: quattro densità, come quelli veri. */
 float density(float light) {
   return light < 0.24 ? 0.0 : light < 0.46 ? 0.42 : light < 0.68 ? 0.7 : light < 0.86 ? 0.87 : 1.0;
+}
+
+/**
+ * La lastra del colore da sola: tra quattro letture vicine vince la più chiara, e le righe di china spariscono.
+ * Serve finché è fuori registro, altrimenti si porterebbe dietro una seconda copia del nero.
+ */
+vec4 inkless(sampler2D plate, vec2 uv, vec2 reach) {
+  vec4 best = texture(plate, uv);
+  for (int i = 0; i < 4; i++) {
+    vec2 side = vec2(i < 2 ? 1.0 : -1.0, i % 2 == 0 ? 1.0 : -1.0);
+    best = max(best, texture(plate, uv + side * reach));
+  }
+  return best;
 }
 
 /** Inchiostro di un punto di retino: neri sulla carta finché è chiaro, bianchi sul nero quando è scuro. */
@@ -145,8 +161,14 @@ void main() {
   float edge = edgeOf(vPage, uSlant);
   float inside = clamp(edge * uScale + 0.5, 0.0, 1.0);
 
-  vec2 uv = stillUv(vPage);
-  vec3 painting = texture(uPicture, uv).rgb;
+  vec3 painting = texture(uPicture, stillUv(vPage)).rgb;
+  float dark = 1.0 - smoothstep(0.1, 0.17, lightOf(painting));
+  // Finché il colore è fuori registro il nero resta al suo posto e il resto gli scivola sotto.
+  if (uSlip != vec2(0.0)) {
+    vec2 at = vPage - uSlip;
+    vec3 plate = inkless(uPicture, stillUv(at), stillUv(at + 1.9) - stillUv(at)).rgb;
+    painting = mix(plate, painting, dark);
+  }
   painting *= 1.0 + grain * 0.07;
 
   // La mano trema: a ogni disegno il tratto si sposta di una frazione di pixel.
@@ -165,7 +187,9 @@ void main() {
   float light = lightOf(textureLod(uPicture, stillUv(center), lod).rgb);
   float laid = clamp(uInked * 2.6 - 1.2 - grit.r * 0.4, 0.0, 1.0);
   float tone = screentone(mix(1.0, density(light), laid), length(q - cell));
-  float black = (1.0 - smoothstep(0.1, 0.17, lightOf(painting))) * laid;
+  // Nelle masse di nero la carta affiora a granelli: l'inchiostro del torchio non copre mai del tutto.
+  float salt = smoothstep(0.58, 0.8, texture(uGrain, vPage / 97.0).b) * 0.3;
+  float black = dark * laid * (1.0 - salt);
   float ink = max(max(line, tone), black);
   vec3 printed = mix(paper, uInk, ink * uHasPicture);
 
@@ -181,7 +205,10 @@ void main() {
   float frame = 1.0 - clamp((edge - uBorder - rough) * uScale + 0.5, 0.0, 1.0);
   float mark = (1.0 - clamp((edge - uBorder - uMark * 7.0) * uScale + 0.5, 0.0, 1.0)) * step(0.01, uMark);
   inner = mix(inner, vec4(uAccent, 1.0), mark);
-  inner = mix(inner, vec4(uInk, 1.0), frame);
+  // Il torchio schiaccia l'inchiostro verso i bordi del filetto: due creste nere, e in mezzo un nero più magro.
+  float ridge = min(edge, uBorder + rough - edge);
+  float lean = smoothstep(0.35, 1.25, ridge) * (0.07 + 0.2 * salt + 0.1 * grit.b);
+  inner = mix(inner, vec4(mix(uInk, uPaper, lean), 1.0), frame);
   color = mix(vec4(paper, 1.0), inner, inside);
 }`;
 
@@ -227,7 +254,13 @@ void main() {
   float rim = smoothstep(0.03, 0.2, textureLod(uFigure, uv, level + 1.35).a) * clip * (1.0 - uLive) * smoothstep(0.3, 0.8, appear);
   float wet = wetness(vPage, grit);
   float body = clamp(wet * uScale * 0.7 + 0.5, 0.0, 1.0);
-  vec3 painted = cut.rgb / max(cut.a, 0.02) * mix(0.7, 1.0, smoothstep(0.0, 7.0, wet));
+  vec3 painted = cut.rgb / max(cut.a, 0.02);
+  if (uSlip != vec2(0.0)) {
+    // Dove il colore scivolato non arriva resta la carta.
+    vec4 plate = inkless(uFigure, uv - uSlip / uStill.z, vec2(1.9 / uStill.z));
+    painted = mix(uPaper * (1.0 - plate.a) + plate.rgb, painted, black);
+  }
+  painted *= mix(0.7, 1.0, smoothstep(0.0, 7.0, wet));
   color = vec4(mix(printed, painted, body), 1.0) * alpha;
   color += vec4(uInk, 1.0) * max(rim - alpha, 0.0) * (1.0 - body);
 }`;
@@ -515,7 +548,7 @@ export class PagePrinter {
     gl.uniform1f(at.uBorder!, options.border);
     gl.uniform1f(at.uBoil!, options.boil);
     const margin = gutter / 2 + 1;
-    for (const { artifact, cell, still, flood, live, inked, mark, accent } of prints) {
+    for (const { artifact, cell, still, flood, slip, live, inked, mark, accent } of prints) {
       const lean = (cell.h * TAN) / 2;
       if (!isSeen(cell.x - lean, cell.y, cell.w + lean * 2, cell.h)) continue;
       const plate = this.plates.get(artifact);
@@ -525,6 +558,7 @@ export class PagePrinter {
       gl.uniform3f(at.uStill!, still.x, still.y, still.height);
       gl.uniform2f(at.uTone!, plate?.tone[0] ?? 0, plate?.tone[1] ?? 1);
       gl.uniform3f(at.uFlood!, flood.x, flood.y, flood.r);
+      gl.uniform2f(at.uSlip!, slip.x, slip.y);
       gl.uniform1f(at.uLive!, live);
       gl.uniform1f(at.uInked!, inked);
       gl.uniform1f(at.uMark!, mark);
@@ -543,7 +577,7 @@ export class PagePrinter {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.activeTexture(gl.TEXTURE2);
     const ordered = options.lead === null ? prints : [...prints.filter((_, i) => i !== options.lead), prints[options.lead]!];
-    for (const { artifact, cell, still, flood, live, inked, hop } of ordered) {
+    for (const { artifact, cell, still, flood, slip, live, inked, hop } of ordered) {
       const plate = this.plates.get(artifact);
       if (!plate || live >= 1) continue;
       const side = still.height * (1 + hop);
@@ -553,6 +587,7 @@ export class PagePrinter {
       gl.uniform1f(by.uCellSlant!, TAN * cell.slant);
       gl.uniform2f(by.uTone!, plate.tone[2]!, plate.tone[3]!);
       gl.uniform3f(by.uFlood!, flood.x, flood.y, flood.r);
+      gl.uniform2f(by.uSlip!, slip.x, slip.y);
       gl.uniform1f(by.uLive!, live);
       gl.uniform1f(by.uInked!, inked);
       // Sul telefono l'oggetto è più alto della vignetta: lì si gonfia ma resta dentro, altrimenti uscirebbe tagliato dritto.

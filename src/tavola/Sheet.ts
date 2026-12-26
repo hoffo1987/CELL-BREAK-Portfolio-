@@ -75,6 +75,9 @@ const HOP = { stiffness: 300, damping: 15 } as const;
 const MARK = { stiffness: 420, damping: 30 } as const;
 /** Quanto l'oggetto salta fuori dal riquadro scelto. */
 const LEAP = 0.11;
+/** Il colore versato arriva fuori registro e ci torna a scatti, un dodicesimo di secondo l'uno. In punti di retino. */
+const SLIPS = [1.3, 1.3, 1.3, 1.3, 0.4, 0.4] as const;
+const SLIP_STEP = 1 / 12;
 /** Larghezza minima delle lettere, sull'asse `wdth`: più strette di così il contorno a china le impasta in una macchia sola. */
 const NARROWEST = 72;
 
@@ -86,6 +89,8 @@ interface Panel {
   readonly mark: Spring;
   /** Da dove si versa il colore, in frazioni del riquadro: lo segue mentre si allarga. */
   origin: { x: number; y: number };
+  /** Secondi da quando il colore è stato versato. */
+  poured: number;
   /** 1 = buco sul palco. */
   live: number;
   /** Secondi dall'inizio della sua stampa; negativo = aspetta il suo turno. */
@@ -97,6 +102,8 @@ const channels = (hex: string): [number, number, number] => {
   const value = Number.parseInt(hex.slice(1), 16);
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 };
+/** Quanto il colore di una vignetta è ancora fuori registro. */
+const slipAt = ({ poured }: Panel): number => SLIPS[Math.floor(poured / SLIP_STEP)] ?? 0;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const easeOut = (t: number): number => smooth(t) * 0.35 + (1 - (1 - t) ** 3.2) * 0.65;
 const easeIn = (t: number): number => smooth(t) * 0.45 + t ** 2.6 * 0.55;
@@ -151,6 +158,7 @@ export class Sheet {
       hop: new Spring(HOP),
       mark: new Spring(MARK),
       origin: { x: 0.5, y: 0.5 },
+      poured: Infinity,
       live: 0,
       age: 0,
       isLoaded: false,
@@ -395,7 +403,10 @@ export class Sheet {
     const { reducedMotion } = this.options;
     const { x, y, w, h } = this.grid.cells[index]!;
     const panel = this.panels[index]!;
-    if (panel.flood.value < 0.05) panel.origin = at ? { x: (at.x - x) / w, y: (at.y - y) / h } : { x: 0.5, y: 0.62 };
+    if (panel.flood.value < 0.05) {
+      panel.origin = at ? { x: (at.x - x) / w, y: (at.y - y) / h } : { x: 0.5, y: 0.62 };
+      if (!reducedMotion) panel.poured = 0;
+    }
     this.grid.focus(index, reducedMotion);
     this.dwell = 0;
     this.isDirty = true;
@@ -486,6 +497,9 @@ export class Sheet {
         flood.snap(flood.target);
         mark.snap(mark.target);
       }
+      const before = slipAt(panel);
+      panel.poured += dt;
+      if (before !== slipAt(panel)) this.isDirty = true;
       if (live !== panel.live || !flood.settled || !hop.settled || !mark.settled) this.isDirty = true;
       panel.live = live;
       flood.step(dt);
@@ -556,6 +570,7 @@ export class Sheet {
     if (!this.isDirty) return;
     this.isDirty = false;
     const { grid, screen, panels } = this;
+    const dots = clamp(screen.height * 0.0056, 4.3, 7);
     this.view = this.progress >= 1 ? RESTING : dive(grid.cells[this.lead]!, grid.frame, screen, this.border)(this.progress);
     this.placeItems();
     this.placeStage(this.canLive ? this.alive : null);
@@ -563,11 +578,13 @@ export class Sheet {
     const prints = panels.map((panel, i): Print => {
       const cell = grid.cells[i]!;
       const reach = Math.hypot(cell.w + cell.h * TAN, cell.h) + 80;
+      const slip = slipAt(panel) * dots;
       return {
         artifact: panel.project.artifact,
         cell,
         still: this.stillIn(i),
         flood: { x: cell.x + panel.origin.x * cell.w, y: cell.y + panel.origin.y * cell.h, r: clamp(panel.flood.value, 0, 1.1) * reach },
+        slip: { x: slip, y: slip * -0.5 },
         live: panel.live,
         inked: clamp(panel.age / PRINTING, 0, 1),
         hop: Math.max(0, panel.hop.value),
@@ -588,7 +605,7 @@ export class Sheet {
       frame: grid.frame,
       gutter: grid.gutter,
       border: this.border,
-      dots: clamp(screen.height * 0.0056, 4.3, 7),
+      dots,
       boil: this.drawing * 0.271,
       lead: this.focused,
       paper: PAPER,

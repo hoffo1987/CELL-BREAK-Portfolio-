@@ -1316,15 +1316,22 @@ label.deck-row:focus-within {
   border-left: 2px solid var(--panel-line);
 }
 .regia-top {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem 2rem;
 }
+.regia-top > div:first-child {
+  container-type: inline-size;
+}
+/* Il titolo sta sempre su una riga, in uno spazio alto uguale per tutti: cambiando progetto la griglia sotto non si sposta. */
 .regia-main h1 {
-  font: 900 clamp(2.2rem, 5vw, 4.6rem) / 0.95 var(--display);
+  display: grid;
+  align-items: end;
+  height: 4.4rem;
+  font: 900 min(4.6rem, 100cqi / (var(--letters) * 0.76)) / 0.95 var(--display);
   color: var(--accent);
+  white-space: nowrap;
 }
 .regia-main h2 {
   font-size: 1.15rem;
@@ -1332,9 +1339,10 @@ label.deck-row:focus-within {
 .regia-main section > h2 {
   margin-bottom: 0.8rem;
 }
+/* Nove progetti da una parte e cinque dall'altra: a cinque o a tre per fila non resta mai un buco largo. */
 .regia-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr));
+  grid-template-columns: repeat(var(--cards, 5), minmax(0, 1fr));
   gap: 0.9rem;
 }
 .regia-card {
@@ -1386,6 +1394,23 @@ label.deck-row:focus-within {
   justify-items: start;
   gap: 1.2rem;
   padding: 8vw;
+  background: var(--panel);
+}
+@media (min-width: 1000px) {
+  /* Lo stesso taglio del palco. */
+  .regia-wait {
+    background: linear-gradient(calc(90deg + var(--slant)), #0000 68%, var(--accent) 68% 90%, #0000 90%) var(--panel);
+  }
+}
+@media (max-width: 1150px) {
+  .regia-grid {
+    --cards: 3;
+  }
+  .regia-card span {
+    padding: 0.25rem 0.45rem;
+    font-size: 0.82rem;
+    font-stretch: 78%;
+  }
 }
 .regia-wait h1 {
   font: 900 clamp(2.6rem, 9vw, 7rem) / 0.95 var(--display);
@@ -1409,6 +1434,22 @@ label.deck-row:focus-within {
     flex: none;
     border-left: 0;
     padding: 1.4rem 1.1rem 2rem;
+  }
+}
+@media (max-width: 560px) {
+  .regia-top {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .regia-top > div:first-child {
+    width: 100%;
+  }
+  .regia-main h1 {
+    height: 2.9rem;
+    font-size: min(3rem, 100cqi / (var(--letters) * 0.76));
+  }
+  .regia-grid {
+    --cards: 2;
   }
 }
 
@@ -1583,6 +1624,10 @@ label.deck-row:focus-within {
     content: '';
     position: absolute;
     inset: -0.25rem -0.2rem;
+  }
+  .callout,
+  .deck-row select {
+    min-height: 2.75rem;
   }
 }
 /* Cinque comandi in fila qui non ci stanno: musica e muto si trovano nelle impostazioni. */
