@@ -98,6 +98,8 @@ export class GameFeel {
   private freezeLeft = 0;
   private readonly onRelease: (() => void)[] = [];
   private dragging = false;
+  /** Si esce da un mondo e l'oggetto è già nella foto della base: finché non arriva lei niente lo muove, e i colpi aspettano. */
+  private isStill = false;
 
   /** Congela la fisica per `ms`; `release` parte nel frame in cui il tempo riprende. */
   hitstop(release?: () => void, ms = HITSTOP_MS): void {
@@ -109,6 +111,12 @@ export class GameFeel {
   thaw(ms: number): void {
     // Mai a zero: è la fine del fermo a far partire i `release`.
     if (this.freezeLeft > 0) this.freezeLeft = Math.min(this.freezeLeft, Math.max(ms, 1) / 1000);
+  }
+
+  /** Il fermo in corso finisce adesso: ciò che aspettava succede subito. */
+  flush(): void {
+    this.freezeLeft = 0;
+    for (const release of this.onRelease.splice(0)) release();
   }
 
   /** Schiaccia lungo Y e allarga lungo XZ: 0.92x / 1.08x a forza 1. */
@@ -130,7 +138,7 @@ export class GameFeel {
   }
 
   drag(dx: number, dy: number): void {
-    if (!this.dragging) return;
+    if (!this.dragging || this.isStill) return;
     this.yaw.value += dx * DRAG_GAIN;
     this.pitch.value = clamp(this.pitch.value + dy * DRAG_GAIN, -PITCH_LIMIT, PITCH_LIMIT);
   }
@@ -139,6 +147,7 @@ export class GameFeel {
   endDrag(vx = 0, vy = 0): void {
     if (!this.dragging) return;
     this.dragging = false;
+    if (this.isStill) return;
     // Un giro intero equivale a zero: si torna sempre per la via più corta.
     this.yaw.value = wrapAngle(this.yaw.value);
     this.yaw.velocity = clamp(vx * DRAG_GAIN, -26, 26);
@@ -147,7 +156,7 @@ export class GameFeel {
 
   /** Rotazione continua dallo stick destro del gamepad (-1..1). */
   steer(x: number, y: number, dt: number): void {
-    if (x === 0 && y === 0) return;
+    if (this.isStill || (x === 0 && y === 0)) return;
     this.yaw.value = wrapAngle(this.yaw.value + x * dt * 5);
     this.pitch.value = clamp(this.pitch.value + y * dt * 3.2, -PITCH_LIMIT, PITCH_LIMIT);
     this.yaw.velocity = x * 5;
@@ -175,12 +184,11 @@ export class GameFeel {
 
   /** `isStill`: l'oggetto resta com'è, solo l'inquadratura va avanti. */
   update(realDt: number, isStill = false): FeelFrame {
-    const wasFrozen = this.freezeLeft > 0;
-    if (wasFrozen) {
+    this.isStill = isStill;
+    if (!isStill && this.freezeLeft > 0) {
       this.freezeLeft -= realDt;
       if (this.freezeLeft > 0) return { dt: 0, frozen: true };
-      this.freezeLeft = 0;
-      for (const release of this.onRelease.splice(0)) release();
+      this.flush();
     }
     const dt = Math.min(realDt, MAX_FRAME);
     if (!isStill) {

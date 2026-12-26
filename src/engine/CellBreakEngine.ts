@@ -190,8 +190,9 @@ export class CellBreakEngine {
   private inFlight = 0;
   private lastTime = 0;
   private time = 0;
-  /** L'istante in cui si è lasciato l'ultimo mondo: è quello della foto della base. */
+  /** L'istante in cui si è lasciato l'ultimo mondo e l'inquadratura di allora: sono quelli della foto della base. */
   private leftAt = 0;
+  private leftFraming: Framing = { x: 0, y: 0, distance: REST_DISTANCE };
   private tick12 = 0;
   private paused = false;
   private disposed = false;
@@ -739,16 +740,25 @@ export class CellBreakEngine {
 
   private leaveWorld(isInstant = this.reducedMotion): void {
     if (this.worlds?.world) {
+      // Ciò che la mano teneva resta nel mondo, e un colpo in corso arriva adesso: dev'essere già nella foto.
+      this.dropHand(false);
+      this.feel.flush();
       this.leftAt = this.time;
+      this.leftFraming = this.framing(HUB_VIEW, null);
       this.worlds.close(this.drawHub, this.settleHub, isInstant);
     } else this.updateFraming();
     this.hooks.onWorld(false);
   }
 
-  /** Il mondo non si vede più: la camera è già dove la base la vuole. Se intanto si è scelto un progetto ancora da scaricare, il posto si libera adesso. */
+  /** Il mondo non si vede più: si riparte dalla foto. Se intanto si è scelto un progetto ancora da scaricare, il posto si libera adesso. */
   private readonly settleHub = (): void => {
+    const { shiftX, shiftY, distance } = this.feel;
     this.time = this.leftAt;
-    this.updateFraming(true);
+    shiftX.snap(this.leftFraming.x);
+    shiftY.snap(this.leftFraming.y);
+    distance.snap(this.leftFraming.distance);
+    // Di solito è già quella giusta: cambia solo se uscendo si è smontato l'oggetto o girato lo schermo.
+    this.updateFraming();
     this.pose(HUB_VIEW);
     if (this.activeProject && !this.factories.has(this.activeProject.artifact)) this.catchUp();
   };
@@ -761,8 +771,8 @@ export class CellBreakEngine {
   private readonly drawHub = (): void => {
     const { shiftX, shiftY, distance } = this.feel;
     const saved = [shiftX.value, shiftY.value, distance.value] as const;
-    const hub = this.framing(HUB_VIEW, null);
-    [shiftX.value, shiftY.value, distance.value] = [hub.x, hub.y, hub.distance];
+    const { leftFraming } = this;
+    [shiftX.value, shiftY.value, distance.value] = [leftFraming.x, leftFraming.y, leftFraming.distance];
     const frame = this.artifactFrame(0, true);
     if (this.active) this.moveArtifact(this.active, frame);
     // Il pezzo indicato resta acceso solo di là.
