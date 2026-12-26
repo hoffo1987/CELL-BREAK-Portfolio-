@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, use, useEffect, useRef, useState } 
 import { CueWord } from '../cues';
 import { Controls, ExitButton, FlatContext, Links, Pager } from '../parts';
 import type { PanelProps } from '../types';
+import { usePlace } from '../usePlace';
 import './panel.css';
 import './pieces.css';
 import './deck.css';
@@ -13,6 +14,14 @@ import { Tally } from './Tally';
 const TABS = ['Gioco', 'Regole', 'Numeri', 'Foto', 'Storie', 'Autori', 'Limiti'] as const;
 type Tab = (typeof TABS)[number];
 
+/** Nelle altre sale del caveau si tocca ciò che si vede, e i tasti non lo dicono. */
+const GESTURES: Readonly<Record<string, string>> = {
+  tavoli: 'Spingi una lampada.',
+  sala: 'Gira il volantino, o tocca un cassetto.',
+  muro: 'Tocca un cassetto. La scala si trascina.',
+  porta: 'Gira il volantino. I fari si toccano.',
+};
+
 /** I primi due nomi hanno l'etichetta rossa e quella blu: indicandoli si accende la lastra dello stesso colore. */
 const HANDS = ['rossa', 'blu'];
 
@@ -22,6 +31,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
   const [current, setCurrent] = useState<Tab>('Gioco');
   /** Senza 3D non si duella: il punteggio resterebbe a zero per sempre, e la pulsantiera tiene solo il tasto dei pezzi. */
   const isFlat = use(FlatContext);
+  const gesture = GESTURES[usePlace(files)];
 
   useEffect(() => {
     const drawer = files.current;
@@ -108,6 +118,12 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
                 <dt>Stato</dt>
                 <dd>{project.status}</dd>
               </div>
+              {!isFlat && (
+                <div>
+                  <dt>Prova</dt>
+                  <dd>{project.interactiveHint}</dd>
+                </div>
+              )}
             </dl>
           </File>
 
@@ -172,6 +188,11 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
 
       <div className={isFlat ? 'vs-deck vs-solo' : 'vs-deck'}>
         {!isFlat && <Gauge side="rossa" />}
+        {gesture && !isFlat && !isExploded && (
+          <p key={gesture} className="vs-gesture">
+            {gesture}
+          </p>
+        )}
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
         {!isFlat && <Gauge side="blu" />}
       </div>

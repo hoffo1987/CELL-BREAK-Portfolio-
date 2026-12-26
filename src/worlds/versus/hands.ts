@@ -69,6 +69,8 @@ export function createHands({ lock, archive, lamp, floor, tables, hall, emit, re
   const wave = { from: 0, age: 9 };
   const flare = Array.from({ length: 6 }, () => 0);
   let held: 'volantino' | 'scala' | 'cassetto' | null = null;
+  /** Da quanti secondi il puntatore non è su un cassetto. Anche da fermo il motore lo ridice quattro volte al secondo: un vuoto più lungo è un ritorno, e la luce si riaccende. */
+  let away = 0;
 
   const wheelPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(BACK + WHEEL.z * DOOR.scale));
   const ringPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(BACK + 0.93 * DOOR.scale));
@@ -103,6 +105,8 @@ export function createHands({ lock, archive, lamp, floor, tables, hall, emit, re
     if (archive.onLadder(ray)) return { id: 'scala', label: 'Fai correre la scala', kind: 'drag-y' };
     const id = archive.pick(ray);
     if (!id) return null;
+    if (away > 0.5) archive.point(null);
+    away = 0;
     archive.point(id);
     const isOut = drawers.some((drawer) => same(drawer.id, id) && drawer.left > 0);
     return { id: 'cassetto', label: isOut ? 'Chiudi il cassetto' : 'Apri il cassetto' };
@@ -229,7 +233,8 @@ export function createHands({ lock, archive, lamp, floor, tables, hall, emit, re
           const at = onWheel(ray);
           if (at && at.radius > 0.3) lock.drag(at.angle);
         }
-        if (held === 'scala') ladder.goal = (archive.alongWing(ray) ?? ladder.goal + ladder.offset) - ladder.offset;
+        // Il puntatore va anche oltre il fermo, la scala no: la molla ce la sbatterebbe contro a ogni fotogramma.
+        if (held === 'scala') ladder.goal = THREE.MathUtils.clamp((archive.alongWing(ray) ?? ladder.goal + ladder.offset) - ladder.offset, RUN.from, RUN.to);
       },
       up({ ray }, isTap) {
         if (held === 'volantino') {
@@ -275,6 +280,7 @@ export function createHands({ lock, archive, lamp, floor, tables, hall, emit, re
       lamp.swing(0, 0);
     },
     step(dt, time) {
+      away += dt;
       archive.fade(dt);
       stepDrawers(dt);
       stepLadder(dt);

@@ -20,8 +20,8 @@ export const ALLOY = {
   nickel: '#C3C6C7',
 } as const;
 
-/** Codici di `lamp`: ciò che è acceso di suo. Da 1 a 6 i fari del portale, da 7 a 12 le punte dei chiavistelli. */
-export const LIT = { none: 0, lamp: 1, tip: 7, thread: 13 } as const;
+/** Codici di `lamp`: ciò che è acceso di suo. Da 1 a 6 i fari del portale, da 7 a 12 le punte dei chiavistelli, 13 i fili della sala. */
+export const LIT = { lamp: 1, tip: 7, thread: 13 } as const;
 
 export interface Dress {
   hex: string;

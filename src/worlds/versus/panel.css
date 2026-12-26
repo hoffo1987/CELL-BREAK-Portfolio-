@@ -430,6 +430,9 @@
     gap: 2px;
     padding: calc(2.3vh + 0.3rem) 0.45rem 0 calc(var(--edge) - var(--vs-inset) + 4.1rem);
   }
+  .vs-tabs button {
+    min-width: 2.1rem;
+  }
   .vs-drawer::after {
     content: none;
   }
@@ -445,10 +448,10 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .vs-window {
-    inset: 5rem 0 calc(43% + 9rem) 0;
+    inset: 5rem 0 calc(46% + 7.5rem) 0;
   }
   .vs-drawer {
-    inset: 57% 0 0;
+    inset: 54% 0 0;
     box-shadow: 0 -1rem 2.5rem #000000b3;
   }
   .vs-drawer::after {

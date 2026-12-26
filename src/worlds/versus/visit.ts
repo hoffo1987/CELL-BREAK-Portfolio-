@@ -80,9 +80,11 @@ interface VisitInputs {
 export function createVisit({ camera, rig, state, lock, hands, consolle, tables, floor, emit, reducedMotion }: VisitInputs): Visit {
   const stays = Object.fromEntries(SHOT_NAMES.map((name) => [name, { now: 0, before: 0 }])) as Record<ShotName, Stay>;
   const drum = rig.root.getObjectByName('cartiglio')!;
-  /** Apertura data da qui al diaframma, e fin dove si può arrivare: andando via si rende, e resta quella scelta con la mano. */
+  /** Apertura data da qui al diaframma, e quanta ne serve per aprirlo tutto: andando via si rende, e resta quella scelta con la mano. */
   let given = 0;
   let reach = OPENING;
+  /** Da quanti secondi la visita non lo muove: passato il tempo della molla, deve stare dove lo si è lasciato. */
+  let still = 0;
   let cue: string | null = null;
   let held = 0;
   /** La sede nominata dalla scheda, da 0 a 6, o -1. */
@@ -127,14 +129,22 @@ export function createVisit({ camera, rig, state, lock, hands, consolle, tables,
     for (let i = 0; i < WAVE.length; i++) if (before < inTurn(i * 0.16 + 1e-3) && held >= inTurn(i * 0.16 + 1e-3)) hands.offer(WAVE[i]!, 1.5);
   };
 
-  const openIris = (shot: number): void => {
+  const openIris = (dt: number, shot: number): void => {
     const target = cue === 'diaframma' ? 1 : smooth(clamp(shot * 1.25 - 0.15, 0, 1));
-    if (given === 0) reach = clamp(1 - state.iris, 0, OPENING);
+    still += dt;
+    // Durante la rincorsa dello scontro si apre per conto suo: lì non dice niente.
+    if (still > 0.7 && state.charge === 0) {
+      // Il respiro lo sposta di meno di mezza tacca: arrotondando alle dodici dell'oggetto si legge l'apertura chiesta.
+      if (target === 0 && given === 0) reach = 1 - Math.round(state.iris * 12) / 12;
+      // Più chiuso di come lo si è lasciato: l'ha girato una mano. Da lì è suo, e andando via non gli si toglie niente.
+      else if (1 - reach + given - state.iris > 0.15) given = reach = 0;
+    }
     // A piccoli passi: ogni tacca dell'oggetto fa il suo scatto.
     const want = target * reach;
     if (want === given || (Math.abs(want - given) < 0.02 && target > 0 && target < 1)) return;
     rig.onControlDrag?.('ghiera', (want - given) / 0.8);
     given = want;
+    still = 0;
   };
 
   const lightKeys = (dt: number): void => {
@@ -202,14 +212,14 @@ export function createVisit({ camera, rig, state, lock, hands, consolle, tables,
         else if (weight < 0.12) stay.now = stay.before = 0;
       }
       readCue(frame.cue, dt);
-      openIris(shot('quadrante'));
+      openIris(dt, shot('quadrante'));
       lightKeys(dt);
       wakeTables(dt, shot('tavoli'));
       turnPlaque(dt);
 
-      // Uno scontro da solo, se nessuno ha ancora giocato: è la frase che si sta leggendo.
+      // Uno scontro da solo, se nessuno ha ancora giocato: è la frase che si sta leggendo. Col movimento ridotto parte solo dal tasto.
       if (state.charge > 0) isFought = true;
-      if (passed('scontro', 0.5) && !isFought && explode < 0.02) rig.onControl('scontro', 'down');
+      if (!reducedMotion && passed('scontro', 0.5) && !isFought && explode < 0.02) rig.onControl('scontro', 'down');
       const offered = OFFERED[isTallView(camera) ? 'tall' : 'wide'];
       const turn = turnAt(stays.muro.now);
       if (!reducedMotion && turn >= 0 && turn !== turnAt(stays.muro.before)) hands.offer(offered[turn % offered.length]!, TURN.stay);

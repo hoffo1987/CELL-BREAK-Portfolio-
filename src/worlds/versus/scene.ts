@@ -61,6 +61,8 @@ const FILES: Readonly<Record<keyof Textures, readonly [file: string, isColour: b
 
 export async function loadScene(): Promise<WorldFactory> {
   const loader = new THREE.TextureLoader();
+  // Le targhette dei cassetti si scrivono su tela una volta sola: il carattere deve esserci già.
+  const font = document.fonts.load("700 84px 'JetBrains Mono'").catch(() => undefined);
   const entries = await Promise.all(
     Object.entries(FILES).map(async ([name, [file, isColour]]) => {
       const map = await loader.loadAsync(`${import.meta.env.BASE_URL}models/versus/${file}.webp`);
@@ -70,6 +72,7 @@ export async function loadScene(): Promise<WorldFactory> {
       return [name, map] as const;
     }),
   );
+  await font;
   const maps = Object.fromEntries(entries) as Textures;
   return (context) => createWorld(context, maps);
 }

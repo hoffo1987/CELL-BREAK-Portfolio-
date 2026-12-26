@@ -320,8 +320,8 @@ export function buildDoor({ light, tide, steel, reflections }: DoorInputs): Door
   const print = engravings();
   const wheelTurn = uniform(0);
   const scalar = (node: unknown): FloatNode => node as FloatNode;
-  // Un livello per ogni codice di `LIT`: 0 spento, sei fari, sei punte, i fili sempre accesi.
-  const glow = uniformArray(Array.from({ length: 14 }, () => 0), 'float');
+  // Un livello per ogni codice di `LIT` che c'è nella porta: 0 spento, sei fari, sei punte.
+  const glow = uniformArray(Array.from({ length: 13 }, () => 0), 'float');
   const strokes = uniformArray(Array.from({ length: 7 }, () => 0), 'float');
 
   const metal = new THREE.MeshBasicNodeMaterial();
@@ -393,7 +393,7 @@ export function buildDoor({ light, tide, steel, reflections }: DoorInputs): Door
     .add(base.mul(Vec(AMBER)).mul(halo.mul(3).add(ember.mul(1.5))))
     .add(base.mul(light.gold(normal)).mul(1.6))
     .add(base.mul(tide).mul(0.7));
-  const isTip = step(LIT.tip - 0.5, finish.w).mul(step(finish.w, LIT.thread - 0.5));
+  const isTip = step(LIT.tip - 0.5, finish.w);
   const burning = mix(Vec('#FFC078').mul(7), Vec('#FF9A3C').mul(5.4), isTip).mul(lit);
   metal.colorNode = vec4(light.air(mix(surface, burning.add(alloy.mul(0.05)), step(0.5, finish.w)) as unknown as Vec3Node), 1);
 

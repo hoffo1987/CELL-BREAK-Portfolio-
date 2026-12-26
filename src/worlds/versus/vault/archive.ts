@@ -209,7 +209,6 @@ export interface Archive {
   group: THREE.Group;
   /** Ciò che il pavimento specchia, oltre ai cassetti. */
   meshes: THREE.Mesh[];
-  ladder: THREE.Mesh;
   /** Da vicino l'ala destra si divide in campate, e le più vicine hanno i cassetti rifiniti. `isWarming`: tutto in scena, per compilare gli shader. */
   look(from: THREE.Vector3, field: Field, isWarming: boolean): void;
   /** Il cassetto sotto il raggio, o null. */
@@ -502,7 +501,6 @@ export function buildArchive({ light, tide, steel, art, reflections }: ArchiveIn
   return {
     group,
     meshes: [ladder],
-    ladder,
     look(from, field, isWarming) {
       const { x, z } = hit.copy(from).applyMatrix4(back.copy(group.matrixWorld).invert()).applyMatrix4(inverse[1]);
       let nearest = Infinity;

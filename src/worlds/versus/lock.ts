@@ -42,7 +42,7 @@ export interface Lock {
   release(): void;
   /** La mano ha solo toccato: uno scatto intero. */
   notch(): void;
-  /** Gira da solo finché resta vero: lo chiamano le parole della scheda. */
+  /** Gira da solo finché resta vero e la porta non si è aperta: lo chiamano le parole della scheda. */
   drive(isOn: boolean): void;
   /** Un sussulto: dice che il volantino si muove. */
   nudge(): void;
@@ -108,7 +108,8 @@ export function createLock({ door, emit, reducedMotion }: { door: Door; emit: (e
   const open = (): void => {
     turn = way * TAU;
     spin = 0;
-    isHeld = false;
+    // Una parola la apre una volta sola: col dito resta indicata anche mentre si legge altro.
+    isHeld = isDriven = false;
     owed = 0;
     enter('opening');
     emit({ type: 'sfx', id: 'mode_chaos', gain: 0.75, rate: 0.8 });

@@ -160,8 +160,8 @@
 .vs-deck .w-key:last-child {
   --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2.6 20.5 7 12 11.4 3.5 7 12 2.6ZM3.5 12 12 16.4 20.5 12M3.5 17 12 21.4 20.5 17'/%3E%3C/svg%3E");
 }
-/* Il tasto che conta è quello rosso, come la categoria scelta nel gioco. */
-.world[data-world='versus'] .vs-deck .w-key:is(:first-child:not(:only-child), [aria-pressed='true'], [data-on='true']) {
+/* Il tasto che conta è quello rosso, come la categoria scelta nel gioco. È uno solo: quello premuto resta giù e basta. */
+.world[data-world='versus'] .vs-deck .w-key:first-child:not(:only-child) {
   --ivory: linear-gradient(#d8301f, #bf2412);
   --lip: #cf2a19;
   --line: #f0c983;
@@ -171,7 +171,7 @@
   color: #fff;
 }
 @media (hover: hover) {
-  .world[data-world='versus'] .vs-deck .w-key:is(:first-child:not(:only-child), [aria-pressed='true'], [data-on='true']):hover {
+  .world[data-world='versus'] .vs-deck .w-key:first-child:not(:only-child):hover {
     --ivory: linear-gradient(#de3423, #c62615);
   }
 }
@@ -228,6 +228,30 @@
 }
 .vs-gauge[data-side='blu'] span {
   background: linear-gradient(#3a6cf2, #1746cc 30%);
+}
+
+/* Nelle sale dove c'è altro da toccare, sulla consolle si gira una targhetta: sopra ai tasti, o davanti al punteggio se lì non c'è posto. */
+.vs-gesture {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  padding: 0.35rem 0.9rem 0.4rem;
+  border: 3px solid;
+  border-color: #d5ad6c #a37c46 #7d5c2e;
+  border-radius: 2px;
+  color: var(--vs-ink);
+  background: linear-gradient(#efe9dc, #dcd4c4);
+  box-shadow: 0 0.4rem 0.9rem #000000b3;
+  font: 700 1rem/1.25 Archivo, sans-serif;
+  font-stretch: 88%;
+  animation: vs-flip 340ms var(--vs-spring) backwards;
+}
+@keyframes vs-flip {
+  from {
+    transform: perspective(20rem) rotateX(-88deg);
+  }
 }
 
 /* ------------------------------------------------------------ in fondo al cassetto */
@@ -341,14 +365,36 @@
   .vs-deck .w-controls {
     grid-area: 2 / 1 / auto / -1;
   }
+  /* Il posto è scritto: se no la targhetta li manderebbe a capo. */
   .vs-gauge {
+    grid-area: 1 / 1;
     width: auto;
+  }
+  .vs-gauge[data-side='blu'] {
+    grid-area: 1 / 2;
   }
   .vs-gauge svg {
     display: none;
   }
   .vs-gauge span {
     padding-inline: 0.5rem;
+  }
+  .vs-gesture {
+    position: relative;
+    z-index: 1;
+    inset: auto;
+    translate: none;
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: auto;
+    padding: 0;
+    border-width: 2px;
+    box-shadow: none;
+    font-size: 0.9rem;
+    line-height: 1;
+    white-space: nowrap;
   }
   .world[data-world='versus'] .vs-deck .w-key {
     font-size: 0.9rem;
@@ -369,23 +415,44 @@
   .vs-deck {
     left: 0;
     right: 0;
-    bottom: calc(43% + 0.7rem);
-    max-width: calc(100% - 1.2rem);
+    bottom: calc(46% + 0.7rem);
+    width: calc(100% - 1.2rem);
+    max-width: 34rem;
     padding: 0.7rem 0.7rem 0.9rem;
   }
+  .vs-deck .w-controls {
+    gap: 0.4rem;
+  }
+  /* Tasti bassi, col segno accanto alla scritta: l'altezza serve alla scheda. */
   .world[data-world='versus'] .vs-deck .w-key {
-    --top: 0.5rem;
-    --bottom: 0.45rem;
-    width: 5.4rem;
-    height: 4.7rem;
-    padding-inline: 0.6rem 0.55rem;
+    --top: 4px;
+    --bottom: 4px;
+    align-content: center;
+    flex: 1 0 auto;
+    width: auto;
+    height: 3.4rem;
+    padding-inline: 1.75rem 0.4rem;
     font-stretch: 77%;
   }
+  .world[data-world='versus'] .vs-deck .w-key:is(:nth-child(2), :nth-child(3)) {
+    flex-basis: 4.8rem;
+  }
   .vs-deck .w-key::before {
-    top: 0.6rem;
-    left: 0.6rem;
-    width: 1.35rem;
-    height: 1.35rem;
+    top: calc(50% - 0.55rem);
+    left: 0.5rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+/* I telefoni più stretti: restano le scritte. */
+@media (max-width: 380px) and (max-aspect-ratio: 1/1) {
+  .world[data-world='versus'] .vs-deck .w-key {
+    justify-items: center;
+    padding-inline: 0.4rem;
+    text-align: center;
+  }
+  .vs-deck .w-key::before {
+    display: none;
   }
 }
 /* Un telefono di traverso: i tasti si abbassano, il segno passa accanto alla scritta e l'altezza resta alla scena. */
@@ -434,6 +501,19 @@
   }
   .vs-deck .w-key::before {
     display: none;
+  }
+}
+/* I telefoni più piccoli, in piedi e di traverso: a pezzi aperti «Ricomponi» spingerebbe la fila fuori dalla lastra. */
+@media (max-width: 340px), (max-width: 620px) and (max-height: 540px) {
+  .vs-deck .w-controls {
+    gap: 0.25rem;
+  }
+  .world[data-world='versus'] .vs-deck .w-key {
+    padding-inline: 0.2rem;
+    font-size: 0.85rem;
+  }
+  .world[data-world='versus'] .vs-deck .w-key:is(:nth-child(2), :nth-child(3)) {
+    flex-basis: 3.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

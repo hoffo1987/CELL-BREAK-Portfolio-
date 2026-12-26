@@ -81,7 +81,6 @@ function inscription(): THREE.CanvasTexture {
 
 export interface Floor {
   group: THREE.Group;
-  plane: THREE.Mesh;
   /** Quanta parte del cerchio è accesa, 0-1: parte da chi guarda e si chiude dietro alle lastre. */
   trace(amount: number): void;
   /** Un tocco sul pavimento: l'onda parte da lì e accende l'ottone che incontra. */
@@ -236,7 +235,6 @@ export function buildFloor({ light, concrete, camera, gate, source, pools, tints
 
   return {
     group,
-    plane,
     trace(amount) {
       traced.value = amount;
     },
