@@ -1,0 +1,131 @@
+/*
+ * I tre meccanismi, ognuno dietro alla sua finestrella con il nome sulla targhetta d'ottone: il bottone è tutta la cassetta.
+ * Si muovono quando li si indica, e la serratura anche quando gira quella vera.
+ */
+.vs-works {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.55rem, 1vw, 0.8rem);
+  max-width: 36rem;
+  margin-top: 1rem;
+}
+.vs-works li {
+  display: grid;
+}
+.vs-works button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--vs-brass-ink);
+  background: radial-gradient(circle at 50% 32%, #2b313b, #0c0e12 62%);
+  box-shadow: 0 0 0 2px #8f7747, 0 0 0 3px #3a2f1a, 0 3px 5px 3px #50402840;
+}
+.vs-works span {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem 0.4rem 0.6rem;
+  font: 700 1rem/1.2 Archivo, sans-serif;
+  font-stretch: 84%;
+  text-wrap: balance;
+  background: linear-gradient(#ecd49b, #cdae70 50%, #b4945a);
+  box-shadow: inset 0 1px 0 #fff3cd, 0 -2px 5px #000;
+  transition: background-color 160ms, box-shadow 90ms;
+}
+.vs-works button:active span {
+  box-shadow: inset 0 3px 5px #4a3717a6, 0 -2px 5px #000;
+}
+.world[data-world='versus'] .vs-works button:focus-visible {
+  outline-offset: 4px;
+}
+.vs-works svg {
+  width: 88%;
+  height: 7.2rem;
+  margin: 0.6rem auto;
+  overflow: visible;
+  fill: none;
+  stroke-linejoin: round;
+}
+.vs-works :is(.vs-rim, .vs-helm, .vs-grip) {
+  stroke: #d8ab63;
+}
+.vs-rim {
+  stroke-width: 6;
+}
+.vs-pin,
+.vs-hub {
+  fill: #5d4722;
+}
+.vs-light {
+  fill: #ffc46b;
+}
+.vs-blade {
+  transform: rotate(-22deg);
+  transform-origin: 37px 0;
+  transition: transform 460ms var(--vs-spring);
+}
+.vs-blade path {
+  stroke: #46618a;
+  stroke-width: 16;
+}
+.vs-blade .vs-lip {
+  stroke: #a9bfdd;
+  stroke-width: 0.8;
+}
+.vs-bolt {
+  fill: #cfc3ad;
+  stroke: #2a1f0f;
+  transform: translateX(calc(clamp(0, var(--porta, 0) * 6 - var(--i), 1) * -13px));
+  transition: transform 150ms cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.vs-helm {
+  stroke-width: 4;
+  transform: rotate(calc(var(--porta, 0) * 180deg));
+  transition: transform 620ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+.vs-gap {
+  fill: #050608;
+}
+.vs-front-plate {
+  fill: #3a3e46;
+  stroke: #565c66;
+  stroke-width: 0.7;
+}
+.vs-label {
+  fill: #dccba3;
+}
+.vs-grip {
+  stroke-width: 1.8;
+}
+.vs-tray {
+  transform-origin: 14px 8px;
+  transition: transform 260ms calc(var(--i) * 80ms) var(--vs-spring);
+}
+.vs-works:not([data-seen]) .vs-blade {
+  transform: rotate(4deg);
+}
+.vs-works:not([data-seen]) .vs-helm {
+  transform: rotate(-150deg);
+}
+.vs-works [data-cue='diaframma']:is(:hover, :focus-visible) .vs-blade {
+  transform: rotate(-58deg);
+}
+.vs-works [data-cue='serratura']:is(:hover, :focus-visible) .vs-bolt {
+  transform: translateX(-13px);
+  transition-delay: calc(var(--i) * 72ms);
+}
+.vs-works [data-cue='serratura']:is(:hover, :focus-visible) .vs-helm {
+  transform: rotate(180deg);
+}
+/* Un cassetto che viene avanti, visto di faccia, si fa solo più grande. */
+.vs-works [data-cue='muro']:is(:hover, :focus-visible) .vs-tray {
+  transform: translateY(1.5px) scale(1.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-works * {
+    transition: none;
+  }
+}

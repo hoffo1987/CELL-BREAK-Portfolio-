@@ -1,0 +1,327 @@
+/*
+ * La vetrina del Caveau 07: cornice d'ottone avvitata, vetro e diaframma che si apre sulla foto. Sotto, la stessa vetrina a tutto schermo.
+ */
+
+/* ------------------------------------------------------------ la vetrina */
+
+.vs-screen {
+  background: linear-gradient(#2c333d, #1a1f27);
+  box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 2px #ffffff1a;
+}
+.vs-case {
+  position: relative;
+  padding: 1.55rem;
+  /* Cornice d'ottone fusa: smussi chiari sopra, scuri sotto. */
+  background: linear-gradient(#ffffff40, #fff0 8% 90%, #00000059), linear-gradient(#e39a3f3d, #b8641f2e), url('/models/versus/ottone.webp') 50% / cover;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+}
+.vs-case .vs-screws i {
+  width: 12px;
+  height: 12px;
+  transition: transform 520ms cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.vs-case .vs-screws i:is(:nth-child(1), :nth-child(2)) {
+  top: 0.55rem;
+}
+.vs-case .vs-screws i:is(:nth-child(3), :nth-child(4)) {
+  bottom: 0.55rem;
+}
+.vs-case .vs-screws i:is(:nth-child(1), :nth-child(3)) {
+  left: 0.55rem;
+}
+.vs-case .vs-screws i:is(:nth-child(2), :nth-child(4)) {
+  right: 0.55rem;
+}
+.vs-case:not([data-seen]) .vs-screws i {
+  transform: rotate(-420deg) scale(1.4);
+}
+.vs-glass {
+  position: relative;
+  overflow: hidden;
+  background: #07080b;
+  box-shadow: 0 0 0 2px #1a1409, 0 0 0 3px #f3dba473, inset 0 0 1.4rem #000;
+}
+.vs-glass img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  /* Il diaframma a otto lamelle si apre sulla foto. */
+  animation: vs-iris 480ms var(--vs-out) backwards;
+}
+/* Il vetro taglierebbe un anello esterno. */
+.world[data-world='versus'] .vs-glass img:focus-visible {
+  outline-offset: -9px;
+}
+@keyframes vs-iris {
+  from {
+    clip-path: polygon(50% 40%, 57% 43%, 60% 50%, 57% 57%, 50% 60%, 43% 57%, 40% 50%, 43% 43%);
+  }
+  to {
+    clip-path: polygon(50% -45%, 118% -17%, 145% 50%, 118% 117%, 50% 145%, -18% 117%, -45% 50%, -18% -17%);
+  }
+}
+/* Il riflesso sul vetro: passa quando la mano si avvicina. */
+.vs-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, #fff0 42%, #ffffff2e 47% 51%, #fff0 52%, #ffffff1c 55%, #fff0 57%) 130% 0 / 300% 100% no-repeat;
+  transition: background-position 700ms var(--vs-out);
+}
+@media (hover: hover) {
+  .vs-glass:hover::after {
+    background-position: 10% 0;
+  }
+}
+/* La didascalia è la targhetta di un cassetto: cartoncino nella cornice d'ottone. */
+.vs-screen figcaption {
+  display: grid;
+  align-content: center;
+  min-height: 4.4rem;
+  margin: 1.1rem 0 1rem;
+  padding: 0.6rem 1.1rem;
+  color: var(--vs-ink);
+  background: var(--vs-ivory);
+  border: 4px solid;
+  border-color: #d5ad6c #a37c46 #7d5c2e;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px #0009, inset 0 2px 4px #50402866;
+}
+.vs-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.vs-thumbs button {
+  padding: 3px;
+  border: 0;
+  border-radius: 3px;
+  background: #0b0c0f;
+  box-shadow: 0 0 0 1px #6b5431;
+  cursor: pointer;
+}
+.vs-thumbs img {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  filter: brightness(0.62);
+  transition: filter 160ms, translate 160ms var(--vs-spring), box-shadow 160ms;
+}
+.vs-thumbs button[aria-pressed='true'] img {
+  filter: none;
+}
+@media (hover: hover) {
+  .vs-thumbs button:hover img {
+    filter: none;
+  }
+}
+/* Il provino scelto esce dalla sua sede, con la cornice d'ottone. */
+.vs-thumbs button[aria-pressed='true'] img {
+  translate: 0 -4px;
+  box-shadow: 0 0 0 3px #d8b36c, 0 4px 0 3px #6b5431;
+}
+.vs-thumbs button:active img {
+  translate: 0 1px;
+}
+
+/* ------------------------------------------------------------ il visore: la stessa vetrina, a tutto schermo */
+
+.lightbox[data-world='versus'] {
+  --lb-back: #07080bf2;
+  --lb-ink: #f2ede4;
+  --lb-line: #8a703f;
+  --lb-font: 500 1.05rem/1.45 Archivo, sans-serif;
+  --lb-radius: 0px;
+  --lb-edge: 0 0 0 3px #15100a, 0 0 0 4px #f3dba4;
+  --frame: clamp(1rem, 2vw, 1.9rem);
+  --screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CradialGradient id='a' cx='.35' cy='.28' r='.9'%3E%3Cstop stop-color='%23fff3cf'/%3E%3Cstop offset='.45' stop-color='%23c79a55'/%3E%3Cstop offset='1' stop-color='%235c4018'/%3E%3C/radialGradient%3E%3Ccircle cx='12' cy='12' r='11.4' fill='%231a1208'/%3E%3Ccircle cx='12' cy='12' r='9.8' fill='url(%23a)'/%3E%3Cpath d='M4.4 9.6l15.2 6.6' stroke='%23221605' stroke-width='2.6'/%3E%3C/svg%3E");
+}
+/* La stanza buia dietro: una lama di luce calda dall'alto, come nella sala. */
+.lightbox[data-world='versus']::backdrop {
+  background: radial-gradient(70% 60% at 50% 0, #4a321766, #0000), #07080bf2;
+}
+/* Nello stesso posto, uno sull'altro: la cornice avvitata, la foto, il riflesso del vetro. Le foto sono tutte in 16:9,
+   la più piccola è larga 860 pixel e non si ingrandisce oltre una volta e mezza. */
+.lightbox[data-world='versus'] .lb-slide {
+  --photo: min(calc(100cqw - 2 * var(--edge) - 2 * var(--frame)), calc((100cqh - var(--air, 1.6rem) - 2 * var(--frame)) * 16 / 9), 1290px);
+}
+.lightbox[data-world='versus'] .lb-slide img {
+  grid-area: 1 / 1;
+  z-index: 1;
+  width: var(--photo);
+}
+.lightbox[data-world='versus'] .lb-slide::before,
+.lightbox[data-world='versus'] .lb-slide::after {
+  content: '';
+  grid-area: 1 / 1;
+  pointer-events: none;
+  width: var(--photo);
+  aspect-ratio: 16 / 9;
+}
+.lightbox[data-world='versus'] .lb-slide::before {
+  --in: calc(var(--frame) * 0.22);
+  box-sizing: content-box;
+  padding: var(--frame);
+  background:
+    var(--screw) var(--in) var(--in) / calc(var(--frame) * 0.56) no-repeat,
+    var(--screw) calc(100% - var(--in)) var(--in) / calc(var(--frame) * 0.56) no-repeat,
+    var(--screw) var(--in) calc(100% - var(--in)) / calc(var(--frame) * 0.56) no-repeat,
+    var(--screw) calc(100% - var(--in)) calc(100% - var(--in)) / calc(var(--frame) * 0.56) no-repeat,
+    linear-gradient(#fff6, #fff0 1.4% 97.5%, #000a),
+    linear-gradient(#e39a3f3d, #b8641f2e),
+    url('/models/versus/ottone.webp') 50% / cover;
+  --cut: calc(var(--frame) * 0.7);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  animation: vs-frame 300ms 320ms var(--vs-out) backwards;
+}
+/* La foto arriva dalla scheda; quando è al suo posto la cornice le esce da dietro e la chiude. */
+@keyframes vs-frame {
+  from {
+    transform: scale(0.93);
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+}
+.lightbox[data-world='versus'] .lb-slide::after {
+  z-index: 2;
+  background: linear-gradient(112deg, #fff0 42%, #ffffff24 47% 51%, #fff0 52%, #ffffff14 55%, #fff0 57%) -20% 0 / 300% 100% no-repeat;
+  animation: vs-gleam 640ms 60ms var(--vs-out) backwards;
+}
+@keyframes vs-gleam {
+  from {
+    background-position: 130% 0;
+  }
+}
+/* Da vicino la foto esce dalla cornice, e andando via torna sola nella scheda. */
+.lightbox[data-world='versus']:is([data-leaving], :has([data-near='true'])) .lb-slide::before,
+.lightbox[data-world='versus']:is([data-leaving], :has([data-near='true'])) .lb-slide::after {
+  visibility: hidden;
+}
+.lightbox[data-world='versus'] .lb-bar {
+  background: repeating-linear-gradient(91deg, #ffffff0a 0 1px, #0000 1px 3px), linear-gradient(#3b4552, #232a34 45%, #161b22);
+  box-shadow: 0 -2px 0 #8a703f, 0 -3px 0 #17120a, inset 0 2px 0 #ffffff1f;
+  padding-top: 1rem;
+}
+/* La didascalia è la targhetta di un cassetto, come sotto alla vetrina. */
+.lightbox[data-world='versus'] .lb-bar p {
+  flex: 0 1 auto;
+  max-width: none;
+  padding: 0.45rem 0.9rem;
+  color: var(--vs-ink, #17181c);
+  background: #f2ede4;
+  border: 4px solid;
+  border-color: #d5ad6c #a37c46 #7d5c2e;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px #0009, inset 0 2px 4px #50402866;
+}
+.lightbox[data-world='versus'] .lb-bar span {
+  font: 700 1.1rem/1 'JetBrains Mono', monospace;
+}
+/* I tasti sono quelli della consolle (`deck.css`); «Intera» è premuta finché si guarda da vicino. */
+.lightbox[data-world='versus'] .lb-bar button {
+  --top: 0.6rem;
+  --bottom: 0.6rem;
+  font-weight: 750;
+}
+/* Il visore si apre con il fuoco su «Chiudi»: fra un tasto e l'altro deve starci l'anello intero. */
+.lightbox[data-world='versus'] .lb-bar > div {
+  gap: 1rem;
+}
+.lightbox[data-world='versus'] .lb-bar button:focus-visible {
+  outline-offset: 8px;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-aspect-ratio: 1/1) {
+  .vs-case {
+    padding: 1.1rem;
+  }
+  .vs-case .vs-screws i {
+    width: 10px;
+    height: 10px;
+  }
+  /* Sopra la didascalia con il conto accanto, sotto i quattro tasti: tutti in fila non ci starebbero. */
+  .lightbox[data-world='versus'] .lb-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr 1fr;
+    gap: 0.8rem 0.5rem;
+  }
+  .lightbox[data-world='versus'] .lb-bar > div {
+    display: contents;
+  }
+  .lightbox[data-world='versus'] .lb-bar p {
+    grid-area: 1 / 1 / 2 / 4;
+  }
+  .lightbox[data-world='versus'] .lb-bar span {
+    grid-area: 1 / 4;
+    min-width: 0;
+    font-size: 1rem;
+  }
+  .lightbox[data-world='versus'] .lb-bar button {
+    padding-inline: 0.25rem;
+    font-size: 1rem;
+  }
+  .lightbox[data-world='versus'] .lb-bar button:focus-visible {
+    outline-offset: 4px;
+  }
+}
+/* Telefono di traverso: didascalia e tasti in una fila sola, su due righe la barra prendeva mezzo schermo alla foto. */
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) and (min-width: 641px) {
+  .lightbox[data-world='versus'] .lb-bar {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .lightbox[data-world='versus'] {
+    --frame: 0.8rem;
+    --air: 0.9rem;
+  }
+  .lightbox[data-world='versus'] .lb-bar {
+    gap: 0.7rem 1rem;
+    padding-block: 0.65rem calc(env(safe-area-inset-bottom) + 0.8rem);
+  }
+  .lightbox[data-world='versus'] .lb-bar > div {
+    flex: none;
+    gap: 0.65rem;
+  }
+  .lightbox[data-world='versus'] .lb-bar p {
+    padding: 0.2rem 0.7rem;
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .lightbox[data-world='versus'] .lb-bar span {
+    min-width: 0;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .lightbox[data-world='versus'] .lb-bar button {
+    --top: 0.4rem;
+    --bottom: 0.4rem;
+    padding-inline: 0.6rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .lightbox[data-world='versus'] .lb-bar button:focus-visible {
+    outline-offset: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-case .vs-screws i,
+  .vs-glass::after,
+  .vs-thumbs img {
+    transition: none;
+  }
+  .vs-glass img,
+  .lightbox[data-world='versus'] .lb-slide::before,
+  .lightbox[data-world='versus'] .lb-slide::after {
+    animation: none;
+  }
+}
