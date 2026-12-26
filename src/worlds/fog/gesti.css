@@ -1,0 +1,289 @@
+/* BEYOND THE FOG, i gesti della pagina. Tutto si muove a scatti di un texel: si disegna a blocchi, si consuma, cambia quando non lo si guarda. */
+
+/* ------------------------------------------------------------ la pagina affiora a blocchi */
+
+/* Il velo è una maschera in sette fotogrammi. Vive solo dentro l'animazione: a cose fatte non resta niente da ricalcolare. */
+.world[data-world='fog'][data-open='true'] .fg-sheet {
+  animation: fg-affiora 620ms steps(7, jump-none) 200ms backwards;
+}
+@keyframes fg-affiora {
+  from {
+    mask: url('./velo-pagina.png') 0 0 / 700% 100% no-repeat no-clip;
+  }
+  to {
+    mask: url('./velo-pagina.png') 100% 0 / 700% 100% no-repeat no-clip;
+  }
+}
+
+/* ------------------------------------------------------------ disegni, foto, fregi */
+
+:is(.fg-drawing, .fg-sights li)[data-reveal]:not([data-seen]) {
+  mask: url('./velo.png') 0 0 / 700% 100% no-repeat;
+}
+:is(.fg-drawing, .fg-sights li)[data-seen] {
+  animation: fg-disegna 560ms steps(7, jump-none) 60ms backwards;
+}
+@keyframes fg-disegna {
+  from {
+    mask: url('./velo.png') 0 0 / 700% 100% no-repeat no-clip;
+  }
+  to {
+    mask: url('./velo.png') 100% 0 / 700% 100% no-repeat no-clip;
+  }
+}
+/* Il fregio si apre dal centro. */
+.fg-text h3[data-seen]::before {
+  animation: fg-apre 520ms steps(12) backwards;
+}
+@keyframes fg-apre {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.fg-text h3[data-reveal]:not([data-seen])::before {
+  clip-path: inset(0 50%);
+}
+
+/* ------------------------------------------------------------ il capolettera si riempie, poi la Luna sale nella sua conca */
+
+.fg-lede[data-seen] {
+  animation: fg-lettera 640ms steps(1) 560ms backwards;
+}
+.fg-lede[data-seen]::before {
+  animation:
+    fg-minia 640ms steps(7, jump-none) 560ms backwards,
+    fg-batte 260ms steps(1) 3s;
+}
+/* Finché sotto non c'è il rosso la lettera è scritta a inchiostro. */
+@keyframes fg-lettera {
+  0% {
+    --fg-cap: var(--fg-ink);
+  }
+  34%,
+  100% {
+    --fg-cap: var(--fg-ivory);
+  }
+}
+@keyframes fg-minia {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: calc(6 / 7 * 100%) 0;
+  }
+}
+/* Appena aperta batte le palpebre una volta. Chi torna su la trova che guarda da un'altra parte. */
+@keyframes fg-batte {
+  from {
+    background-position: calc(5 / 7 * 100%) 0;
+  }
+}
+.fg-lede[data-mutato]::before {
+  background-position: 100% 0;
+}
+
+/* ------------------------------------------------------------ i numeri si affilano, i segni si contano */
+
+.fg-tally [data-seen] dd span {
+  animation: fg-affila 480ms steps(1) calc(620ms + var(--n) * 110ms) backwards;
+}
+@keyframes fg-affila {
+  0% {
+    font-family: 'Redaction 70', serif;
+  }
+  50% {
+    font-family: 'Redaction 35', serif;
+  }
+  100% {
+    font-family: 'Redaction', serif;
+  }
+}
+.fg-tally [data-seen] .fg-count {
+  animation: fg-conta 640ms steps(17) calc(620ms + var(--n) * 110ms) backwards;
+}
+@keyframes fg-conta {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Ogni limite è un nodo che si spezza arrivandoci. */
+.fg-gaps li[data-seen] {
+  animation: fg-spezza 420ms steps(1) backwards;
+}
+@keyframes fg-spezza {
+  from {
+    background-image: url('/models/fog/nodo.png');
+  }
+}
+
+/* ------------------------------------------------------------ ciò che cambia quando non lo si guarda */
+
+.fg-drawing[data-mutato] {
+  background-image: url('./disegni-dopo.png');
+}
+.fg-line span:last-child,
+.fg-line[data-mutato] span:first-child {
+  visibility: hidden;
+}
+.fg-line[data-mutato] span:last-child {
+  visibility: visible;
+}
+/* Il titolo si consuma di una parola in più. */
+.fg-title h2[data-mutato] span:first-child {
+  font-family: 'Redaction 35', 'Redaction', serif;
+}
+.fg-title h2[data-mutato] span:nth-child(2) {
+  font-family: 'Redaction 70', 'Redaction', serif;
+}
+
+/* ------------------------------------------------------------ parole segnate: indicano qualcosa nella scena */
+
+:is(.fg-omens p, .fg-hands dt) {
+  isolation: isolate;
+}
+.fg-word {
+  position: relative;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-crimson);
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+/* Una riga rossa sotto la parola; indicandola il rosso sale a scatti e la riempie. */
+.fg-word::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.05em -0.02em -0.05em -0.06em;
+  background: var(--fg-crimson);
+  transform: scaleY(0.075);
+  transform-origin: 50% 100%;
+  transition: transform 160ms steps(5);
+}
+.fg-word:is(:hover, :focus-visible)::before,
+.fg-hands > div:hover .fg-word::before {
+  transform: none;
+}
+.fg-word:is(:hover, :focus-visible),
+.fg-hands > div:hover .fg-word {
+  color: var(--fg-ivory);
+}
+.fg-word:active::before {
+  background: var(--fg-ink);
+}
+/* Sotto il dito conta anche lo spazio attorno: 44 px in altezza, e di lato fin dove comincia la parola accanto. */
+@media (any-pointer: coarse) {
+  .fg-word::after {
+    content: '';
+    position: absolute;
+    inset: -0.75em -0.25em;
+  }
+}
+/* Due parole possono stare una sopra l'altra: sul proprio testo vince sempre lei, mai lo spazio attorno a quella accanto. */
+.fg-word span {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+/* La punteggiatura non va a capo da sola. */
+.fg-intera {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ il cero al margine: si consuma leggendo */
+
+.fg-candle {
+  position: absolute;
+  top: calc(-14 * var(--fg-px));
+  right: calc(-8 * var(--fg-px));
+  bottom: calc(-4 * var(--fg-px));
+  width: calc(28 * var(--fg-px));
+  container-type: size;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* Il piattino, poi il cero che ci scende dentro. */
+.fg-candle::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(9 * var(--fg-px));
+  background: url('./cero-base.png') 0 0 / 100% 100%;
+}
+.fg-candle i {
+  position: absolute;
+  inset: 0 calc(4 * var(--fg-px)) calc(7 * var(--fg-px));
+  overflow: clip;
+  /* A texel interi: tra il cero intero e il mozzicone. */
+  --giu: round(down, calc(var(--cera, 0) * (100cqh - 34 * var(--fg-px))), var(--fg-px));
+}
+.fg-candle i::before,
+.fg-candle i::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  transform: translateY(var(--giu));
+}
+.fg-candle i::before {
+  top: 0;
+  height: calc(20 * var(--fg-px));
+  /* È un disegno: la fiamma si muove solo quando il cero si consuma, ogni due texel. */
+  background: url('./cero-cima.png') calc(round(down, mod(var(--giu), 4 * var(--fg-px)), 2 * var(--fg-px)) * -10) 0 / 200% 100%;
+}
+.fg-candle i::after {
+  top: calc(20 * var(--fg-px));
+  height: 100%;
+  background: url('./cero-corpo.png') 0 0 / 100%;
+}
+
+/* ------------------------------------------------------------ foto, tasti, suggerimento */
+
+/* La foto è incollata per un angolo: sotto il puntatore si solleva, cioè le cresce l'ombra. Lei non si sposta. */
+.fg-sights img {
+  transition: box-shadow 160ms steps(3);
+}
+.fg-sights img:hover {
+  outline-color: var(--fg-crimson);
+  box-shadow: calc(3 * var(--fg-px)) calc(4 * var(--fg-px)) 0 #231e1b59;
+}
+.fg-sights img:active {
+  box-shadow: none;
+}
+.world[data-world='fog'] .fg-sights img:focus-visible {
+  outline: var(--fg-px) solid var(--fg-crimson);
+  outline-offset: var(--fg-px);
+}
+.fg-altar p {
+  animation: fg-apre 260ms steps(9) backwards;
+}
+/* Accanto al puntatore c'è già scritto che cosa si può fare: una cosa sola si dice una volta sola. */
+.app:has(.stage-tip:not([hidden])) .fg-altar p {
+  visibility: hidden;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .fg-candle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world[data-world='fog'] :is(.fg-sheet, .fg-lede, .fg-drawing, .fg-count, .fg-tally span, .fg-sights li, .fg-gaps li, .fg-altar p),
+  .world[data-world='fog'] :is(.fg-lede, .fg-text h3)::before {
+    animation: none;
+  }
+  .fg-word::before,
+  .fg-sights img {
+    transition: none;
+  }
+}

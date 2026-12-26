@@ -1,0 +1,146 @@
+/* BEYOND THE FOG, ciò che è inciso nella pietra attorno alla Luna: la barra con i sette nodi e i comandi. */
+
+/* ------------------------------------------------------------ la barra di pietra */
+
+.fg-eye {
+  --fotogramma: round(calc(4 + 3 * var(--sguardo, 0) - 4 * var(--taglio, 0)), 1);
+  width: calc(24 * var(--fg-px));
+  height: calc(14 * var(--fg-px));
+  background: url('/models/fog/occhio.png') calc(var(--fotogramma) * -24 * var(--fg-px)) 0 / auto 100%;
+}
+.fg-bar {
+  position: relative;
+  width: calc(90 * var(--fg-px));
+  height: calc(10 * var(--fg-px));
+  border-style: solid;
+  border-width: calc(4 * var(--fg-px));
+  border-image: url('/models/fog/barra.png') 4 fill / auto round;
+  box-sizing: content-box;
+  margin-top: calc(-1 * var(--fg-px));
+}
+.fg-bar::before,
+.fg-bar::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: calc(16 * var(--fg-px));
+  height: calc(22 * var(--fg-px));
+  translate: 0 -50%;
+  background: url('/models/fog/barra-sx.png') 0 0 / 100% 100%;
+}
+.fg-bar::before {
+  right: calc(100% + var(--fg-px));
+}
+.fg-bar::after {
+  left: calc(100% + var(--fg-px));
+  background-image: url('/models/fog/barra-dx.png');
+}
+.fg-bar i {
+  position: absolute;
+  inset: calc(2 * var(--fg-px)) 0;
+  background: url('/models/fog/barra-luce.png') 0 0 / auto 100%;
+  transform: scaleX(calc(1 - var(--anelli, 0)));
+  transform-origin: 0 50%;
+  transition: transform 700ms steps(9);
+}
+.fg-nodes {
+  display: flex;
+  gap: calc(5 * var(--fg-px));
+  margin-top: calc(2 * var(--fg-px));
+}
+.fg-nodes i {
+  --spezzato: clamp(0, var(--anelli, 0) * 7 - var(--n), 1);
+  position: relative;
+  width: calc(9 * var(--fg-px));
+  height: calc(9 * var(--fg-px));
+  background: url('/models/fog/nodo.png') 0 0 / 100% 100%;
+  opacity: calc(1 - 0.72 * var(--spezzato));
+  scale: calc(1 - 0.25 * var(--spezzato));
+  transition: opacity 500ms, scale 500ms;
+}
+
+/* ------------------------------------------------------------ comandi: lastre incise */
+
+/* Premuta, la lastra non si sposta: affonda la scritta. */
+.world[data-world='fog'] :is(.w-key, .fg-exit),
+.world[data-world='fog'] .ask .btn {
+  --premuto: 0px;
+  min-height: 2.9rem;
+  padding: calc(0.3rem + var(--premuto)) 0.8rem calc(0.3rem - var(--premuto));
+  border-style: solid;
+  border-width: calc(4 * var(--fg-px));
+  border-image: url('/models/fog/barra.png') 4 fill / auto round;
+  background: none;
+  color: var(--fg-ivory);
+  font: 700 1.1rem/1 'Redaction', serif;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.world[data-world='fog'] .ask .btn {
+  box-shadow: none;
+  clip-path: none;
+  text-align: left;
+  line-height: 1.15;
+}
+.world[data-world='fog'] .w-key[aria-pressed='true'] {
+  color: #ffb4b0;
+  filter: brightness(1.35);
+}
+/* Col dito l'hover resta sull'ultimo bottone toccato, che sembrerebbe rimasto acceso. */
+@media (hover: hover) {
+  .world[data-world='fog'] :is(.w-key, .fg-exit):hover,
+  .world[data-world='fog'] .ask .btn:hover {
+    color: #ffb4b0;
+    filter: brightness(1.35);
+  }
+}
+.world[data-world='fog'] :is(.w-key, .fg-exit):active,
+.world[data-world='fog'] .ask .btn:active {
+  --premuto: var(--fg-px);
+  filter: brightness(0.85);
+}
+.world[data-world='fog'] .w-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.fg-altar p {
+  padding-block: 0.25rem 0.35rem;
+  font: italic 400 1.1rem/1.3 'Redaction', serif;
+  text-wrap: balance;
+  color: var(--fg-ivory);
+}
+/* La fascia segue le righe, come un sottotitolo: dove non c'è testo non copre la scena. */
+.fg-altar p span {
+  padding: 0.2rem 0.8rem 0.3rem;
+  background: #0b0a11;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Il suggerimento e quello che succede dopo stanno nello stesso posto: `--fatto` dice quale si legge. */
+.fg-altar p[data-cambia] {
+  display: grid;
+  justify-items: center;
+}
+.fg-altar p[data-cambia] span {
+  grid-area: 1 / 1;
+  opacity: calc(1 - var(--fatto, 0));
+  transition: opacity 240ms;
+}
+.fg-altar p[data-cambia] span:last-child {
+  opacity: var(--fatto, 0);
+}
+.world[data-world='fog'] :is(button, a, input):focus-visible {
+  outline: 3px solid var(--fg-ivory);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #111318;
+}
+
+/* I due bottoni del sito diventano della stessa pietra. */
+.app[data-drawer='open']:has(.world[data-world='fog']) .hud-top .btn {
+  --face: #1d212b;
+  --label: #efe9dc;
+  border: 3px solid #4b5263;
+  border-radius: 0;
+}

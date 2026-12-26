@@ -21,7 +21,8 @@ const LATI: readonly Lato[] = ['A', 'B'];
 /** Tempi della mod, in secondi: la Luna resta intera per 2,6 s, poi le metà scivolano per 7,9 s. */
 const TENSIONE = 2.6;
 const SCIVOLO = 7.9;
-/** Dopo questo tempo le vertebre superstiti non cambiano più: gira solo il loro gruppo. */
+/** Da qui lo scoppio è finito, e dopo quest'altro tempo le vertebre superstiti non cambiano più: gira solo il loro gruppo. */
+const LENTA = 3;
 const DERIVA = 7;
 const RINASCITA = 1.8;
 const TAGLIA = 'Taglia la Luna';
@@ -29,13 +30,32 @@ const FONDO_ORBITA = 0.24 * SCALA;
 const lungo = new THREE.Vector3(Math.cos(TAGLIO), Math.sin(TAGLIO), 0);
 const normale = new THREE.Vector3(-Math.sin(TAGLIO), Math.cos(TAGLIO), 0);
 
-/** Vertebre che si possono staccare una per una: posizioni a riposo, pezzo di ogni vertice, perno e semi di ogni pezzo. */
+/** Una vertebra: i suoi vertici, il suo perno, quando si stacca e come vola. */
+interface Pezzo {
+  /** Da dove a dove stanno i suoi vertici in `Vertebre.vertici`. */
+  da: number;
+  a: number;
+  perno: THREE.Vector3;
+  /** Direzione che la porta fuori dall'anello. */
+  fuori: { readonly x: number; readonly y: number };
+  asse: THREE.Vector3;
+  /** Secondi dalla rottura dell'anello al suo distacco. */
+  ritardo: number;
+  /** Due numeri fissi, 0-1. */
+  s1: number;
+  s2: number;
+  /** Già consumata nell'ultimo disegno: non c'è più niente da spostare. */
+  isPersa: boolean;
+}
+
+/** Vertebre che si possono staccare una per una. `riposo` si misura dal perno di ciascuna. */
 interface Vertebre {
   mesh: THREE.Mesh;
   riposo: Float32Array;
   normali: Float32Array;
-  pezzo: Uint16Array;
-  perni: Float32Array;
+  /** I vertici in ordine di pezzo. */
+  vertici: Uint32Array;
+  pezzi: Pezzo[];
   /** Età disegnata l'ultima volta: se non cambia non si riscrive nulla. */
   disegnata: number;
 }
@@ -209,6 +229,7 @@ function create({ kit, project, interactSfx, emit }: ArtifactContext, pezzi: Pez
   let vaga = 0;
   let battito = 4;
   let isRidotto = false;
+  let turno = 0;
 
   const aggiornaComandi = (): void => {
     anelli.forEach(({ gruppo }, k) => {
@@ -405,9 +426,12 @@ function create({ kit, project, interactSfx, emit }: ArtifactContext, pezzi: Pez
 
   const update = ({ dt, time, reducedMotion }: ArtifactFrame): void => {
     isRidotto = reducedMotion;
+    turno++;
     stato.dallaRottura += dt;
     const verso = fissa ? 1 : 0;
     stato.sguardo += (verso - stato.sguardo) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 5));
+    // Un residuo invisibile terrebbe gli anelli a tremare, e il processore a riscriverli, per minuti.
+    if (Math.abs(verso - stato.sguardo) < 0.004) stato.sguardo = verso;
     if (inCoda) {
       prossimo -= dt;
       if (prossimo <= 0) {
@@ -429,7 +453,9 @@ function create({ kit, project, interactSfx, emit }: ArtifactContext, pezzi: Pez
       ring.tremito = Math.max(0, ring.tremito - dt * 1.4);
       if (!reducedMotion) ring.gruppo.rotation.z += dt * (ring.eta >= 0 ? 0.02 : 0.012) * (k % 2 === 0 ? 1 : -1);
       const scossa = ring.eta < 0 ? Math.max(ring.tremito, stato.sguardo * 0.8, k === stato.rotti && stato.rotti > 0 ? 0.35 : 0) : 0;
-      disponi(ring, reducedMotion ? 0 : scossa, time, reducedMotion);
+      // Passato lo scoppio le vertebre vanno alla deriva così piano che basta un fotogramma sì e uno no, metà anelli per volta.
+      const isLenta = rinasce < 0 && ring.eta > LENTA && ring.eta < DERIVA;
+      if (!isLenta || (turno + k) % 2 === 0) disponi(ring, reducedMotion ? 0 : scossa, time, reducedMotion);
       const caldo = ring.eta < 0 ? 0 : Math.exp(-ring.eta * 1.6);
       for (const { mesh } of ring.versioni) mesh.userData.caldo = caldo;
     });
@@ -566,25 +592,37 @@ const seme = (pezzo: number, n: number): number => {
 function vertebre(mesh: THREE.Mesh, pezzoDi: (vertice: number) => number): Vertebre {
   const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
   const pezzo = Uint16Array.from({ length: position.count }, (_, v) => pezzoDi(v));
-  const quanti = pezzo.reduce((a, b) => Math.max(a, b), 0) + 1;
-  const perni = new Float32Array(quanti * 3);
-  const conta = new Uint32Array(quanti);
-  for (let v = 0; v < position.count; v++) {
-    const p = pezzo[v]!;
-    perni[p * 3]! += position.getX(v);
-    perni[p * 3 + 1]! += position.getY(v);
-    perni[p * 3 + 2]! += position.getZ(v);
-    conta[p]!++;
+  const vertici = Uint32Array.from(pezzo.keys()).sort((a, b) => pezzo[a]! - pezzo[b]! || a - b);
+  const riposo = (position.array as Float32Array).slice();
+  const pezzi: Pezzo[] = [];
+  for (let da = 0; da < vertici.length; ) {
+    const p = pezzo[vertici[da]!]!;
+    const perno = new THREE.Vector3();
+    let a = da;
+    for (; a < vertici.length && pezzo[vertici[a]!] === p; a++) perno.add(punto.fromArray(riposo, vertici[a]! * 3));
+    perno.divideScalar(a - da);
+    for (let i = da; i < a; i++) punto.fromArray(riposo, vertici[i]! * 3).sub(perno).toArray(riposo, vertici[i]! * 3);
+    const r = Math.hypot(perno.x, perno.y) || 1;
+    const [s1, s2] = [seme(p, 1), seme(p, 2)];
+    pezzi.push({
+      da,
+      a,
+      perno,
+      fuori: { x: perno.x / r, y: perno.y / r },
+      asse: new THREE.Vector3(s1 - 0.5, s2 - 0.5, 0.35).normalize(),
+      // Il distacco parte da un punto e fa il giro dai due lati.
+      ritardo: (Math.acos(clamp((perno.x * 0.7 + perno.y * 0.714) / r, -1, 1)) / Math.PI) * 0.55,
+      s1,
+      s2,
+      isPersa: false,
+    });
+    da = a;
   }
-  for (let p = 0; p < quanti; p++) for (let c = 0; c < 3; c++) perni[p * 3 + c]! /= Math.max(1, conta[p]!);
-  return { mesh, riposo: (position.array as Float32Array).slice(), normali: (mesh.geometry.getAttribute('normal').array as Float32Array).slice(), pezzo, perni, disegnata: -1 };
+  return { mesh, riposo, normali: (mesh.geometry.getAttribute('normal').array as Float32Array).slice(), vertici, pezzi, disegnata: -1 };
 }
 
-const asse = new THREE.Vector3();
+const punto = new THREE.Vector3();
 const giro = new THREE.Matrix4();
-const MASSIMO = 120;
-/** Trasformazione di ogni pezzo: 3x3 più traslazione, riusata a ogni fotogramma. */
-const mosse = new Float32Array(MASSIMO * 12);
 
 /**
  * Le vertebre sono pezzi rigidi. Alla rottura il distacco corre lungo l'anello, ognuna parte verso fuori girando su sé
@@ -593,63 +631,50 @@ const mosse = new Float32Array(MASSIMO * 12);
 function disponi(ring: Anello, scossa: number, time: number, isFermo: boolean): void {
   const eta = ring.eta < 0 ? -1 : isFermo ? DERIVA : Math.min(DERIVA, ring.eta);
   for (const versione of ring.versioni) {
-    const { mesh, riposo, normali, pezzo, perni } = versione;
+    const { mesh, riposo, normali, vertici, pezzi } = versione;
     if (!mesh.visible || (eta === versione.disegnata && scossa === 0)) continue;
     versione.disegnata = scossa > 0 ? Number.NaN : eta;
-    const quanti = perni.length / 3;
-    for (let p = 0; p < quanti; p++) {
-      const s1 = seme(p, 1);
-      const s2 = seme(p, 2);
-      const px = perni[p * 3]!;
-      const py = perni[p * 3 + 1]!;
-      const pz = perni[p * 3 + 2]!;
-      const r = Math.hypot(px, py) || 1;
-      // Il distacco parte da un punto e fa il giro dai due lati.
-      const ritardo = (Math.acos(clamp((px * 0.7 + py * 0.714) / r, -1, 1)) / Math.PI) * 0.55;
-      const a = eta < 0 ? 0 : Math.max(0, eta - ritardo);
-      const scoppio = 1 - Math.exp(-a * 1.5);
+    const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const normal = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
+    const P = position.array as Float32Array;
+    const N = normal.array as Float32Array;
+    for (const pezzo of pezzi) {
+      const { perno, fuori, s1, s2 } = pezzo;
+      const a = eta < 0 ? 0 : Math.max(0, eta - pezzo.ritardo);
       const resta = s2 < 0.3;
-      const svanita = resta ? 0.25 * smooth(2, 6, a) : smooth(1.6, 5.5, a + s1 * 0.8);
+      const k = 1 - (resta ? 0.25 * smooth(2, 6, a) : smooth(1.6, 5.5, a + s1 * 0.8));
+      if (k <= 0 && pezzo.isPersa) continue;
+      pezzo.isPersa = k <= 0;
+      const scoppio = 1 - Math.exp(-a * 1.5);
       const via = scoppio * (0.1 + 0.3 * s1) + a * 0.012;
       const vortice = (s2 - 0.5) * 0.45 * scoppio;
-      const nx = px + (px / r) * via;
-      const ny = py + (py / r) * via;
+      const nx = perno.x + fuori.x * via;
+      const ny = perno.y + fuori.y * via;
       const c = Math.cos(vortice);
       const s = Math.sin(vortice);
       const t = scossa * 0.012;
       const tx = nx * c - ny * s + Math.sin(time * 7.1 + s1 * 40) * t;
       const ty = nx * s + ny * c + Math.sin(time * 6.3 + s2 * 50) * t;
-      const tz = pz + (s1 - 0.5) * 0.7 * scoppio + Math.sin(time * 5.6 + s1 * 17) * t;
-      asse.set(s1 - 0.5, s2 - 0.5, 0.35).normalize();
-      giro.makeRotationAxis(asse, scoppio * (1.6 + 4 * s2) + a * 0.1 * (s1 - 0.3));
-      const e = giro.elements;
-      const k = 1 - svanita;
-      const o = p * 12;
-      for (let col = 0; col < 3; col++) for (let row = 0; row < 3; row++) mosse[o + col * 3 + row] = e[col * 4 + row]! * k;
-      mosse[o + 9] = tx;
-      mosse[o + 10] = ty;
-      mosse[o + 11] = tz;
-    }
-    const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const normal = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
-    const P = position.array as Float32Array;
-    const N = normal.array as Float32Array;
-    for (let v = 0; v < pezzo.length; v++) {
-      const p = pezzo[v]!;
-      const o = p * 12;
-      const i = v * 3;
-      const x = riposo[i]! - perni[p * 3]!;
-      const y = riposo[i + 1]! - perni[p * 3 + 1]!;
-      const z = riposo[i + 2]! - perni[p * 3 + 2]!;
-      const a = normali[i]!;
-      const b = normali[i + 1]!;
-      const c = normali[i + 2]!;
-      for (let row = 0; row < 3; row++) {
-        const m0 = mosse[o + row]!;
-        const m1 = mosse[o + 3 + row]!;
-        const m2 = mosse[o + 6 + row]!;
-        P[i + row] = m0 * x + m1 * y + m2 * z + mosse[o + 9 + row]!;
-        N[i + row] = m0 * a + m1 * b + m2 * c;
+      const tz = perno.z + (s1 - 0.5) * 0.7 * scoppio + Math.sin(time * 5.6 + s1 * 17) * t;
+      const e = giro.makeRotationAxis(pezzo.asse, scoppio * (1.6 + 4 * s2) + a * 0.1 * (s1 - 0.3)).elements;
+      const [xx, xy, xz] = [e[0]! * k, e[1]! * k, e[2]! * k];
+      const [yx, yy, yz] = [e[4]! * k, e[5]! * k, e[6]! * k];
+      const [zx, zy, zz] = [e[8]! * k, e[9]! * k, e[10]! * k];
+      // Decine di migliaia di vertici a ogni fotogramma: qui i conti sono scritti per esteso.
+      for (let v = pezzo.da; v < pezzo.a; v++) {
+        const i = vertici[v]! * 3;
+        const x = riposo[i]!;
+        const y = riposo[i + 1]!;
+        const z = riposo[i + 2]!;
+        P[i] = xx * x + yx * y + zx * z + tx;
+        P[i + 1] = xy * x + yy * y + zy * z + ty;
+        P[i + 2] = xz * x + yz * y + zz * z + tz;
+        const l = normali[i]!;
+        const m = normali[i + 1]!;
+        const n = normali[i + 2]!;
+        N[i] = xx * l + yx * m + zx * n;
+        N[i + 1] = xy * l + yy * m + zy * n;
+        N[i + 2] = xz * l + yz * m + zz * n;
       }
     }
     position.needsUpdate = true;

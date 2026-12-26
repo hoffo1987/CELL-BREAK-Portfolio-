@@ -1,0 +1,75 @@
+/* BEYOND THE FOG, il visore: buio pesto e la schermata murata in una cornice d'ardesia. Un anello di vertebre a ogni angolo. */
+
+.lightbox[data-world='fog'] {
+  --lb-back: #06060af7;
+  --lb-ink: #efe9dc;
+  --lb-font: 400 1.15rem/1.4 'Redaction', Georgia, serif;
+  --lb-edge: none;
+  --lb-texel: 3px;
+}
+.lightbox[data-world='fog'] .lb-slide img {
+  --cornice: calc(14 * var(--lb-texel));
+  box-sizing: content-box;
+  width: min(calc(100cqw - 2 * var(--edge) - 2 * var(--cornice)), calc((100cqh - 2.4rem - 2 * var(--cornice)) * var(--ratio)), calc(var(--w) * 1.4));
+  border: var(--cornice) solid;
+  /* Il file è già ingrandito sei volte: a dimensione naturale il browser lo sfocherebbe insieme alla foto. */
+  border-image: url('./cornice.png') 84 / var(--cornice) round;
+}
+.lightbox[data-world='fog'] .lb-bar p {
+  font-style: italic;
+}
+.lightbox[data-world='fog'] .lb-bar button {
+  border: calc(4 * var(--lb-texel)) solid;
+  border-image: url('/models/fog/barra.png') 4 fill / auto round;
+  --premuto: 0px;
+  padding: calc(0.15rem + var(--premuto)) 0.6rem calc(0.15rem - var(--premuto));
+  font: 700 1.05rem/1 'Redaction', serif;
+  image-rendering: pixelated;
+}
+.lightbox[data-world='fog'] .lb-bar button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  color: var(--lb-ink);
+  background: none;
+}
+.lightbox[data-world='fog'] .lb-bar button:is(:focus-visible, [aria-pressed='true']) {
+  color: #ffb4b0;
+  filter: brightness(1.35);
+}
+/* Col dito l'hover resta sull'ultimo bottone toccato, che sembrerebbe rimasto acceso. */
+@media (hover: hover) {
+  .lightbox[data-world='fog'] .lb-bar button:hover:not(:disabled) {
+    color: #ffb4b0;
+    filter: brightness(1.35);
+  }
+}
+.lightbox[data-world='fog'] .lb-bar button:focus-visible {
+  outline: 3px solid #efe9dc;
+  outline-offset: 2px;
+}
+.lightbox[data-world='fog'] .lb-bar button:active:not(:disabled) {
+  --premuto: 2px;
+  filter: brightness(0.85);
+}
+@media (max-width: 48rem) {
+  .lightbox[data-world='fog'] {
+    --lb-texel: 1.5px;
+    font-size: 1.05rem;
+  }
+  .lightbox[data-world='fog'] .lb-bar button {
+    --lb-texel: 2px;
+    padding-inline: 0.35rem;
+    font-size: 1rem;
+  }
+}
+/* In piedi i tasti non stanno su una riga: sopra si sfoglia, sotto si guarda da vicino e si chiude. */
+@media (max-width: 40rem) {
+  .lightbox[data-world='fog'] .lb-bar > div {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .lightbox[data-world='fog'] .lb-bar > div > * {
+    grid-column: span 2;
+  }
+  .lightbox[data-world='fog'] .lb-bar > div > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}

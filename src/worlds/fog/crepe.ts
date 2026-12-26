@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 
 /** Mezzo lato della mappa, in unità di mondo attorno alla Luna. */
 export const RAGGIO_CREPE = 7;
-const LATO = 1536;
+const LATO = 1024;
 
 /**
  * Le crepe del cielo, disegnate una volta sola: rosso = la linea, verde = quanto è lontana lungo la crepa (0-1),

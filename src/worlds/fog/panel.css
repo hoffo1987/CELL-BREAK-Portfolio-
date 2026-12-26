@@ -44,6 +44,10 @@
     transform 220ms ease-in,
     opacity 160ms;
 }
+/* La carta non è trasparente: dietro ci sono lastre e bracieri, che ai margini risponderebbero al posto suo. */
+.world[data-open='true'] .fg-sheet {
+  pointer-events: auto;
+}
 /* Le fibre della carta, dove la cornice è tutta di un colore. */
 .fg-sheet::before {
   content: '';
@@ -52,18 +56,50 @@
   background: url('/models/fog/carta.png') 0 0 / calc(64 * var(--fg-px));
   opacity: 0.28;
 }
-/* Il testo occupa anche i bordi interni della cornice: la carta lì è pulita, tranne nell'angolo bruciato. */
+/* Si scorre da tutta la carta, margini compresi. Il testo occupa anche i bordi interni della cornice, dove è pulita: `--fg-sopra`
+   e `--fg-sotto` sono ciò che resta, e lì non si vede più niente. */
 .fg-text {
+  --fg-sopra: calc(19 * var(--fg-px));
+  --fg-sotto: calc(12 * var(--fg-px));
+  --fg-destra: 0px;
   position: absolute;
-  inset: calc(-17 * var(--fg-px)) calc(-3 * var(--fg-px)) calc(-6 * var(--fg-px)) calc(-28 * var(--fg-px));
+  inset: calc(-36 * var(--fg-px)) calc(-3 * var(--fg-px) - var(--fg-destra)) calc(-18 * var(--fg-px)) calc(-38 * var(--fg-px));
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--fg-stain) transparent;
-  padding: 0 clamp(1rem, 2vw, 2.2rem) 2.5rem 0.4rem;
+  /* Chi arriva col tasto Tab trova la parola fuori dalla sfumatura. */
+  scroll-padding: calc(var(--fg-sopra) + 1.2rem) 0 calc(var(--fg-sotto) + 2rem);
+  /* A destra resta il margine del cero. */
+  padding: 0 calc(30 * var(--fg-px) + var(--fg-destra)) 0 calc(10 * var(--fg-px) + 0.4rem);
+  container-type: inline-size;
   color: var(--fg-ink);
   outline: none;
-  mask-image: linear-gradient(#0000, #000 1.2rem calc(100% - 2rem), #0000);
+  mask-image: linear-gradient(#0000 var(--fg-sopra), #000 calc(var(--fg-sopra) + 1.2rem) calc(100% - var(--fg-sotto) - 2rem), #0000 calc(100% - var(--fg-sotto)));
+}
+/* Col dito la barra di scorrimento non occupa posto: si scorre anche dal bordo destro. */
+@media (hover: none) {
+  .fg-text {
+    --fg-destra: calc(9 * var(--fg-px));
+  }
+}
+/* Una parola finita sotto un margine non si vede, quindi non si tocca. */
+.fg-text::before,
+.fg-text::after {
+  content: '';
+  position: sticky;
+  z-index: 2;
+  display: block;
+  margin-inline: -1rem;
+}
+.fg-text::before {
+  top: 0;
+  height: var(--fg-sopra);
+}
+.fg-text::after {
+  bottom: 0;
+  height: var(--fg-sotto);
+  margin-top: 2.5rem;
 }
 .fg-exit {
   position: absolute;
@@ -121,15 +157,30 @@
 .fg-title h2 span:nth-child(3) {
   font-family: 'Redaction 70', 'Redaction', serif;
 }
-.fg-title p {
+/* Le due versioni della riga stanno una sopra l'altra: quando cambia, la pagina non si sposta. */
+.fg-title .fg-line {
+  display: grid;
   margin-top: 1.1rem;
-  font-size: 1.35rem;
+  max-width: 30rem;
+  font: italic 400 1.6rem/1.16 'Redaction', serif;
+  text-wrap: balance;
+}
+.fg-line span {
+  grid-area: 1 / 1;
+}
+.fg-line b {
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--fg-crimson);
+}
+.fg-title .fg-kind {
+  margin-top: 1.1rem;
   font-weight: 700;
   line-height: 1.2;
 }
 .fg-title .fg-date {
-  margin-top: 0.3rem;
-  font: italic 400 1.1rem/1.35 'Redaction', serif;
+  margin-top: 0.15rem;
+  line-height: 1.3;
   color: var(--fg-umber);
 }
 .fg-text > * + * {
@@ -145,78 +196,139 @@
   font-size: 1.25rem;
   line-height: 1.45;
 }
+/* Il capolettera è la lettera più il suo riquadro miniato, che sta sotto: nella conca della lettera sale la Luna. */
+.fg-lede {
+  position: relative;
+  isolation: isolate;
+  --fg-cap: var(--fg-ivory);
+}
+.fg-lede::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: calc(38 * var(--fg-px));
+  height: calc(38 * var(--fg-px));
+  background: url('./capolettera.png') calc(6 / 7 * 100%) 0 / 800% 100%;
+  image-rendering: pixelated;
+}
 .fg-lede::first-letter {
   float: left;
-  width: calc(22 * var(--fg-px));
-  height: calc(22 * var(--fg-px));
-  margin: 0.25rem 0.7rem 0 0;
-  padding: calc(3 * var(--fg-px)) calc(5 * var(--fg-px));
-  font: 700 calc(16 * var(--fg-px)) / 1 'Redaction 35', serif;
-  color: var(--fg-crimson);
-  background: url('/models/fog/capolettera.png') 50% / 100% 100% no-repeat;
+  margin: 0 0.8rem 0 0;
+  /* Di una prima lettera non si può dire la misura: fino ai 38 texel del riquadro ci arrivano i margini interni. */
+  padding: calc(5 * var(--fg-px)) calc(7.5 * var(--fg-px)) calc(4.5 * var(--fg-px));
+  /* A questo corpo un quadretto del carattere è grande come un texel della carta. */
+  font: 700 calc(1000 / 35 * var(--fg-px)) / 1 'Redaction 35', serif;
+  color: var(--fg-cap);
 }
 .fg-text h3 {
   margin-top: 2.6rem;
-  padding-top: calc(12 * var(--fg-px));
   font: 700 2rem/1 'Redaction 35', 'Redaction', serif;
-  background: url('/models/fog/fregio.png') 0 0 / calc(72 * var(--fg-px)) no-repeat;
+}
+.fg-text h3::before {
+  content: '';
+  display: block;
+  width: calc(72 * var(--fg-px));
+  height: calc(7 * var(--fg-px));
+  margin: 0 0 calc(5 * var(--fg-px)) calc(-7 * var(--fg-px));
+  background: url('/models/fog/fregio.png') 0 0 / 100% 100%;
   image-rendering: pixelated;
 }
 .fg-pieces {
-  scroll-margin-top: 1.4rem;
+  scroll-margin-top: 0.2rem;
 }
 
+/* Ogni numero è contato per davvero: un segno a penna per cosa. Etichetta e numero stanno sulla stessa riga finché ci entrano, i segni sotto. */
 .fg-tally {
-  margin-top: 1.6rem;
-  max-width: 34rem;
+  margin-top: 2rem;
+  display: grid;
+  gap: 1.5rem;
 }
 .fg-tally > div {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.35rem 0;
-  border-bottom: var(--fg-px) dotted var(--fg-stain);
+  align-items: baseline;
+  column-gap: 1.2rem;
+  width: min(100%, calc(180 * var(--fg-px)));
 }
 .fg-tally dt {
   color: var(--fg-umber);
+  line-height: 2.1rem;
 }
+/* Il numero va a capo da solo; il conto, che sta nella stessa voce, prende tutta la riga dopo. */
 .fg-tally dd {
-  font: 700 1.45rem/1.1 'Redaction 35', 'Redaction', serif;
-  text-align: right;
+  display: contents;
+}
+.fg-tally dd span {
+  font: 700 1.9rem/2.1rem 'Redaction', serif;
+  font-variant-numeric: tabular-nums;
+}
+.fg-count {
+  flex: 0 0 100%;
+  height: auto;
+  margin-top: calc(2 * var(--fg-px));
+  fill: var(--fg-umber);
 }
 
 .fg-omens {
   display: grid;
-  gap: 1.5rem;
+  gap: 7.5rem;
+  padding: 1.6rem 0 4rem;
 }
+/* Ogni evento ha la sua mezza pagina: il disegno grande, il titolo accanto, il racconto sotto. Intanto la camera ci arriva. */
 .fg-omens li {
   display: grid;
-  grid-template-columns: calc(64 * var(--fg-draw)) 1fr;
-  column-gap: 1.2rem;
-  align-items: start;
-  --fg-draw: 2px;
+  grid-template-columns: auto 1fr;
+  column-gap: 1.6rem;
+  align-items: end;
+  --fg-draw: 4px;
 }
 .fg-omens li:nth-child(even) {
-  grid-template-columns: 1fr calc(64 * var(--fg-draw));
+  grid-template-columns: 1fr auto;
 }
 .fg-omens li:nth-child(even) .fg-drawing {
-  grid-column: 2;
+  order: 1;
+}
+/* Il disegno resta a texel interi: se la colonna si stringe perde un passo, e alla fine il titolo gli va sotto. */
+@container (max-width: 30rem) {
+  .fg-omens li {
+    --fg-draw: 3px;
+  }
+}
+@container (max-width: 23.5rem) {
+  .fg-omens li {
+    --fg-draw: 2px;
+    column-gap: 1.1rem;
+  }
+}
+@container (max-width: 18.5rem) {
+  .fg-omens li,
+  .fg-omens li:nth-child(even) {
+    grid-template-columns: 1fr;
+    row-gap: 0.8rem;
+  }
+  .fg-omens li:nth-child(even) .fg-drawing {
+    order: 0;
+  }
 }
 .fg-drawing {
-  grid-row: 1 / span 2;
   width: calc(64 * var(--fg-draw));
   height: calc(48 * var(--fg-draw));
   background: url('/models/fog/disegni.png') calc(var(--n) * -64 * var(--fg-draw)) 0 / auto 100%;
   image-rendering: pixelated;
 }
 .fg-omens h4 {
-  grid-row: 1;
-  font: 700 1.3rem/1.15 'Redaction', serif;
+  font: 700 1.85rem/1 'Redaction 35', 'Redaction', serif;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 .fg-omens p {
-  grid-row: 2;
-  margin-top: 0.25rem;
+  grid-column: 1 / -1;
+  order: 2;
+  margin-top: 1rem;
+  font-size: 1.2rem;
 }
 
 .fg-sights {
@@ -256,7 +368,7 @@
   padding: 0.9rem 0 0.4rem;
 }
 .fg-hands > div + div {
-  margin-top: 0.7rem;
+  margin-top: 0.9rem;
 }
 .fg-hands dt {
   font-weight: 700;
@@ -338,193 +450,4 @@
 .world[data-world='fog'] .ask input::placeholder {
   color: var(--fg-umber);
   opacity: 1;
-}
-
-/* ------------------------------------------------------------ la barra di pietra */
-
-.fg-eye {
-  --fotogramma: round(calc(4 + 3 * var(--sguardo, 0) - 4 * var(--taglio, 0)), 1);
-  width: calc(24 * var(--fg-px));
-  height: calc(14 * var(--fg-px));
-  background: url('/models/fog/occhio.png') calc(var(--fotogramma) * -24 * var(--fg-px)) 0 / auto 100%;
-}
-.fg-bar {
-  position: relative;
-  width: calc(90 * var(--fg-px));
-  height: calc(10 * var(--fg-px));
-  border-style: solid;
-  border-width: calc(4 * var(--fg-px));
-  border-image: url('/models/fog/barra.png') 4 fill / auto round;
-  box-sizing: content-box;
-  margin-top: calc(-1 * var(--fg-px));
-}
-.fg-bar::before,
-.fg-bar::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: calc(16 * var(--fg-px));
-  height: calc(22 * var(--fg-px));
-  translate: 0 -50%;
-  background: url('/models/fog/barra-sx.png') 0 0 / 100% 100%;
-}
-.fg-bar::before {
-  right: calc(100% + var(--fg-px));
-}
-.fg-bar::after {
-  left: calc(100% + var(--fg-px));
-  background-image: url('/models/fog/barra-dx.png');
-}
-.fg-bar i {
-  position: absolute;
-  inset: calc(2 * var(--fg-px)) 0;
-  background: url('/models/fog/barra-luce.png') 0 0 / auto 100%;
-  transform: scaleX(calc(1 - var(--anelli, 0)));
-  transform-origin: 0 50%;
-  transition: transform 700ms steps(9);
-}
-.fg-nodes {
-  display: flex;
-  gap: calc(5 * var(--fg-px));
-  margin-top: calc(2 * var(--fg-px));
-}
-.fg-nodes i {
-  --spezzato: clamp(0, var(--anelli, 0) * 7 - var(--n), 1);
-  position: relative;
-  width: calc(9 * var(--fg-px));
-  height: calc(9 * var(--fg-px));
-  background: url('/models/fog/nodo.png') 0 0 / 100% 100%;
-  opacity: calc(1 - 0.72 * var(--spezzato));
-  scale: calc(1 - 0.25 * var(--spezzato));
-  transition: opacity 500ms, scale 500ms;
-}
-
-/* ------------------------------------------------------------ comandi: lastre incise */
-
-.world[data-world='fog'] :is(.w-key, .fg-exit),
-.world[data-world='fog'] .ask .btn {
-  min-height: 2.9rem;
-  padding: 0.3rem 0.8rem;
-  border-style: solid;
-  border-width: calc(4 * var(--fg-px));
-  border-image: url('/models/fog/barra.png') 4 fill / auto round;
-  background: none;
-  color: var(--fg-ivory);
-  font: 700 1.1rem/1 'Redaction', serif;
-  image-rendering: pixelated;
-  cursor: pointer;
-}
-.world[data-world='fog'] .ask .btn {
-  box-shadow: none;
-  clip-path: none;
-  text-align: left;
-  line-height: 1.15;
-}
-.world[data-world='fog'] :is(.w-key, .fg-exit):is(:hover, [aria-pressed='true']),
-.world[data-world='fog'] .ask .btn:hover {
-  color: #ffb4b0;
-  filter: brightness(1.35);
-}
-.world[data-world='fog'] .w-key:active {
-  translate: 0 var(--fg-px);
-}
-.world[data-world='fog'] .w-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.fg-altar p {
-  font: italic 400 1.1rem/1.3 'Redaction', serif;
-  color: var(--fg-ivory);
-  background: #0b0a11c4;
-  padding: 0.25rem 0.8rem 0.35rem;
-}
-.world[data-world='fog'] :is(button, a, input):focus-visible {
-  outline: 3px solid var(--fg-ivory);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 7px #111318;
-}
-
-/* I due bottoni del sito diventano della stessa pietra. */
-.app[data-drawer='open']:has(.world[data-world='fog']) .hud-top .btn {
-  --face: #1d212b;
-  --label: #efe9dc;
-  border: 3px solid #4b5263;
-  border-radius: 0;
-}
-
-/* ------------------------------------------------------------ schermi stretti */
-
-@media (max-width: 1420px) and (min-aspect-ratio: 1/1) {
-  .world[data-world='fog'] .w-key {
-    padding: 0.3rem 0.45rem;
-  }
-}
-@media (max-width: 1250px) and (min-aspect-ratio: 1/1) {
-  .world[data-world='fog'] .w-key {
-    padding: 0.2rem 0.3rem;
-    font-size: 1rem;
-  }
-}
-@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
-  .fg-hud {
-    --fg-px: 2px;
-  }
-  /* La fila qui è più piccola, ma i comandi vanno su due righe. */
-  .fg-window {
-    inset-block: 6.4rem 8.6rem;
-  }
-  .world[data-world='fog'] {
-    font-size: 1.0625rem;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  .world[data-world='fog'] {
-    --fg-px: 2px;
-  }
-  .fg-window {
-    inset: 5rem 0 60%;
-  }
-  .fg-hud {
-    left: 50%;
-    top: 0.9rem;
-    --fg-px: 1.5px;
-  }
-  /* Al centro dello spazio tra Esci e i due bottoni del sito, non dello schermo. */
-  @media (max-width: 420px) {
-    .fg-hud {
-      left: calc(50% - 1rem);
-      --fg-px: 1.2px;
-    }
-  }
-  .fg-altar {
-    inset: 40% 0.5rem auto;
-    gap: 0.3rem;
-  }
-  .fg-altar p {
-    display: none;
-  }
-  .fg-sheet {
-    inset: calc(40% + 7.4rem) 0.4rem 0.4rem;
-  }
-  .world[data-open='false'] .fg-sheet {
-    transform: translateY(5rem) rotate(1.5deg);
-  }
-  .world[data-world='fog'] .w-key {
-    padding: 0.1rem 0.5rem;
-    font-size: 1rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fg-sheet,
-  .world[data-open='false'] .fg-sheet,
-  .fg-bar i,
-  .fg-nodes i {
-    transform: none;
-    transition: none;
-  }
-  .fg-bar i {
-    transform: scaleX(calc(1 - var(--anelli, 0)));
-  }
 }
