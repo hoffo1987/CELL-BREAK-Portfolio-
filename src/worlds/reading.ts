@@ -126,19 +126,26 @@ export function followReveals(scroller: HTMLElement, isCalm: boolean): () => voi
  */
 export function followCues(root: HTMLElement, onCue: (name: string | null) => void): () => void {
   let current: string | null = null;
-  const say = (target: EventTarget | null): void => {
-    const name = (target instanceof Element ? target.closest<HTMLElement>('[data-cue]')?.dataset.cue : null) ?? null;
+  /** Dove sta il mouse, o dove si è posato il dito l'ultima volta. */
+  let pointed: string | null = null;
+  const cueOf = (target: EventTarget | null): string | null => (target instanceof Element ? target.closest<HTMLElement>('[data-cue]')?.dataset.cue : null) ?? null;
+  const say = (name: string | null): void => {
     if (name === current) return;
     current = name;
     onCue(name);
   };
+  const point = (target: EventTarget | null): void => {
+    pointed = cueOf(target);
+    say(pointed);
+  };
   const stop = new AbortController();
   const { signal } = stop;
-  root.addEventListener('pointerover', (event) => event.pointerType !== 'touch' && say(event.target), { signal });
-  root.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && say(null), { signal });
-  root.addEventListener('click', (event) => (event as PointerEvent).pointerType === 'touch' && say(event.target), { signal });
-  root.addEventListener('focusin', (event) => say(event.target), { signal });
-  root.addEventListener('focusout', (event) => event.relatedTarget === null && say(null), { signal });
+  root.addEventListener('pointerover', (event) => event.pointerType !== 'touch' && point(event.target), { signal });
+  root.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && point(null), { signal });
+  root.addEventListener('click', (event) => (event as PointerEvent).pointerType === 'touch' && point(event.target), { signal });
+  root.addEventListener('focusin', (event) => say(cueOf(event.target)), { signal });
+  // Dopo un clic il pulsante perde il fuoco apposta (vedi `useShortcuts`): chi lo sta ancora indicando non ha smesso di farlo.
+  root.addEventListener('focusout', (event) => event.relatedTarget === null && say(pointed), { signal });
   return () => {
     stop.abort();
     say(null);

@@ -1,4 +1,4 @@
-import { createContext, type KeyboardEvent, type PointerEvent, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, type PointerEvent, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detectCapabilities } from '../capabilities/detectCapabilities';
 import { clamp } from '../engine/physics';
 import type { ArtifactType, ProjectShot } from '../types/project';
@@ -88,7 +88,8 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
 
   /** Ingrandisce tenendo fermo il punto sotto la mano. */
   const zoom = (scale: number, clientX = innerWidth / 2, clientY = innerHeight / 2): void => {
-    const box = stage.current!.getBoundingClientRect();
+    // Il posto della schermata, non la fila: quella si sposta di una larghezza a ogni schermata.
+    const box = picture().parentElement!.getBoundingClientRect();
     const v = view.current;
     const next = clamp(scale, 1, MAX_SCALE);
     const [px, py] = [clientX - box.left - box.width / 2, clientY - box.top - box.height / 2];
@@ -163,9 +164,19 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const latestZoom = useRef(zoom);
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'ArrowLeft') turn(-1);
+    else if (event.key === 'ArrowRight') turn(1);
+    else if (event.key === '+' || event.key === '=') zoom(view.current.scale * 1.5);
+    else if (event.key === '-') zoom(view.current.scale / 1.5);
+    else return;
+    event.preventDefault();
+  };
+
+  const latest = useRef({ zoom, onKey });
   useLayoutEffect(() => {
-    latestZoom.current = zoom;
+    latest.current = { zoom, onKey };
   });
   useEffect(() => {
     const element = stage.current!;
@@ -173,11 +184,20 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault();
       const pixels = event.deltaY * (event.deltaMode === 1 ? 32 : 1);
-      latestZoom.current(view.current.scale * Math.exp(-pixels * (event.ctrlKey ? 0.012 : 0.0024)), event.clientX, event.clientY);
+      latest.current.zoom(view.current.scale * Math.exp(-pixels * (event.ctrlKey ? 0.012 : 0.0024)), event.clientX, event.clientY);
+    };
+    // Con la schermata aperta le scorciatoie del sito dormono, anche quando il Tab oltre l'ultimo pulsante ha portato il fuoco fuori.
+    const onKeyEvent = (event: KeyboardEvent): void => {
+      event.stopPropagation();
+      if (event.type === 'keydown') latest.current.onKey(event);
     };
     element.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyEvent, true);
+    window.addEventListener('keyup', onKeyEvent, true);
     return () => {
       element.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyEvent, true);
+      window.removeEventListener('keyup', onKeyEvent, true);
       cancelAnimationFrame(glide.current);
     };
   }, []);
@@ -259,12 +279,16 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
     else if (!h.moved) touch(event);
   };
 
-  /** Un clic avvicina o allontana; col dito serve un doppio tocco. Fuori dall'immagine si chiude. */
+  /** Un clic avvicina o allontana; col dito serve un doppio tocco. Sulla schermata accanto, se si vede, ci si va. Fuori da tutte si chiude. */
   const touch = (event: PointerEvent): void => {
-    const box = picture().getBoundingClientRect();
-    const isInside = event.clientX > box.left && event.clientX < box.right && event.clientY > box.top && event.clientY < box.bottom;
-    if (!isInside) {
-      close();
+    const isUnder = (image: Element): boolean => {
+      const { left, right, top, bottom } = image.getBoundingClientRect();
+      return event.clientX > left && event.clientX < right && event.clientY > top && event.clientY < bottom;
+    };
+    if (!isUnder(picture())) {
+      const beside = [...stage.current!.querySelectorAll('img')].findIndex(isUnder);
+      if (beside < 0) close();
+      else turn(beside - index);
       return;
     }
     const isDouble = event.timeStamp - hand.current.lastTap < 320;
@@ -290,18 +314,6 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
     glide.current = requestAnimationFrame(step);
   };
 
-  const onKeyDown = (event: KeyboardEvent): void => {
-    // Con la schermata aperta le scorciatoie del sito dormono.
-    event.stopPropagation();
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'ArrowLeft') turn(-1);
-    else if (event.key === 'ArrowRight') turn(1);
-    else if (event.key === '+' || event.key === '=') zoom(view.current.scale * 1.5);
-    else if (event.key === '-') zoom(view.current.scale / 1.5);
-    else return;
-    event.preventDefault();
-  };
-
   return (
     <dialog
       ref={dialog}
@@ -310,8 +322,6 @@ function Lightbox({ shots, index: start, world, onClose }: Viewing & { world: Ar
       // Un clic sull'immagine non deve portare il fuoco fuori: i tasti servono qui.
       tabIndex={-1}
       aria-label="Schermata ingrandita"
-      onKeyDown={onKeyDown}
-      onKeyUp={(event) => event.stopPropagation()}
       onCancel={(event) => {
         event.preventDefault();
         close();

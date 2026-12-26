@@ -19,6 +19,8 @@ const GAZE = { stiffness: 42, damping: 13 };
 const LEAN = { orbit: 0.055, elevation: 0.032 };
 /** Il nome della posa di riposo tra i pesi. */
 const REST = '';
+/** Col movimento ridotto: per quanti secondi si deve leggere la stessa parte prima dello stacco. Scorrendo in fretta non sfila niente. */
+const SETTLE = 0.35;
 
 /**
  * La camera dentro un mondo. Parte dalla posa di riposo e va verso le inquadrature chiamate dalla parte che si legge,
@@ -38,6 +40,9 @@ export class Director {
   private marks: readonly ReadingMark[] = [];
   private world: World | null = null;
   private time = 0;
+  /** La parte che si sta leggendo col movimento ridotto, e da quanti secondi. */
+  private reading = REST;
+  private readingFor = 0;
 
   constructor(private readonly reducedMotion: boolean) {}
 
@@ -67,7 +72,8 @@ export class Director {
       this.weights.clear();
       this.scroll.snap(this.scroll.target);
     }
-    this.aim(world, dt, isNew);
+    if (this.reducedMotion) this.cut(world, dt, isNew);
+    else this.aim(world, dt, isNew);
     this.progress = this.scroll.step(dt);
 
     const { pose } = this;
@@ -98,7 +104,7 @@ export class Director {
       if (!weight) this.weights.set(name, (weight = new Spring(DOLLY)));
       weight.target += amount;
     };
-    if (!this.reducedMotion && shots) {
+    if (shots) {
       for (let i = this.marks.length - 1; i >= 0; i--) {
         const { shot, amount } = this.marks[i]!;
         if (amount <= 0) continue;
@@ -111,6 +117,20 @@ export class Director {
       if (isSnap) weight.snap(weight.target);
       else weight.step(dt);
     }
+  }
+
+  /** Col movimento ridotto la camera non viaggia: cambia inquadratura di netto, come voltando pagina, quando chi legge si ferma su una parte. */
+  private cut({ shots }: World, dt: number, isSnap: boolean): void {
+    let reading = REST;
+    for (const { shot, amount } of this.marks) if (amount > 0.5) reading = shots && shot in shots ? shot : REST;
+    this.readingFor = reading === this.reading ? this.readingFor + dt : 0;
+    this.reading = reading;
+    if (!isSnap && this.readingFor < SETTLE) return;
+    for (const [name, weight] of this.weights) weight.snap(name === reading ? 1 : 0);
+    if (this.weights.has(reading)) return;
+    const weight = new Spring(DOLLY);
+    weight.snap(1);
+    this.weights.set(reading, weight);
   }
 
   private add(shot: WorldShot | undefined, rest: Required<WorldView>, weight: number): void {

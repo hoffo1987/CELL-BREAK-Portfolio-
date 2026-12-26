@@ -323,7 +323,10 @@ export class CellBreakEngine {
       bodies: this.pivot,
       current: () => this.activeProject,
       signal: (name, value) => this.hooks.onWorldSignal(name, value),
-      emit: (event) => this.handleArtifactEvent(event),
+      emit: (event) => {
+        if (event.type !== 'control') this.handleArtifactEvent(event);
+        else if (this.active) this.updateControl(this.active.rig, event);
+      },
     });
     try {
       this.gpuTimer = new THREE.GPUTimer(this.renderer);
@@ -439,8 +442,11 @@ export class CellBreakEngine {
       // Il fotogramma di prima si congela adesso, che la scena è ancora la sua.
       if (isBreaking) this.frameBreak!.freeze(this.drawScene);
       if (!isTravelling && this.worlds?.world) this.leaveWorld(true);
-      previous?.rig.onLeave?.();
-      if (previous) previous.holder.visible = false;
+      // Chi torna indietro prima che il vicino sia pronto non se n'è mai andato.
+      if (previous && previous !== slot) {
+        previous.rig.onLeave?.();
+        previous.holder.visible = false;
+      }
       this.applyTheme();
       slot.holder.visible = true;
       this.active = slot;
@@ -1284,6 +1290,8 @@ export class CellBreakEngine {
       this.hub?.prepareDraw(realDt, onTwos);
     }
     this.particles?.update(dt, this.time);
+    // Le cose si spostano e cambiano nome anche sotto un puntatore fermo: quattro volte al secondo si guarda di nuovo.
+    if (onTwos && tick % 3 === 0) this.hoverPending ||= this.isHovering;
     this.updateHover();
     this.emitCallouts();
   }
