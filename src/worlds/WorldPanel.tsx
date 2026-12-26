@@ -116,7 +116,8 @@ export function WorldPanel({ open, isMute, project, controls, isFlat, isExploded
     const behavior = detectCapabilities().reducedMotion ? 'instant' : 'smooth';
     if (isExploded) {
       const pieces = scroller.querySelector<HTMLElement>('[data-pieces]');
-      if (!pieces) return;
+      // Dove i nomi stanno già accanto ai pezzi, nella scena, l'elenco è nascosto e la scheda resta ferma.
+      if (!pieces?.getClientRects().length) return;
       const margin = parseFloat(getComputedStyle(pieces).scrollMarginTop) + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
       const top = scroller.scrollTop + pieces.getBoundingClientRect().top - scroller.getBoundingClientRect().top - margin;
       const to = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));

@@ -81,6 +81,8 @@ export class WorldStage {
   private readonly building = new Map<string, Promise<Slot | null>>();
   /** Due immagini congelate, a turno: passando da un mondo all'altro si disegna in una mentre si legge l'altra. */
   private readonly snapshots = [frozenTarget(), frozenTarget()] as const;
+  /** Ciò che si legge al loro posto fuori dai passaggi: un pixel. */
+  private readonly blank = frozenTarget();
   /** Dove si prova un mondo appena costruito, senza toccare un passaggio in corso. */
   private readonly rehearsal = frozenTarget();
   private readonly progress = uniform(1);
@@ -231,7 +233,7 @@ export class WorldStage {
 
     const at = screenUV as unknown as Vec2Node;
     const { mask, front } = (world.wipe ?? slashWipe)(at, this.progress as unknown as FloatNode);
-    const frozen = texture(this.snapshots[0].texture, screenUV);
+    const frozen = texture(this.blank.texture, screenUV);
     const before = vec4(colorSpaceToWorking(vec4(frozen.rgb, 1), renderer.outputColorSpace).rgb, frozen.a);
     let final = mix(before, vec4(live, 1), mask.clamp(0, 1)) as unknown as Vec4Node;
     if (front) final = front.add(final.mul(float(1).sub(front.a))) as unknown as Vec4Node;
@@ -295,6 +297,12 @@ export class WorldStage {
     slot.frozen.value = target.texture;
   }
 
+  /** A passaggio finito nessuno guarda più le immagini congelate, che a schermo grande pesano decine di MB l'una: si lasciano andare. */
+  private thaw(): void {
+    for (const slot of this.slots.values()) slot.frozen.value = this.blank.texture;
+    for (const target of this.snapshots) target.setSize(1, 1);
+  }
+
   private drawInto(into: THREE.RenderTarget, draw: () => void): void {
     const { renderer } = this.options;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -343,6 +351,7 @@ export class WorldStage {
     const t = this.linear;
     this.progress.value = t * t * (3 - 2 * t);
     if (this.direction === -1 && t === 0) this.finishClose();
+    if (!this.isMoving) this.thaw();
   }
 
   update(frame: WorldFrame): void {
@@ -358,7 +367,7 @@ export class WorldStage {
     for (const slot of this.slots.values()) this.disposeSlot(slot);
     this.slots.clear();
     this.active = null;
-    for (const target of [...this.snapshots, this.rehearsal]) target.dispose();
+    for (const target of [...this.snapshots, this.blank, this.rehearsal]) target.dispose();
   }
 
   private disposeSlot({ world, surfaces, pipeline, scenePass }: Slot): void {
