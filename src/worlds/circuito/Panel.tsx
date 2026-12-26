@@ -19,9 +19,11 @@ const SHOT_PLACES = ['', 'podio', 'righe', 'libro'];
 /** IL CIRCUITO: la scheda è un rotolo di carta teso tra due rulli; ciò che succede lo stampa la telescrivente. */
 export function Panel({ project, controls, isExploded, dispatch, ask }: PanelProps) {
   const root = useRef<HTMLDivElement>(null);
-  const { form, ...tape } = useSignals(root);
-  const { night, power, paper } = tape;
+  const signals = useSignals(root);
   const isLive = controls.length > 0;
+  // Spegnendo il 3D gli ultimi valori della stanza restano scritti sulla scheda, ma non valgono più.
+  const { form, ...tape } = isLive ? signals : QUIET;
+  const { night, power, paper } = tape;
 
   return (
     // La carta si spegne appena arriva il buio, la notte un istante dopo: l'inchiostro deve schiarirsi insieme alla carta.
@@ -32,7 +34,8 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
       </ExitButton>
 
       <div className="ci-desk">
-        <Tape status={project.status} isApart={isExploded && isLive} {...tape} />
+        {/* Il nastro ricomincia: se no stamperebbe come comandi i valori che se ne vanno, o tornano, col 3D. */}
+        <Tape key={String(isLive)} status={project.status} isIdle={!isLive} isApart={isExploded && isLive} {...tape} />
         <Controls controls={controls} isExploded={isExploded} dispatch={dispatch} />
       </div>
 
@@ -66,7 +69,7 @@ export function Panel({ project, controls, isExploded, dispatch, ask }: PanelPro
             <section>
               <Wave emotion="riconosco" />
               <h3>Dentro il sito</h3>
-              <Rooms project={project} isLive={isLive} form={form} paper={paper} isLit={power === 2} />
+              <Rooms project={project} isLive={isLive} form={form} paper={paper} power={power} />
             </section>
 
             <section className="ci-pieces" data-pieces data-shot="pezzi">

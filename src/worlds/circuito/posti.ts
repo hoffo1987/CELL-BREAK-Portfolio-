@@ -175,7 +175,8 @@ const LOW_PLACES = withChanges({
 
 /** Il giro adatto a uno schermo: la sua larghezza divisa per l'altezza, e se è un telefono sdraiato. */
 export function placesFor(aspect: number, isLying: boolean): Places {
-  if (aspect < 0.95) return TALL_PLACES;
+  // La stessa soglia di `panel.css`: da qui in giù la scheda sta sotto alla scena.
+  if (aspect <= 1) return TALL_PLACES;
   if (isLying) return LOW_PLACES;
   // Più lo schermo è largo, più le onde si guardano di fronte e la carta in controluce da vicino: se no si vede dove cominciano.
   const more = Math.min(0.64, Math.max(0, aspect - 1.78));

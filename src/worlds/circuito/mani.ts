@@ -144,6 +144,8 @@ export function createHands({ camera, isCalm, strips, sheet, delivery, ignition,
   let angle = 0;
 
   const isIn = (place: PlaceName): boolean => share[place] > 0.5;
+  /** Il buio comincia prima di arrivare al tasto: fino ad allora la mano fa ciò che si fa nel posto di prima. */
+  const canIgnite = (): boolean => isIn('accensione') && ignition.phase === 'buio';
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1));
   const hit = new THREE.Vector3();
   /** La coccarda sotto alla mano, o −1. In `hit` resta il punto, a partire dal suo centro. */
@@ -169,7 +171,7 @@ export function createHands({ camera, isCalm, strips, sheet, delivery, ignition,
     }
     if (isIn('podio')) return medalAt(ray) >= 0 ? 'gira' : null;
     if (isIn('libro')) return ray.ray.intersectsBox(BOOK) ? 'sfoglia' : null;
-    if (ignition.phase === 'buio') return 'accendi';
+    if (canIgnite()) return 'accendi';
     under = strings.over(ray, margin);
     if (isIn('consegna') && delivery.isOut) return 'rispedisci';
     if (under < 0) return null;
@@ -241,7 +243,7 @@ export function createHands({ camera, isCalm, strips, sheet, delivery, ignition,
         if (!ray.ray.intersectsBox(BOOK)) return false;
         wheel = pages;
         gesture = 'sfoglia';
-      } else if (ignition.phase === 'buio') gesture = 'accendi';
+      } else if (canIgnite()) gesture = 'accendi';
       else {
         if (!strings.grab(ray, margin)) return false;
         gesture = 'carta';
@@ -317,6 +319,7 @@ export function createHands({ camera, isCalm, strips, sheet, delivery, ignition,
       const { tug } = strings;
       for (let k = 0; k < AXES.length; k++) {
         lean[k]!.target = tug ? tug[AXES[k]!] * 0.05 : 0;
+        if (isCalm) lean[k]!.snap(lean[k]!.target);
         lean[k]!.step(dt);
       }
       if (fuse >= 0) {

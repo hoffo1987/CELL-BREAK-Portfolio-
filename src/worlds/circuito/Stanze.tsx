@@ -15,12 +15,12 @@ import { PaperForm } from './Segni';
 interface RoomProps {
   text: string;
   project: ProjectEntry;
-  /** C'è la stanza in 3D: senza, i tasti fanno la loro parte solo qui. */
+  /** C'è l'oggetto in 3D: senza, le forme non si premono. */
   isLive: boolean;
   form: number;
-  /** La carta del foglio nella stanza, in `PAPERS`. */
+  /** Ciò che dice la stanza, come in `TapeState`: quando vale zero, il tasto risponde da sé. */
   paper: number;
-  isLit: boolean;
+  power: number;
 }
 
 const ROOMS: readonly { shot: string; Body: (props: RoomProps) => ReactNode }[] = [
@@ -70,7 +70,7 @@ function Forms({ text, isLive, form }: RoomProps) {
           return (
             <li key={name}>
               {isLive ? (
-                <button type="button" data-cue={detourCue(DETOURS[i]!)} data-qui={form === NAMED[i]} onClick={() => send('forma', i)}>
+                <button type="button" data-cue={detourCue(DETOURS[i]!)} aria-current={form === NAMED[i]} onClick={() => send('forma', i)}>
                   {strip}
                 </button>
               ) : (
@@ -142,9 +142,9 @@ const ORDINALS = ['la prima', 'la seconda', 'la terza', 'la quarta'];
 const PAPER_NAMES = ['A quadretti', 'A righe', 'Bianca'];
 
 /** Questa pagina è il foglio di cui parla, ed è lo stesso della stanza: la carta si sceglie per tutti e due. */
-function Sheet({ text, isLive, paper }: RoomProps) {
+function Sheet({ text, paper }: RoomProps) {
   const [own, setOwn] = useState(0);
-  const kind = PAPERS[isLive ? paper : own];
+  const kind = PAPERS[paper > 0 ? paper - 1 : own];
   const choose = (i: number): void => {
     setOwn(i);
     send('carta', i);
@@ -273,10 +273,10 @@ const FILM = 15;
 /** Una tacca: un arco dell'anello, con un po' d'aria fino a quella dopo. */
 const TICK = `M0-54A54 54 0 0 1 ${(54 * Math.sin((Math.PI * 2) / FILM - 0.1)).toFixed(2)} ${(-54 * Math.cos((Math.PI * 2) / FILM - 0.1)).toFixed(2)}`;
 
-/** Il tasto. Nella stanza la corrente parte da sola se nessuno preme: qui lo si sa da `isLit`. */
-function PowerKey({ text, isLive, isLit }: RoomProps) {
+/** Il tasto. Nella stanza la corrente parte da sola se nessuno preme: qui lo si sa da `power`. */
+function PowerKey({ text, power }: RoomProps) {
   const [isOn, setOn] = useState(false);
-  const isRunning = isLive ? isLit : isOn;
+  const isRunning = power > 0 ? power === 2 : isOn;
   return (
     <dd>
       <p>{text}</p>
@@ -285,7 +285,7 @@ function PowerKey({ text, isLive, isLit }: RoomProps) {
         className="ci-play ci-power"
         data-acceso={isRunning}
         onClick={() => {
-          setOn(!isOn);
+          setOn(!isRunning);
           send('accendi');
         }}
       >

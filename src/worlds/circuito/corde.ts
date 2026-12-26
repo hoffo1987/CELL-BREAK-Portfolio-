@@ -331,7 +331,7 @@ export class Strings {
     this.release();
     // Verso chi guarda e un po' in su, come se l'unghia l'avesse sollevata.
     this.kick(held, this.p.copy(this.up).multiplyScalar(0.4).addScaledVector(this.ahead, -0.5));
-    this.strips.strings[held]!.y = 1;
+    if (!this.isCalm) this.strips.strings[held]!.y = 1;
     return held;
   }
 

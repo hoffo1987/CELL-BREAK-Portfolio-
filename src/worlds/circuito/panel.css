@@ -465,6 +465,21 @@
   }
 }
 
+/* I telefoni più stretti: la quarta striscia uscirebbe dallo schermo. L'interruttore va a capo come le altre. */
+@media (max-width: 350px) {
+  .ci .w-controls {
+    gap: 0.3rem;
+  }
+  .ci .w-controls .w-key {
+    --side: 0.15rem;
+    font-size: 0.75rem;
+  }
+  .ci .w-key:first-child:not(:only-child) {
+    gap: 0.35rem;
+    min-width: 0;
+  }
+}
+
 /* Le durate le azzera già la base: qui si tolgono le entrate coi loro ritardi. */
 @media (prefers-reduced-motion: reduce) {
   .world[data-open] :is(.ci-sheet, .ci-roller-low, .ci-desk, .ci-title h2),

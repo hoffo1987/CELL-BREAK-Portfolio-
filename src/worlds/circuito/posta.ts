@@ -16,7 +16,8 @@ export const detourCue = (name: (typeof DETOURS)[number]): string => `posto-${na
 export const waveCue = (i: number): string => `onda-${i + 1}`;
 export const pieceCue = (partId: string): string => `pezzo-${partId}`;
 
-type Errand = 'forma' | 'carta' | 'accendi' | 'manda' | 'telo' | 'scintilla';
+export const ERRANDS = ['forma', 'carta', 'accendi', 'manda', 'telo', 'scintilla'] as const;
+type Errand = (typeof ERRANDS)[number];
 const line = new EventTarget();
 export const send = (errand: Errand, detail = 0): void => void line.dispatchEvent(new CustomEvent(errand, { detail }));
 export const onErrand = (errand: Errand, act: (detail: number) => void, signal: AbortSignal): void =>

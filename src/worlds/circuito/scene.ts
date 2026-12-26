@@ -13,7 +13,7 @@ import { createEnamel } from './marchio';
 import { Delivery, Ignition } from './momenti';
 import { createLens, paperBlind } from './obiettivo';
 import { createHall, createStuds, STANDS, STANDS_Z } from './podio';
-import { detourCue, DETOURS, onErrand, pieceCue, PLACE_NAMES, type PlaceName, waveCue } from './posta';
+import { detourCue, DETOURS, ERRANDS, onErrand, pieceCue, PLACE_NAMES, type PlaceName, waveCue } from './posta';
 import { placesFor, REST_ROOM, REST_SHOT, type Room, ROOM_FIELDS } from './posti';
 import { createBackdrop, createWindow } from './sfondo';
 import { createSeal } from './sigillo';
@@ -36,8 +36,6 @@ const WAVE_CUES = EMOTIONS.map((_, i) => waveCue(i));
 /** I comandi dell'oggetto che nei posti cambiano mestiere: il nodo ambra e i cerchi di carta. */
 const SWITCH = 'luce';
 const RINGS = 'forma';
-/** Che cosa fa il nodo ambra al tasto d'accensione. */
-const POWER_NAMES: Readonly<Record<Ignition['phase'], string | null>> = { fuori: null, buio: 'Accendi', acceso: 'Spegni' };
 /** Un campo di un'inquadratura; del punto guardato, una coordinata sola. */
 type Axis = 0 | 1 | 2;
 const read = (shot: Required<WorldShot>, field: keyof WorldShot, axis: Axis): number => (field === 'look' ? shot.look[axis] : shot[field]);
@@ -102,7 +100,7 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
   /** Quanto si è in ogni posto, dopo le deviazioni. */
   const share = Object.fromEntries(PLACE_NAMES.map((name) => [name, 0])) as Record<PlaceName, number>;
   const detours = DETOURS.map((name) => new Spring({ stiffness: 34, damping: 11.7 }, name === 'righe' ? 1 : 0));
-  /** Con «Cambia forma» si torna a guardare il fascio intero, finché non si passa a un'altra sezione. */
+  /** Con «Cambia forma» si torna a guardare il fascio intero, finché non si passa a un'altra sezione o si preme un tasto della scheda. */
   const free = new Spring({ stiffness: 34, damping: 11.7 });
   let section: PlaceName | null = null;
   /** La forma di cui si è premuto il nome: resta finché non se ne preme un altro o si passa oltre. */
@@ -113,7 +111,7 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
     strips.dye(from, to);
     if (to === FORM.festa) uniforms.age.value = burstAge;
   });
-  /** La carta del foglio, in `PAPERS`. */
+  /** La carta del foglio, in `PAPERS`. La scheda può sceglierla anche prima che si entri: si azzera uscendo. */
   let paper = 0;
   /** Secondi da quando si è premuto «Cambia forma». */
   let sinceCommand = 9;
@@ -224,9 +222,11 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
   onErrand('manda', hands.resend, line.signal);
   onErrand('telo', hands.whirl, line.signal);
   onErrand('scintilla', hands.spark, line.signal);
+  // Dopo «Cambia forma» si guarda il fascio intero: qualunque tasto della scheda riporta al posto, dove la risposta si vede.
+  for (const errand of ERRANDS) onErrand(errand, () => void (free.target = 0), line.signal);
 
   /** Un valore si dice alla scheda solo quando cambia: ogni volta il browser rifà i conti dello stile. */
-  const said = new Map<string, number>();
+  const said = new Map<`--${string}`, number>();
   const tell = (name: `--${string}`, value: number): void => {
     if (said.get(name) === value) return;
     said.set(name, value);
@@ -259,7 +259,6 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
 
   const reset = (): void => {
     said.clear();
-    paper = 0;
     uniforms.bare.value.setScalar(0);
     front = state.night ? NIGHT_REACH.far : 0;
     level = state.night ? 1 : 0;
@@ -283,13 +282,12 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
     tell('--spinte', pushes);
     tell('--posto', 0);
     tell('--tasto', 0);
-    tell('--foglio', 0);
+    tell('--foglio', paper + 1);
   };
-  /** L'oggetto torna come l'ha lasciato il motore: fuori dal mondo il marchio sta al centro e intero. */
+  /** Alla scheda non si dice più niente: ogni valore torna a zero, com'è quando la stanza non c'è. */
   const letGo = (): void => {
-    rig.root.position.setScalar(0);
-    rig.root.scale.setScalar(1);
-    signal('--notte', 0);
+    paper = 0;
+    for (const name of said.keys()) tell(name, 0);
     nameSwitch(hourName);
     letTouchRings(true);
   };
@@ -394,6 +392,11 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
     onTap: hands.onTap,
     onEnter: reset,
     onLeave: letGo,
+    release() {
+      // Fuori da questa scena il marchio sta al centro e intero.
+      rig.root.position.setScalar(0);
+      rig.root.scale.setScalar(1);
+    },
     update({ dt, explode, pointer, shot, cue, aside }) {
       const moving = reducedMotion ? 0 : dt;
       clock += moving;
@@ -444,14 +447,19 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
       }
       delivery.update(share.consegna, dt);
       ignition.update(share.accensione, dt);
-      nameSwitch(POWER_NAMES[ignition.phase] ?? hourName);
+      // Il buio comincia prima di arrivare al tasto e finisce dopo: il nodo ambra cambia mestiere solo quando si è lì.
+      const isAtKey = share.accensione > 0.5;
+      nameSwitch(!isAtKey ? hourName : ignition.phase === 'buio' ? 'Accendi' : 'Spegni');
       presence.fill(0);
       for (const name of PLACE_NAMES) {
         rest -= share[name];
         presence[name === 'consegna' && delivery.isOut ? FORM.festa : places[name].form]! += share[name];
       }
       rest = Math.max(0, rest);
-      presence[REST_FORMS[form]!]! += rest;
+      // Chi preme il nome del vortice vuole il vortice, anche se a riposo la carta ha cambiato forma.
+      const vortex = Math.min(rest, lines * detours[DETOURS.indexOf('riposo')]!.value);
+      presence[FORM.vortice]! += vortex;
+      presence[REST_FORMS[form]!]! += rest - vortex;
       if (reducedMotion) journey.snap(strongest(presence));
       else journey.update(presence, dt, sinceCommand < TRIP + 0.1 ? 1 : 1.35);
       uniforms.from.value = journey.from;
@@ -470,10 +478,7 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
       tell('--tasto', ignition.phase === 'buio' && ignition.blackout < 0.4 ? 0 : Ignition.PHASES.indexOf(ignition.phase));
 
       // ---- le parole indicano le cose
-      for (let i = 0; i < loud.length; i++) {
-        loud[i]!.target = cue === WAVE_CUES[i] || hands.wave === i ? 1 : 0;
-        uniforms.loud.value.setComponent(i, loud[i]!.step(dt));
-      }
+      for (let i = 0; i < loud.length; i++) uniforms.loud.value.setComponent(i, drive(loud[i]!, cue === WAVE_CUES[i] || hands.wave === i ? 1 : 0, dt));
       // Da vicino, e attaccata al cavo, la spinta è solo un sussulto: coi suoi giri la piastra nasconderebbe la corrente.
       const tie = share.accensione + share.retro;
       for (const { part, body, cue: name, lift } of pieces) {
@@ -499,14 +504,14 @@ function createWorld({ project, rig, camera, reducedMotion, signal, emit }: Worl
       const sink = reducedMotion ? 1 : dt / SINK;
       bare.value.x += clamp((paper > 0 ? 1 : 0) - bare.value.x, -sink, sink);
       bare.value.y += clamp((paper > 1 ? 1 : 0) - bare.value.y, -sink, sink);
-      tell('--foglio', paper);
+      tell('--foglio', paper + 1);
       hall.update(share.podio);
 
       // ---- giorno e notte. La notte si allarga dal nodo ambra, che è l'interruttore
       if (state.night !== node) {
         node = state.night;
         // Al buio lo stesso nodo accende la corrente, e l'ora del resto della visita rimane quella di prima.
-        if (ignition.phase === 'fuori') isNight = !isNight;
+        if (!isAtKey) isNight = !isNight;
         else ignition.toggle();
       }
       const goal = isNight || ignition.isNight ? NIGHT_REACH.far : 0;

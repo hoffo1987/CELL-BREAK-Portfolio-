@@ -18,9 +18,12 @@ const PLACE_LINES: readonly Line[] = [
 /** Il foglio si chiama come la carta che gli si è scelta, nell'ordine di `PAPERS`. */
 const SHEET_PLACE = PLACE_NAMES.indexOf('foglio') + 1;
 const SHEETS = ['foglio a quadretti', 'foglio a righe', 'foglio bianco'];
+/** In cima, prima di mettersi a leggere. */
+const REST = 'tocca la carta o il nodo ambra';
 /** Smontato, la stanza mostra i pezzi dovunque si sia arrivati a leggere. */
 const APART: Line = ['marchio a pezzi', 'tocca un nome'];
-/** Acceso il tasto, lo stesso nodo spegne. */
+/** Acceso il tasto, lo stesso nodo spegne. Solo lì: appena fuori è già di nuovo quello del giorno e della notte. */
+const KEY_PLACE = PLACE_NAMES.indexOf('accensione') + 1;
 const LIT: Line = ['acceso', 'ripremi il nodo ambra'];
 /** Le tre forme del comando «Cambia forma». */
 const FOLDS = ['vortice', 'coccarde', 'stelle filanti'];
@@ -37,12 +40,12 @@ export interface TapeState {
   place: number;
   /** Il tasto d'accensione: 0 = altrove, 1 = buio, 2 = acceso. */
   power: number;
-  /** La carta del foglio, in `PAPERS`. */
+  /** La carta del foglio nella stanza, contando da 1 nell'ordine di `PAPERS`: 0 = la stanza non c'è. */
   paper: number;
 }
 
-/** Il nastro della telescrivente: stampa ciò che si fa all'oggetto, poi torna a dire dove si è. */
-export function Tape({ status, isApart, night, fold, pushes, place, power, paper }: TapeState & { status: string; isApart: boolean }) {
+/** Il nastro della telescrivente: stampa ciò che si fa all'oggetto, poi torna a dire dove si è. Senza 3D non c'è niente da toccare: `isIdle`, e dice lo stato. */
+export function Tape({ status, isIdle, isApart, night, fold, pushes, place, power, paper }: TapeState & { status: string; isIdle: boolean; isApart: boolean }) {
   const [event, setEvent] = useState<Line | null>(null);
   const seen = useRef({ night, fold, pushes, place });
   useEffect(() => {
@@ -61,8 +64,8 @@ export function Tape({ status, isApart, night, fold, pushes, place, power, paper
     return () => clearTimeout(timer);
   }, [event]);
 
-  const [name, hint] = event ?? (isApart ? APART : power === 2 ? LIT : PLACE_LINES[place - 1]) ?? ['circuito', status];
-  const command = !event && !isApart && place === SHEET_PLACE ? SHEETS[paper]! : name;
+  const [name, hint] = event ?? (isApart ? APART : power === 2 && place === KEY_PLACE ? LIT : PLACE_LINES[place - 1]) ?? ['circuito', isIdle ? status : REST];
+  const command = !event && !isApart && place === SHEET_PLACE ? SHEETS[paper - 1]! : name;
   const text = `${command}: ${hint}`;
   const [typed, setTyped] = useState(text.length);
   useEffect(() => {

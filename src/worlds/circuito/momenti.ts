@@ -43,7 +43,8 @@ export class Delivery {
       return;
     }
     if (presence > 0.5) this.clock += this.isCalm ? Delivery.FUSE + dt : dt;
-    this.roll = ease(this.clock, 0.15, 1.7);
+    // Rispedendo, il rullo si riapre in meno di un secondo: la camera si inclina con lui, e di colpo farebbe uno scatto.
+    this.roll = Math.max(ease(this.clock, 0.15, 1.7), this.roll - dt * 1.2);
     if (!this.isOut && this.clock > Delivery.FUSE) {
       this.isOut = true;
       this.recoil.target = 1;

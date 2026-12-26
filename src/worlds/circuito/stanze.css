@@ -99,7 +99,7 @@
   outline-offset: -6px;
 }
 /* La forma che la carta ha adesso è di smalto. */
-.ci-forms button[data-qui='true'] {
+.ci-forms button[aria-current='true'] {
   background: linear-gradient(100deg, #0c7f70, #07423d);
   color: #fff;
 }
@@ -118,7 +118,7 @@
 .ci-form path:nth-child(3n + 2) {
   stroke: var(--ci-copper);
 }
-.ci-forms button[data-qui='true'] path:nth-child(3n + 2) {
+.ci-forms button[aria-current='true'] path:nth-child(3n + 2) {
   stroke: #f2b277;
 }
 /* Indicandola, le dodici strisce del disegno si stendono una dopo l'altra. */

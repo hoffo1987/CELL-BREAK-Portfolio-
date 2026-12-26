@@ -114,8 +114,7 @@ export function createSheet(light: Light, { polished }: Enamel, words: THREE.Tex
   // ---------------------------------------------------------------- la carta: il foglio e due bozze sotto
   const vPage = varyingProperty('vec3', 'vFoglio');
   const vUp = varyingProperty('vec3', 'vFoglioSu');
-  const sheetMetal = varyingProperty('float', 'vFoglioRame');
-  const page = matteMaterial({ through: float(0.4) as unknown as FloatNode, metal: sheetMetal as unknown as FloatNode });
+  const page = matteMaterial({ through: float(0.4) as unknown as FloatNode });
   const COPIES = 3;
   page.positionNode = Fn(() => {
     const at = attribute<'vec3'>('position', 'vec3');
@@ -182,10 +181,10 @@ export function createSheet(light: Light, { polished }: Enamel, words: THREE.Tex
     const [c, s] = [Math.cos(PHOTO.turn), Math.sin(PHOTO.turn)];
     const x = local.x.mul(c).sub(local.y.mul(s)).add(px(PHOTO.col)).toVar();
     const z = local.x.mul(s).add(local.y.mul(c)).add(pz(PHOTO.row)).toVar();
-    // La stampa tende a riarrotolarsi: i due lati corti restano sollevati.
-    const curl = local.x.div(halfW).pow(4).mul(0.16).mul(isTape.oneMinus()).toVar();
+    // La stampa tende a riarrotolarsi: i due lati corti restano sollevati. Non `pow`: a sinistra la base è negativa, e lì non è definito.
+    const curl = local.x.div(halfW).pow4().mul(0.16).mul(isTape.oneMinus()).toVar();
     vPrint.assign(vec3(at.x, at.y, isTape));
-    vPrintUp.assign(normalize(vec3(local.x.div(halfW).pow(3).mul(-0.36).mul(isTape.oneMinus()), 1, 0)));
+    vPrintUp.assign(normalize(vec3(local.x.div(halfW).pow3().mul(-0.36).mul(isTape.oneMinus()), 1, 0)));
     return vec3(x, sheetLift(withNodes, F(x), F(z)).add(curl).add(PAGE_Y + 0.085).add(isTape.mul(0.03)), z).mul(K);
   })() as unknown as Vec3Node;
   const face = vec2(vPrint.x.mul(0.545).add(0.5), vPrint.y.mul(0.6).add(0.47).oneMinus());
@@ -263,6 +262,9 @@ export function createSheet(light: Light, { polished }: Enamel, words: THREE.Tex
       hand.start(at.x, at.z);
     },
     draw(at: THREE.Vector3): void {
+      // Uscita dal bordo e rientrata, la mano comincia un altro tratto.
+      if (!isHeld) hand.start(at.x, at.z);
+      isHeld = true;
       goal.copy(at);
       hand.add(at.x, at.z);
     },
