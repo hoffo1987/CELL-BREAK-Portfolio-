@@ -382,8 +382,12 @@ export class WorldStage {
     // Il renderer si tiene ogni mesh disegnata finché non è lei a dire che ha finito.
     world.environment.traverse((object) => object.dispose());
     for (const material of surfaces) material.dispose();
+    // Lo sfondo lo disegna su una sfera sua, e la butta solo quando lo dice il nodo dello sfondo.
+    if (!(world.background instanceof THREE.Color)) world.background.dispose();
     pipeline.dispose();
     scenePass.dispose();
+    // Di ogni risorsa si segna chi l'ha chiesta: quelle in comune terrebbero in vita la scena di un mondo che non c'è più.
+    for (const resource of this.options.renderer.info.resources) resource.creator = null;
   }
 }
 
