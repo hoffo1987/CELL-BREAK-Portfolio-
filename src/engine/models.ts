@@ -10,9 +10,13 @@ let loader: Promise<GLTFLoader> | null = null;
 
 /** Loader e decompressore si scaricano con il primo modello, non con il sito. */
 function getLoader(): Promise<GLTFLoader> {
-  loader ??= Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]).then(
-    ([gltf, meshopt]) => new gltf.GLTFLoader().setMeshoptDecoder(meshopt.MeshoptDecoder),
-  );
+  loader ??= Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')])
+    .then(([gltf, meshopt]) => new gltf.GLTFLoader().setMeshoptDecoder(meshopt.MeshoptDecoder))
+    .catch((error: unknown) => {
+      // Come per i modelli: un download fallito non resta in memoria.
+      loader = null;
+      throw error;
+    });
   return loader;
 }
 

@@ -65,12 +65,15 @@ const CURSOR = { press: 'pointer', hold: 'pointer', 'drag-y': 'ns-resize' } as c
 const SLASH_SPEED = 0.7;
 /** Per quanto la nota dice che il gesto era giusto ma lento. */
 const SLOW_MS = 2600;
-/** Se il palco si è visto almeno per questo tempo, la grafica gliel'ha tolta il sistema: succede alle schede lasciate in secondo piano, soprattutto sul telefono. */
+/** Se il palco si è visto almeno per questo tempo, la grafica gliel'ha tolta il sistema. */
 const SETTLED_MS = 10_000;
-/** Dopo tante ripartenze la scheda grafica non ce la fa davvero: si resta in 2D. */
+/** L'avviso che il sistema si è ripreso la grafica può arrivare quando la pagina è già tornata davanti: entro tanti millisecondi vale lo stesso. */
+const AWAY_MS = 3000;
+/** Tante ripartenze in così poco tempo: la scheda grafica non ce la fa davvero, si resta in 2D. */
 const MAX_RESTARTS = 3;
+const RESTARTS_MS = 180_000;
 
-/** Con che tecnologia parte il motore, e quante volte è già ripartito. */
+/** Con che tecnologia parte il motore, e che numero ha questo tentativo: ognuno vuole un canvas nuovo. */
 interface Attempt {
   turn: number;
   forceWebGL: boolean;
@@ -111,6 +114,10 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
   const [isSlow, setSlow] = useState(false);
   /** Da quando il palco si vede. */
   const seenSince = useRef(Infinity);
+  /** L'ultima volta che la pagina è andata in secondo piano o ne è tornata. */
+  const awayAt = useRef(-Infinity);
+  /** Quando il palco è ripartito, nelle ultime volte. */
+  const restarts = useRef<number[]>([]);
   /** `?gl` è un interruttore di diagnosi. */
   const [attempt, setAttempt] = useState<Attempt>(() => ({ turn: 0, forceWebGL: new URLSearchParams(location.search).has('gl') }));
 
@@ -121,6 +128,14 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
   useEffect(() => {
     seenSince.current = ready ? performance.now() : Infinity;
   }, [ready]);
+
+  useEffect(() => {
+    const onChange = (): void => {
+      awayAt.current = performance.now();
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
 
   /** Il punto sul palco, anche quando la tavola indice lo ha rimpicciolito in una vignetta. */
   const point = (event: { clientX: number; clientY: number }): [number, number] => {
@@ -161,11 +176,15 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
       // Un canvas senza più contesto diventa un rettangolo bianco sopra a tutto.
       canvas.current!.hidden = true;
       setHover(null);
-      const hasHeld = performance.now() - seenSince.current > SETTLED_MS;
-      if (turn < MAX_RESTARTS && (wasWebGpu || hasHeld)) {
+      const now = performance.now();
+      // Il palco aveva retto, o la pagina era in secondo piano: la grafica gliel'ha tolta il sistema.
+      const wasTaken = now - seenSince.current > SETTLED_MS || document.hidden || now - awayAt.current < AWAY_MS;
+      restarts.current = restarts.current.filter((at) => now - at < RESTARTS_MS);
+      if (restarts.current.length < MAX_RESTARTS && (wasWebGpu || wasTaken)) {
+        restarts.current.push(now);
         latest.current.onRestart(error);
-        // Chi è caduto subito con WebGPU riprova con WebGL2, chi aveva retto riparte com'era.
-        stopWaiting = whenSeen(() => setAttempt({ turn: turn + 1, forceWebGL: forceWebGL || !hasHeld }));
+        // Chi è caduto subito con WebGPU riprova con WebGL2, gli altri ripartono com'erano.
+        stopWaiting = whenSeen(() => setAttempt({ turn: turn + 1, forceWebGL: forceWebGL || !wasTaken }));
       } else latest.current.onFailure(error);
     };
 

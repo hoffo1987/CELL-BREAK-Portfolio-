@@ -472,7 +472,8 @@ export class SetKit {
   dispose(): void {
     this.root.traverse((object) => {
       if (object instanceof THREE.Mesh) object.geometry.dispose();
-      if (object instanceof THREE.InstancedMesh) object.dispose();
+      // Il materiale dipinto è di tutti e resta: senza questo il renderer terrebbe la mesh, e da lei tutto il set.
+      object.dispose();
     });
     this.root.removeFromParent();
     for (const material of this.owned) this.materials.forget(material);

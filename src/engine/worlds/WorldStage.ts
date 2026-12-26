@@ -364,6 +364,8 @@ export class WorldStage {
   private disposeSlot({ world, surfaces, pipeline, scenePass }: Slot): void {
     world.environment.removeFromParent();
     world.dispose();
+    // Il renderer si tiene ogni mesh disegnata finché non è lei a dire che ha finito.
+    world.environment.traverse((object) => object.dispose());
     for (const material of surfaces) material.dispose();
     pipeline.dispose();
     scenePass.dispose();

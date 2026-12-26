@@ -11,6 +11,8 @@ const HEIGHT = 200;
 const DRYING = 0.34;
 /** Raggio del pennello, in altezze di schermo. */
 const RADIUS = 0.085;
+/** Se il palco non dipinge da tanti millisecondi, il puntatore è andato altrove: dentro un mondo, o col 3D spento. */
+const AWAY_MS = 1000;
 
 export class PaintTrail {
   private readonly targets: [THREE.RenderTarget, THREE.RenderTarget];
@@ -30,6 +32,7 @@ export class PaintTrail {
   private hasStarted = false;
   /** Secondi da quando il pennello ha toccato il foglio: dopo un po' è tutto asciutto e non si disegna più nulla. */
   private idle = 0;
+  private paintedAt = 0;
 
   constructor(
     private readonly renderer: THREE.WebGPURenderer,
@@ -96,6 +99,10 @@ export class PaintTrail {
 
   /** Restituisce vero se la texture è cambiata: chi la usa deve rileggerla da `texture`. */
   update(dt: number): boolean {
+    const now = performance.now();
+    // Al ritorno si riparte da dove si è, senza una striscia dritta da dove si era.
+    if (now - this.paintedAt > AWAY_MS) this.at.copy(this.next);
+    this.paintedAt = now;
     const moved = this.hasStarted ? this.at.distanceTo(this.next) : 0;
     const drop = this.drops.shift();
     if (drop) this.drop.value.copy(drop);

@@ -649,6 +649,11 @@ export class CellBreakEngine {
     return new Promise((done) => this.watchers.push({ frames: 2, done }));
   }
 
+  /** Il palco si ferma: chi aspetta un fotogramma non lo vedrà, e non deve restare lì. */
+  private releaseWatchers(): void {
+    for (const { done } of this.watchers.splice(0)) done();
+  }
+
   private notifyDrawn(): void {
     for (let i = this.watchers.length - 1; i >= 0; i--) {
       const watcher = this.watchers[i]!;
@@ -737,8 +742,11 @@ export class CellBreakEngine {
     this.hooks.onWorld(false);
   }
 
-  /** Il mondo non si vede più: la camera è già dove la base la vuole. */
-  private readonly settleHub = (): void => this.updateFraming(true);
+  /** Il mondo non si vede più: la camera è già dove la base la vuole. Se intanto si è scelto un progetto ancora da scaricare, il posto si libera adesso. */
+  private readonly settleHub = (): void => {
+    this.updateFraming(true);
+    if (this.activeProject && !this.factories.has(this.activeProject.artifact)) this.catchUp();
+  };
 
   /** Disegna la base com'è a riposo, mentre in scena c'è ancora un mondo: serve per il fotogramma congelato dell'uscita. */
   private readonly drawHub = (): void => {
@@ -866,7 +874,7 @@ export class CellBreakEngine {
       this.hooks.onCallouts([], 0, this.calloutBounds);
       this.stats.fps = 0;
       this.stats.gpuMs = null;
-      for (const { done } of this.watchers.splice(0)) done();
+      this.releaseWatchers();
     } else if (this.ready) {
       // Mentre il palco era fermo il pannello può essersi aperto o chiuso.
       if (!this.wantsWorld) this.leaveWorld(true);
@@ -1483,6 +1491,7 @@ export class CellBreakEngine {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.releaseWatchers();
     for (const slot of this.rigs.values()) {
       slot.rig.dispose();
       slot.holder.removeFromParent();

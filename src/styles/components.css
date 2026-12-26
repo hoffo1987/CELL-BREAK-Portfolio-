@@ -201,8 +201,8 @@
   font-size: 0.95rem;
   padding: 0.3rem 0.7rem;
   white-space: nowrap;
+  /* Niente will-change: sopra a un mondo, nelle finestre strette, Chromium lasciava nera la cima della scena. */
   pointer-events: none;
-  will-change: transform;
 }
 /* Un filo chiaro la stacca dalle strisce nere dei comandi. Nei mondi ha la carta del suo progetto. */
 .app[data-drawer='closed'] .stage-tip {

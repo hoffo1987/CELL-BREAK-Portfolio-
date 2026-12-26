@@ -5,6 +5,7 @@ import type { AudioBands } from '../artifacts/types';
 import type { CelMaterials } from '../celPipeline';
 import { linearToOklch, oklchToLinear, recede, slotIndex } from '../palette';
 import { clamp, Spring } from '../physics';
+import { REST_TAN } from '../rest';
 import { atStretch, CAP, STRETCH_MAX, STRETCH_MIN, wildness } from './fit';
 import { type GlyphFile, Letters } from './letters';
 import { composeAround, type TitlePlace } from './shadow';
@@ -167,8 +168,8 @@ export class TitleRig {
   private compose(project: ProjectEntry, place: TitlePlace, isNew: boolean): void {
     const { box, screen, framing } = place;
     const isWild = project.mode === 'bsides';
-    // Dai pixel della pagina al piano del titolo, visto dalla camera a riposo.
-    const unit = (2 * (framing.distance + TITLE_DEPTH) * this.materials.uniforms.tanHalfFov.value) / screen.height;
+    // Dai pixel della pagina al piano del titolo, visto dalla camera a riposo: adesso può avere addosso il colpo di zoom del cambio, o l'obiettivo di un mondo.
+    const unit = (2 * (framing.distance + TITLE_DEPTH) * REST_TAN) / screen.height;
     this.root.position.set(framing.x + (box.left + box.width / 2 - screen.width / 2) * unit, framing.y - (box.top + box.height / 2 - screen.height / 2) * unit, -TITLE_DEPTH);
     const fitted = composeAround(project, place, this.letters.measure);
     const before = this.all.map(({ char }) => char).join('');
@@ -249,8 +250,7 @@ export class TitleRig {
   }
 
   private rebuild(): void {
-    this.mesh?.geometry.dispose();
-    this.mesh?.removeFromParent();
+    this.scrap();
     this.mesh = new THREE.Mesh(this.letters.build(this.all.map((letter) => letter.char)), this.material);
     this.mesh.name = 'titolo:lettere';
     this.mesh.frustumCulled = false;
@@ -398,7 +398,7 @@ export class TitleRig {
         letter.slam.step(dt);
         // Atterrando la lettera si schiaccia e scuote le vicine.
         if (wasFar && letter.slam.value >= 0.96 && letter.slam.target === 1) letter.rise.kick(-6);
-        const band = audio.live ? audio.spectrum[Math.min(15, Math.floor((i / line.letters.length) * 16))]! : 0;
+        const band = audio.live && !this.reducedMotion ? audio.spectrum[Math.min(15, Math.floor((i / line.letters.length) * 16))]! : 0;
         letter.rise.target = wants[i]! * 0.05 + band * 0.09;
         letter.stretch.step(dt);
         letter.rise.step(dt);
@@ -446,8 +446,15 @@ export class TitleRig {
     for (; index < MAX_LETTERS; index++) this.place[index]!.z = 0;
   }
 
-  dispose(): void {
+  /** Il renderer si tiene ogni mesh disegnata finché non è lei a dire che ha finito. */
+  private scrap(): void {
     this.mesh?.geometry.dispose();
+    this.mesh?.dispose();
+    this.mesh?.removeFromParent();
+  }
+
+  dispose(): void {
+    this.scrap();
     this.material.dispose();
     this.root.removeFromParent();
   }

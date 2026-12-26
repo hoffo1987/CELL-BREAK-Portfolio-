@@ -19,8 +19,11 @@ import type { TitlePlace } from './title/shadow';
  * e la pennellata del puntatore. Il motore gli dice solo quale progetto mostrare e quanto tempo è passato.
  */
 
-/** Set tenuti pronti: quello in scena, i vicini e gli ultimi visti. Dalla tavola indice si salta da uno all'altro in fretta. */
-const KEEP = { phone: 4, desk: 8 };
+/**
+ * Set tenuti pronti: tutti, o sul telefono quanti ne ha il lato più lungo. Con un posto in meno, girando in tondo il prossimo è sempre
+ * quello appena buttato. Uno pesa 2-3 MB, ricostruirlo ferma la pagina per decine di millisecondi.
+ */
+const KEEP = { phone: 9, desk: 14 };
 const SHADOW_SIZE = 512;
 /** Metà lato della fetta di mondo vista dalla luce: ci sta l'oggetto anche smontato. */
 const SHADOW_REACH = 3.4;
@@ -272,7 +275,6 @@ export class HubStage {
     this.frameCut(true);
   }
 
-  /** Rimette il titolo 3D dove la pagina ha il suo `h1`, visto dalla camera a riposo. */
   /** Dove stanno menu e presentazione: lì il disegno a gesso si cancella, e il testo ha il suo posto. */
   keepClear(gap: HubGap | null, { width, height }: Screen): void {
     this.hasText = gap !== null;
@@ -281,6 +283,7 @@ export class HubStage {
     this.options.materials.uniforms.wiped.value.set(menu ? menu.edge / width : -1, menu ? menu.top / height : 2, brief.edge / width, brief.top / height);
   }
 
+  /** Rimette il titolo 3D dove la pagina ha il suo `h1`, visto dalla camera a riposo. */
   layoutTitle(place: TitlePlace | null): void {
     if (this.wanted) this.title.set(this.wanted, place);
   }
@@ -378,8 +381,13 @@ export class HubStage {
     this.gaze.y = this.gazeY.step(realDt);
     this.left.step(realDt);
     this.right.step(realDt);
-    this.open.target = this.isIndexed || (this.since < REVEAL && this.active) ? 1 : 0;
-    this.open.step(realDt);
+    const isOpen = this.isIndexed || (!reducedMotion && this.since < REVEAL && this.active !== null);
+    // Con meno movimento la fascia non si spalanca a ogni arrivo, e con la tavola indice cambia di netto.
+    if (reducedMotion) this.open.snap(isOpen ? 1 : 0);
+    else {
+      this.open.target = isOpen ? 1 : 0;
+      this.open.step(realDt);
+    }
     const open = clamp(this.open.value, 0, 1);
     // Smontando l'oggetto la fascia si allarga: servono spazio e luce per i pezzi.
     const apart = clamp(frame.explode, 0, 1) * 0.12 * this.aspect;
