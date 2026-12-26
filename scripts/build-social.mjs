@@ -40,10 +40,13 @@ if (isAll || args.includes('--icons')) {
 }
 
 if (isAll || args.includes('--social')) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  // Col movimento ridotto le vignette sono già inchiostrate: altrimenti la foto le coglie a metà.
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await page.goto(`${base}/?gl&solo`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.app[data-painted="true"]', { timeout: 120_000 });
   await page.click('button.brand');
+  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(() => document.querySelector('[data-inked]') && !document.querySelector('[data-inked="false"]'), null, { timeout: 120_000 });
   await page.waitForTimeout(6000);
   await page.screenshot({ path: publicFile('social.jpg'), quality: 84 });
 }
