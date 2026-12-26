@@ -1,0 +1,309 @@
+/* I comandi: la pillola col dischetto del programma. Il bottone sta fermo: si muovono il dischetto e il suo spessore. */
+
+/* Chi seleziona il testo della scheda e trascina fin sulla scena non deve colorare anche bottoni e cartellini. */
+.wu-sky,
+.wu-names,
+.wu-exit,
+.wu-blow,
+.wu-bar {
+  user-select: none;
+}
+
+:is(.wu-pill, .wu-bar .w-key, .wu-page .w-links a, .wu-page .w-pager button) {
+  --disc: #7a5432;
+  --ring: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0;
+  --rise: 1px 7px 5px 2px #06345f59;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: max(2.85rem, 44px);
+  padding: 0.3rem 1.15rem 0.3rem 0.45rem;
+  border-radius: 1.5rem;
+  color: var(--wu-brown);
+  font: 800 max(1.02rem, 16px)/1.15 'Nunito', 'Segoe UI', sans-serif;
+  text-align: start;
+  text-decoration: none;
+  background: var(--wu-fibre), linear-gradient(#fffef9, #f8f2e2);
+  box-shadow: var(--ring), var(--rise);
+  transition: box-shadow 130ms, background-color 160ms;
+}
+:is(.wu-exit, .wu-bar .w-key, .wu-page .w-links a)::before {
+  content: '';
+  flex: none;
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 50%;
+  background: var(--icon) 50% / 1.25rem no-repeat, var(--disc);
+  box-shadow: inset 0 0 0 1.5px #ffffff2e, 0 2px 2px #2e201a40;
+  transition: transform 240ms cubic-bezier(0.3, 1.3, 0.5, 1), box-shadow 130ms, background-color 160ms;
+}
+/* Premuto si appoggia: sparisce l'ombra sotto e il foglio prende quella del dito. */
+:is(.wu-pill, .wu-bar .w-key, .wu-page .w-links a, .wu-page .w-pager button):active,
+.wu-bar .w-key:is([aria-pressed='true'], [data-on='true']) {
+  --rise: 0 2px 2px 1px #06345f59, inset 0 3px 5px #4c342247;
+}
+:is(.wu-exit, .wu-bar .w-key, .wu-page .w-links a):active::before {
+  transform: scale(0.88);
+  box-shadow: inset 0 2px 3px #0000004d;
+  transition-duration: 70ms;
+}
+@media (hover: hover) {
+  :is(.wu-pill, .wu-bar .w-key:not(:first-child), .wu-page .w-links a, .wu-page .w-pager button):hover {
+    background: var(--wu-fibre), linear-gradient(#ffffff, #fdeebf);
+  }
+  /* Il dischetto fa un quarto di giro, come una moneta sotto il pollice. */
+  :is(.wu-exit, .wu-bar .w-key, .wu-page .w-links a):hover:not(:active)::before {
+    transform: rotate(-14deg) scale(1.07);
+  }
+}
+.wu-exit {
+  position: absolute;
+  inset: 1.3rem auto auto var(--edge);
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23fff4d6' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:first-child {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300548c' stroke='%2300548c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 20h14M12 20V9'/%3E%3Ccircle cx='12' cy='6' r='3'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:nth-child(2) {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v10M9 9.5l3-3 3 3'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:nth-child(3) {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h6V9h7V4'/%3E%3C/svg%3E");
+}
+.wu-bar .w-key:last-child {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.4'%3E%3Cellipse cx='7' cy='12' rx='3.5' ry='8'/%3E%3Cellipse cx='16.5' cy='12' rx='3.5' ry='8'/%3E%3C/svg%3E");
+}
+/* Il comando principale è blu e oro, come il bottone principale del programma. */
+.wu-bar .w-key:first-child:not(:only-child) {
+  --disc: #ffe696;
+  --ring: 0 0 0 2px var(--wu-trim), 0 0 0 4px #fffaf0;
+  color: #ffffff;
+  background: linear-gradient(#0a7fb4, #0064a8);
+}
+@media (hover: hover) {
+  .wu-bar .w-key:first-child:not(:only-child):hover {
+    background: linear-gradient(#0d74aa, #005a98);
+  }
+}
+/* Col bit alzato la levetta sta su: il dischetto si accende e la pillola resta giù. */
+.wu-bar .w-key:first-child:is([aria-pressed='true'], [data-on='true']) {
+  --disc: #fff6c8;
+  background: linear-gradient(#00548c, #0a6ba6);
+}
+/* Fuori dalla pergamena c'è di tutto, dal legno chiaro al blu del mare: anello giallo tra due fili scuri. */
+.world[data-world='wiiu'] :is(.wu-exit, .wu-bar .w-key):focus-visible {
+  outline: 3px solid #ffe696;
+  outline-offset: 6px;
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 0 0 0 11px #04213f;
+}
+
+/* ------------------------------------------------------------ dentro la pergamena */
+
+.wu-page :is(.wu-blow, .w-links a, .w-pager button) {
+  --ring: 0 0 0 2px #c6ab72;
+  --rise: 1px 4px 5px #4c342240;
+}
+.wu-page :is(.wu-blow, .w-links a, .w-pager button):active {
+  --rise: 0 1px 1px #4c342240, inset 0 2px 4px #4c342247;
+}
+.wu-page :is(.wu-blow, .w-links a, .w-pager button, .ask .btn, .ask-ideas button, .ask input, [data-zoom]):focus-visible {
+  outline: 3px solid var(--wu-deep);
+  outline-offset: 6px;
+}
+/* Il vento non ha dischetto: la voluta è già il suo segno. */
+.wu-page .wu-pill.wu-blow {
+  gap: 0.7rem;
+  padding: 0.3rem 0.9rem 0.3rem 1.1rem;
+  color: var(--wu-blue);
+}
+.wu-blow svg {
+  width: 2.6rem;
+  height: 1.6rem;
+  overflow: visible;
+  fill: #1c86be;
+}
+.wu-page .w-links {
+  margin-top: 1.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+.wu-page .w-links a {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff4d6' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E");
+}
+.wu-page .w-pager {
+  margin-top: 2.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+.wu-page .w-pager button {
+  display: block;
+  padding: 0.5rem 1.4rem;
+  border-radius: 1.8rem;
+}
+.wu-page .w-pager small {
+  display: block;
+  color: var(--wu-quiet);
+  font-size: max(0.9rem, 14px);
+  font-weight: 700;
+}
+.wu-page .w-pager button:last-child {
+  text-align: end;
+}
+.wu-page .ask :is(.btn, .ask-ideas button) {
+  min-height: max(2.85rem, 44px);
+  padding: 0.4rem 1.2rem;
+  border: 0;
+  border-radius: 1.5rem;
+  corner-shape: round;
+  color: var(--wu-brown);
+  font: 800 max(1rem, 16px)/1.2 'Nunito', 'Segoe UI', sans-serif;
+  background: linear-gradient(#fffef9, #f8f2e2);
+  box-shadow: 0 0 0 2px #c6ab72, 1px 4px 5px #4c342240;
+}
+
+/* Il nome di ciò che si tocca sta quasi al centro sotto al puntatore. Accanto alla scheda, che lo coprirebbe, passa a sinistra. */
+@media (min-aspect-ratio: 1/1) {
+  .app[data-drawer='open'][data-artifact='wiiu'] .stage-tip {
+    translate: -34% 0;
+  }
+  .app[data-drawer='open'][data-artifact='wiiu']:has(#scheda[style*='--wu-tip: 1']) .stage-tip {
+    translate: calc(-100% - 2rem) 0;
+  }
+}
+
+/* I due bottoni del sito diventano dischetti dello stesso legno. */
+.app[data-drawer='open']:has(.world[data-world='wiiu']) .hud-top .btn {
+  --face: #7a5432;
+  --label: #fff4d6;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 0 0 2px #c6ab72, 0 0 0 4px #fffaf0, 1px 7px 5px 2px #06345f59;
+}
+
+/* ------------------------------------------------------------ il visore: la schermata nella cornice, la didascalia sul cartiglio */
+
+.lightbox[data-world='wiiu'] {
+  /* Una fila di tasti troppo larga non deve allargare la finestra: porterebbe la cornice fuori dallo schermo. */
+  grid-template-columns: minmax(0, 1fr);
+  --lb-back: #06335ef7;
+  --lb-ink: #4c3422;
+  --lb-face: linear-gradient(#fffef9, #f8f2e2);
+  --lb-line: #b8995c;
+  --lb-font: 700 max(1.05rem, 16px)/1.4 'Nunito', 'Segoe UI', sans-serif;
+  --lb-radius: 0.5rem;
+  --lb-edge: 0 0 0 0.5rem #0d6cae, 0 0 0 calc(0.5rem + 1px) #8c5a1c, 0 0 0 calc(0.5rem + 4px) #f0c250, 0 0 0 calc(0.5rem + 6px) #fffaf0, 0.4rem 1.2rem 2rem 0.6rem #02182e99;
+}
+/* Il mare sale e copre il tavolo, come entrando nel mondo. */
+.lightbox[data-world='wiiu']::backdrop {
+  background: repeating-linear-gradient(0deg, #ffffff08 0 2px, #0000 2px 7px), linear-gradient(#0f5f9ff7, #052b50fa);
+  animation-name: wu-flood;
+}
+.lightbox[data-world='wiiu'][data-leaving]::backdrop {
+  animation-name: wu-flood;
+}
+@keyframes wu-flood {
+  from {
+    clip-path: polygon(0 100%, 25% 100%, 50% 100%, 75% 100%, 100% 100%, 100% 100%, 0 100%);
+  }
+  60% {
+    clip-path: polygon(0 22%, 25% 12%, 50% 24%, 75% 10%, 100% 20%, 100% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 25% 0, 50% 0, 75% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+/* Attorno alla schermata ci sta tutta la cornice, senza finire sotto alla didascalia. */
+.lightbox[data-world='wiiu'] .lb-slide {
+  padding-bottom: 14px;
+}
+.lightbox[data-world='wiiu'] .lb-slide img {
+  width: min(calc(100cqw - 2 * var(--edge)), calc((100cqh - 4rem) * var(--ratio)), calc(var(--w) * 1.5));
+}
+.lightbox[data-world='wiiu'] .lb-bar {
+  background: linear-gradient(#fffdf6, #f7f1e1);
+  box-shadow: 0 -2px 0 #fffaf0, 0 -5px 0 #f0c250, 0 -6px 0 #8c5a1c, 0 -14px 0 #0d6cae;
+}
+@media (min-aspect-ratio: 1/1) {
+  .lightbox[data-world='wiiu'] .lb-bar > div {
+    gap: 0.95rem;
+  }
+}
+.lightbox[data-world='wiiu'] .lb-bar button {
+  border: 0;
+  border-radius: 1.5rem;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #c6ab72, 1px 4px 5px #4c342240;
+}
+@media (hover: hover) {
+  .lightbox[data-world='wiiu'] .lb-bar button:hover:not(:disabled) {
+    color: #4c3422;
+    background: linear-gradient(#ffffff, #fdeebf);
+  }
+}
+.lightbox[data-world='wiiu'] .lb-bar button:focus-visible {
+  color: #4c3422;
+  background: linear-gradient(#ffffff, #fdeebf);
+  outline: 3px solid #044688;
+  outline-offset: 4px;
+}
+
+/* ------------------------------------------------------------ schermi stretti */
+
+@media (max-aspect-ratio: 1/1) {
+  /* In linea coi due dischetti del sito, che in piedi stanno più in alto. */
+  .wu-exit {
+    top: calc(env(safe-area-inset-top) + 0.875rem);
+  }
+  .lightbox[data-world='wiiu'] .lb-bar > div {
+    flex-wrap: wrap;
+    gap: 0.6rem 0.35rem;
+  }
+  .lightbox[data-world='wiiu'] .lb-bar span {
+    min-width: 2.9rem;
+  }
+}
+/* Coricato, didascalia e tasti stanno su una riga sola: in due prenderebbero metà dell'altezza alla schermata. */
+@media (max-height: 480px) and (min-width: 41rem) {
+  .lightbox[data-world='wiiu'] .lb-bar {
+    flex-wrap: nowrap;
+    gap: 1rem;
+    padding-block: 0.7rem calc(env(safe-area-inset-bottom) + 0.7rem);
+  }
+  .lightbox[data-world='wiiu'] .lb-bar p {
+    flex-basis: 0;
+    line-height: 1.3;
+  }
+  .lightbox[data-world='wiiu'] .lb-bar > div {
+    gap: 0.6rem;
+  }
+  .lightbox[data-world='wiiu'] .lb-bar span {
+    min-width: 2.9rem;
+  }
+  .lightbox[data-world='wiiu'] .lb-bar button {
+    padding-inline: 0.75rem;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-height: 480px) {
+  /* Il dischetto sta sopra al nome: quattro pillole in fila non ci starebbero. `.world` serve a vincere sulla regola comune. */
+  .world .wu-bar .w-key {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    place-items: center;
+    gap: 0.15rem;
+    padding: 0.35rem max(0.1rem, 2.7cqw - 0.4rem) 0.3rem;
+    border-radius: 1.1rem;
+    font-size: clamp(12px, 3.8cqw, 16px);
+    line-height: 1.08;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .world .wu-bar .w-key::before {
+    width: 1.7rem;
+    height: 1.7rem;
+    background-size: 1.05rem, auto;
+  }
+}

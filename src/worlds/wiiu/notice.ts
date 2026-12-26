@@ -2,8 +2,9 @@ import * as THREE from 'three/webgpu';
 import { circlePoints } from '../../engine/artifacts/kit';
 import type { SlotName } from '../../engine/palette';
 import type { WorldPalette } from '../../engine/worlds/shading';
+import { Cutter, type Workshop } from './cutter';
 import { type Cut, enamel, ENAMEL_AT, MOTIF_AT, MOTIFS } from './motifs';
-import type { Motif, Objective, Tier } from './objectives';
+import type { Objective, Tier } from './objectives';
 import { type Pt, waveRow } from './shapes';
 
 /**
@@ -27,29 +28,50 @@ const TIERS: Record<Tier, readonly [string, string]> = {
 
 /** Centro della medaglia nel riquadro di mare e pixel per unità. */
 const MEDAL = [SEA / 2, H / 2 - 8, 106] as const;
+/** Le stesse misure sul cartiglio in scena: dal centro del foglio, in unità, e quanto è piccola la medaglia. */
+export const COIN = { x: (MEDAL[0] / W - 0.5) * NOTICE.w, y: (0.5 - MEDAL[1] / H) * NOTICE.h, scale: (MEDAL[2] / W) * NOTICE.w };
 
 const NUNITO = 'Nunito, "Segoe UI", sans-serif';
 const SMALL = `800 58px ${NUNITO}`;
 
-/** La faccia della medaglia, strato per strato dal basso: le stesse sagome dell'oggetto. */
-const layersOf = (motif: Motif): { points: Pt[]; slot: SlotName; z: number; holes: Pt[][] }[] => {
-  const layers: ReturnType<typeof layersOf> = [];
-  const into = ([y, z]: readonly [number, number]): Cut => (points, slot, height, holes = []) => {
-    const raised = (list: Pt[]): Pt[] => list.map(([px, py]) => [px, py + y]);
-    layers.push({ points: raised(points), slot, z: z + height, holes: holes.map(raised) });
-  };
-  enamel(into(ENAMEL_AT));
-  MOTIFS[motif](into(MOTIF_AT));
-  return layers.sort((a, b) => a.z - b.z);
-};
+/** Medaglia da sbloccare: stesse sagome, solo cartoncino bianco e grigio. */
+const BLANK: Partial<Record<SlotName, string>> = { chalk: '#FBF7EC', accent: '#EDEBE3', cream: '#F4EFE0' };
+
+/**
+ * La medaglia della notifica è una moneta di cartoncino: da un lato a colori, dall'altro ancora grigia.
+ * Le sagome sono quelle dell'oggetto, in piccolo.
+ */
+export function buildCoin(shop: Workshop, parent: THREE.Object3D, palette: WorldPalette, { motif, tier }: Objective): THREE.Mesh {
+  const cutter = new Cutter();
+  const [light, dark] = TIERS[tier];
+  const { scale } = COIN;
+  const ring = (radius: number): Pt[] => circlePoints(radius, 56);
+  cutter.sheet(ring(1.15), { top: light, foot: dark, low: -1.5, high: 1, back: '#C3C8C7' }, { depth: 0.2, holes: [ring(0.9)], rim: 0.04, scale });
+  cutter.sheet(ring(1.02), { top: '#8E9AA0' }, { depth: 0.06, scale });
+  for (const isBlank of [false, true]) {
+    // Il lato grigio guarda indietro: si gira tutto di mezzo giro attorno all'asse verticale.
+    const side = isBlank ? -1 : 1;
+    const rot = [0, isBlank ? Math.PI : 0, 0] as const;
+    const into = ([y, z]: readonly [number, number]): Cut => (points, slot, height, holes = [], depth = 0.045) => {
+      const color = isBlank ? (BLANK[slot] ?? '#C3C8C7') : palette[slot];
+      cutter.sheet(points, { top: color }, { depth, holes, rim: 0.008, scale, at: [0, y * scale, side * (z + height + 0.08) * scale], rot });
+    };
+    enamel(into(ENAMEL_AT), isBlank);
+    MOTIFS[motif](into(MOTIF_AT));
+  }
+  const coin = shop.put(cutter, parent, [COIN.x, COIN.y, 0.13]);
+  coin.visible = false;
+  return coin;
+}
 
 const WAVES = waveRow(5, 1, -1);
 
-export function createNotice(palette: WorldPalette): { texture: THREE.CanvasTexture; paint(objective: Objective): void } {
+export function createNotice(): { texture: THREE.CanvasTexture; paint(objective: Objective): void } {
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = 1024;
+  canvas.height = Math.round((1024 * H) / W);
   const ctx = canvas.getContext('2d', { alpha: false })!;
+  ctx.scale(canvas.width / W, canvas.height / H);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -84,35 +106,7 @@ export function createNotice(palette: WorldPalette): { texture: THREE.CanvasText
       trace([[[0, 0], at(-0.13), at(0.13)]], ...MEDAL);
     }
   };
-  const medal = (motif: Motif, light: string, dark: string): void => {
-    const [x, y, k] = MEDAL;
-    const metal = ctx.createLinearGradient(x - k, y - k, x + k, y + k);
-    metal.addColorStop(0, light);
-    metal.addColorStop(1, dark);
-    ctx.save();
-    ctx.shadowColor = '#04213F80';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 5;
-    ctx.fillStyle = metal;
-    trace([circlePoints(1.15, 72)], ...MEDAL);
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 2;
-    for (const { points, slot, holes } of layersOf(motif)) {
-      ctx.fillStyle = palette[slot];
-      trace([points, ...holes], ...MEDAL);
-    }
-    ctx.restore();
-    // Il filo scuro tiene l'anello staccato dal mare e dallo smalto.
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 4;
-    for (const r of [0.9, 1.15]) {
-      ctx.beginPath();
-      ctx.arc(x, y, r * k, 0, 7);
-      ctx.stroke();
-    }
-  };
-
-  const paint = ({ motif, title, tier, points }: Objective): void => {
+  const paint = ({ title, tier, points }: Objective): void => {
     const [light, dark] = TIERS[tier];
     const sheet = ctx.createLinearGradient(0, 0, 0, H);
     sheet.addColorStop(0, '#FFFDF6');
@@ -145,7 +139,6 @@ export function createNotice(palette: WorldPalette): { texture: THREE.CanvasText
       ctx.stroke();
     }
     ctx.restore();
-    medal(motif, light, dark);
 
     const x = SEA + 58;
     ctx.textBaseline = 'alphabetic';

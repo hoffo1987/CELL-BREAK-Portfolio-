@@ -1,0 +1,405 @@
+/*
+ * I gesti della scheda: la cornice cala dai fili, la pergamena si srotola, la bussola gira e si assesta, le medaglie
+ * arrivano grigie e prendono colore a metà giro, gli schizzi si disegnano. Tutto una volta sola, il testo c'è sempre.
+ */
+
+@property --wu-sweep {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 360deg;
+}
+@property --wu-count {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ------------------------------------------------------------ entrata e uscita */
+
+.wu-sheet {
+  transition: transform 380ms cubic-bezier(0.16, 0.9, 0.3, 1) 40ms;
+}
+.wu-scroll {
+  clip-path: inset(0 0 0 0 round 1.1rem);
+  transition: clip-path 420ms cubic-bezier(0.3, 0.1, 0.25, 1) 260ms;
+}
+/* Il rotolo che scende davanti al foglio e in fondo sparisce dietro alle onde della cornice. */
+.wu-roll {
+  position: absolute;
+  inset: auto 0.3rem 0;
+  height: 2.6rem;
+  translate: 0 1.5rem;
+  border-radius: 0.4rem;
+  background: var(--wu-fibre), linear-gradient(#b39a68, #fff7de 26%, #f3e6c4 52%, #b99f6b 88%, #7d6438);
+  box-shadow: 0 -0.35rem 0.5rem #4c34222e, 0 0.6rem 0.8rem #02182e8c;
+  transition: translate 420ms cubic-bezier(0.3, 0.1, 0.25, 1) 260ms;
+}
+.world[data-open='false'] .wu-sheet {
+  transform: translateY(-112vh);
+  transition: transform 260ms cubic-bezier(0.6, 0, 0.9, 0.5) 110ms;
+}
+.world[data-open='false'] .wu-scroll {
+  clip-path: inset(0 0 100% 0 round 1.1rem);
+  transition: clip-path 170ms cubic-bezier(0.5, 0, 0.8, 0.6);
+}
+.world[data-open='false'] .wu-roll {
+  translate: 0 calc(2.6rem - 100cqh);
+  transition: translate 170ms cubic-bezier(0.5, 0, 0.8, 0.6);
+}
+:is(.wu-exit, .wu-bar) {
+  transition: transform 340ms cubic-bezier(0.16, 0.9, 0.3, 1) 300ms, opacity 160ms 300ms;
+}
+.world[data-open='false'] :is(.wu-exit, .wu-bar) {
+  transform: translateY(-5rem);
+  opacity: 0;
+  transition-duration: 200ms;
+  transition-delay: 0ms;
+}
+.world[data-open='false'] .wu-bar {
+  transform: translateY(6rem);
+}
+/* Il cartellino sta appeso: se ne va in su quando il posto serve ad altro o quando si guarda da un'altra parte. */
+.wu-ticket {
+  --up: calc(-10rem - env(safe-area-inset-top));
+  transform: translateY(calc((1 - min(1, var(--wu-ticket, 1))) * var(--up)));
+  transition: transform 380ms cubic-bezier(0.16, 0.9, 0.3, 1) 120ms;
+}
+.wu-ticket[data-away='true'],
+.world[data-open='false'] .wu-ticket {
+  transform: translateY(var(--up));
+  transition: transform 220ms cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+/* Nella finestra bassa di un telefono coricato starebbe sopra a ciò che si guarda: lì resta solo a riposo. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #scheda[style*='--wu-ticket: 2'] .wu-ticket {
+    transform: translateY(var(--up));
+  }
+}
+
+/* ------------------------------------------------------------ onde: scorrono con la lettura, e con chi soffia */
+
+.wu-waves i {
+  transform: translateX(calc(var(--wu-gust, 0) * 3.4rem));
+  transition: transform 1100ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.wu-waves i:first-child {
+  transform: translateX(calc(var(--wu-gust, 0) * 1.6rem));
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .wu-sheet {
+      timeline-scope: --wu-page;
+    }
+    .wu-frame .wu-waves i {
+      animation: wu-tide linear both;
+      animation-timeline: --wu-page;
+    }
+    .wu-log .wu-waves i {
+      animation: wu-tide linear both;
+      animation-timeline: view(block);
+    }
+    .wu-waves i:first-child {
+      animation-direction: reverse;
+    }
+  }
+}
+@keyframes wu-tide {
+  from {
+    translate: -6rem 0;
+  }
+  to {
+    translate: 6rem 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* La voluta parte da sinistra e si arriccia: una volta a ogni soffio. */
+  .wu-blow svg[data-puff] path {
+    animation: wu-puff 620ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .wu-blow svg[data-puff] path:last-child {
+    animation-delay: 70ms;
+  }
+  @keyframes wu-puff {
+    from {
+      translate: -0.5px 0;
+      clip-path: inset(-10% 100% -10% 0);
+    }
+    to {
+      translate: 0 0;
+      clip-path: inset(-10% -10% -10% 0);
+    }
+  }
+
+  /* ---------------------------------------------------------- numeri: l'ago passa e lascia le tacche */
+
+  .wu-dial[data-seen] {
+    animation: wu-sweep 520ms cubic-bezier(0.35, 0.1, 0.3, 1) both;
+  }
+  .wu-dial[data-seen] .wu-needle {
+    animation: wu-settle 700ms linear both;
+  }
+  .wu-dial:not([data-seen]) {
+    --wu-sweep: 0deg;
+  }
+  .wu-dial:not([data-seen]) .wu-hub {
+    --wu-count: 0;
+  }
+  .wu-dial-ticks {
+    mask: conic-gradient(#000 var(--wu-sweep), #0000 0);
+  }
+
+  /* ---------------------------------------------------------- pezzi: la medaglia si smonta lungo l'asse */
+
+  .wu-pieces dl .wu-layer {
+    transition: transform 520ms cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--i) * 24ms);
+  }
+  .wu-pieces dl:not([data-seen]) .wu-layer {
+    transform: translateY(calc((2.5 - var(--i)) * 3.2rem));
+  }
+
+  /* ---------------------------------------------------------- medaglie delle funzioni: un giro e mezzo, il colore a metà */
+
+  .wu-badge[data-seen] {
+    animation: wu-flip 640ms cubic-bezier(0.25, 0.6, 0.35, 1) both;
+  }
+  .wu-badge:not([data-seen]) {
+    filter: grayscale(1) brightness(1.25);
+  }
+
+  /* ---------------------------------------------------------- schermate: il foglio si appoggia, il nastro lo ferma */
+
+  .wu-shot > div {
+    transition: transform 360ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .wu-shot:not([data-seen]) > div {
+    transform: translateY(-0.9rem) rotate(-1.6deg);
+  }
+  .wu-shot > div::before,
+  .wu-shot > div::after {
+    transition: scale 150ms cubic-bezier(0.3, 0, 0.6, 1) 300ms;
+  }
+  .wu-shot > div::after {
+    transition-delay: 390ms;
+  }
+  .wu-shot:not([data-seen]) > div::before,
+  .wu-shot:not([data-seen]) > div::after {
+    scale: 0 1;
+  }
+
+  /* ---------------------------------------------------------- schizzi */
+
+  .wu-sketch :is(.wu-line, .wu-ring),
+  .wu-shore .wu-line {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 560ms cubic-bezier(0.4, 0.1, 0.4, 1), stroke 160ms;
+  }
+  .wu-sketch .wu-ring {
+    transition: stroke-dashoffset 300ms cubic-bezier(0.4, 0.1, 0.4, 1) 400ms;
+  }
+  .wu-sketch:not([data-seen]) :is(.wu-line, .wu-ring),
+  .wu-limits:not([data-seen]) .wu-shore .wu-line {
+    stroke-dashoffset: 1;
+  }
+  .wu-limits .wu-shore .wu-line {
+    transition-delay: calc(var(--i) * 90ms), 0ms;
+  }
+  .wu-bead,
+  .wu-tick,
+  .wu-flag {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    transition: transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1) var(--after);
+  }
+  .wu-flag {
+    transform-origin: 0 100%;
+  }
+  .wu-sketch:not([data-seen]) :is(.wu-bead, .wu-tick, .wu-flag) {
+    transform: scale(0);
+  }
+  /* La barra si riempie in 750 millesimi: è il tempo vero. */
+  .wu-fill {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    transition: transform 750ms linear;
+  }
+  .wu-sketch:not([data-seen]) .wu-fill {
+    transform: scaleX(0);
+  }
+  .wu-coin {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+  .wu-sketch[data-seen] .wu-coin {
+    animation: wu-flip 460ms cubic-bezier(0.25, 0.6, 0.35, 1) var(--after) both;
+  }
+  .wu-sketch:not([data-seen]) .wu-coin {
+    filter: grayscale(1) brightness(1.25);
+  }
+  .wu-ship {
+    transition: transform 620ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .wu-sketch:not([data-seen]) .wu-ship {
+    transform: translate(-190px, 6px);
+  }
+  .wu-inset {
+    transition: transform 360ms cubic-bezier(0.2, 0.8, 0.3, 1) 220ms;
+  }
+  .wu-sketch:not([data-seen]) .wu-inset {
+    transform: translateX(34px);
+  }
+  /* Quattro timbri, uno dopo l'altro. */
+  .wu-states span {
+    transition: scale 170ms cubic-bezier(0.3, 0, 0.3, 1.5) var(--after), opacity 90ms var(--after);
+  }
+  .wu-states:not([data-seen]) span {
+    scale: 1.3;
+    opacity: 0.25;
+  }
+
+  /* ---------------------------------------------------------- equipaggio: ognuno alza la sua bandiera */
+
+  .wu-cloth {
+    transition: transform 420ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 80ms);
+  }
+  .wu-crew:not([data-seen]) .wu-cloth {
+    transform: translateY(24px);
+  }
+}
+@keyframes wu-sweep {
+  from {
+    --wu-sweep: 0deg;
+    --wu-count: 0;
+  }
+  to {
+    --wu-sweep: 360deg;
+    --wu-count: var(--total);
+  }
+}
+/* La stessa corsa delle tacche, poi oscilla e si ferma a nord: è un ago, ha il suo peso. */
+@keyframes wu-settle {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.35, 0.1, 0.3, 1);
+  }
+  74% {
+    transform: rotate(366deg);
+    animation-timing-function: ease-in-out;
+  }
+  88% {
+    transform: rotate(356deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wu-flip {
+  from {
+    transform: rotateY(-540deg);
+    filter: grayscale(1) brightness(1.25);
+  }
+  49.9% {
+    filter: grayscale(1) brightness(1.25);
+  }
+  50% {
+    filter: none;
+  }
+  to {
+    transform: rotateY(0deg);
+    filter: none;
+  }
+}
+.wu-dial {
+  --wu-count: var(--total);
+}
+.wu-hub {
+  counter-reset: total var(--wu-count);
+}
+.wu-hub::after {
+  content: counter(total);
+}
+
+/* ------------------------------------------------------------ le parole indicano le cose: chi si tocca nella scena risponde anche qui */
+
+.wu-pieces dl div::after,
+.wu-crew > div::after,
+.wu-limits li::after {
+  content: '';
+  position: absolute;
+  inset: 0 -0.8rem;
+  z-index: -1;
+  border-radius: 0.5rem;
+  background: #f1e3bd80;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.wu-crew > div,
+.wu-limits li {
+  position: relative;
+}
+.wu-pieces dl,
+.wu-crew,
+.wu-limits {
+  isolation: isolate;
+}
+.wu-pieces dl div:is(:hover, :has(:focus-visible))::after,
+.wu-crew > div:is(:hover, :has(:focus-visible))::after,
+.wu-limits li:hover::after {
+  opacity: 1;
+}
+.wu-layer g {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.wu-pieces dl div:is(:hover, :has(:focus-visible)) .wu-layer g {
+  transform: translate(0.34px, -0.3px) scale(1.62, 0.9);
+}
+@media (hover: hover) {
+  .wu-limits li:hover .wu-line {
+    stroke: var(--wu-blue);
+  }
+}
+
+/* ------------------------------------------------------------ «Uno stile per ogni gioco»: il catalogo è grigio, poi passa il gioco */
+
+.wu-shot[data-styled] > div {
+  isolation: isolate;
+}
+.wu-shot[data-styled] img {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wu-shot[data-styled] img {
+    animation: wu-dress 700ms cubic-bezier(0.45, 0.05, 0.3, 1) 260ms both paused;
+  }
+  .wu-shot[data-styled][data-seen] img {
+    animation-play-state: running;
+  }
+  @keyframes wu-dress {
+    from {
+      filter: grayscale(1) contrast(0.82) brightness(1.08);
+    }
+    to {
+      filter: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world[data-world='wiiu'] :is(.wu-sheet, .wu-scroll, .wu-roll, .wu-exit, .wu-bar, .wu-ticket) {
+    transition: opacity 120ms;
+  }
+  .world[data-world='wiiu'][data-open='false'] :is(.wu-sheet, .wu-exit, .wu-bar, .wu-ticket) {
+    transform: none;
+    opacity: 0;
+  }
+  .world[data-world='wiiu'][data-open='false'] .wu-scroll {
+    clip-path: none;
+  }
+  .wu-waves i {
+    transform: none;
+    transition: none;
+  }
+  .wu-rose {
+    transform: none;
+    transition: none;
+  }
+}

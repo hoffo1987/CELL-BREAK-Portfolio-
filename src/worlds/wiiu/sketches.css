@@ -1,0 +1,153 @@
+/* La matita di chi ha costruito il teatrino: gli schizzi che spiegano le funzioni e i quattro stati del programma. */
+
+.wu-sketch {
+  display: block;
+  width: min(100%, 40rem);
+  margin-top: 1.3rem;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wu-line,
+.wu-ring,
+.wu-hatch,
+.wu-dashes {
+  stroke: var(--wu-pencil);
+  stroke-width: 1.7;
+}
+.wu-dashes {
+  stroke-dasharray: 2 11;
+  stroke-width: 3.4;
+}
+.wu-hatch {
+  stroke-width: 1.1;
+  opacity: 0.5;
+}
+.wu-ring {
+  stroke: #c0392b;
+  stroke-width: 2.4;
+}
+.wu-sketch text {
+  fill: #4a453d;
+  font: 400 31px/1 var(--wu-hand);
+  text-anchor: middle;
+}
+.wu-sketch .wu-left {
+  text-anchor: start;
+}
+.wu-bead {
+  fill: var(--wu-blue);
+  stroke: #fffdf6;
+  stroke-width: 3;
+}
+.wu-fill {
+  fill: #bfe0ef;
+}
+.wu-tick circle {
+  fill: #3c8f2c;
+}
+.wu-tick path {
+  stroke: #fffdf6;
+  stroke-width: 4;
+}
+.wu-coin-rim {
+  fill: #c4763a;
+}
+.wu-coin-face {
+  fill: var(--wu-blue);
+}
+.wu-coin path {
+  fill: #8fdd6e;
+}
+.wu-land {
+  fill: #5fbe52;
+  stroke: var(--wu-pencil);
+  stroke-width: 1.5;
+}
+.wu-land-blank {
+  fill: #fffdf6;
+}
+.wu-flag path {
+  fill: #dc3834;
+}
+.wu-sketch .wu-pole {
+  stroke: #7a5432;
+  stroke-width: 3;
+}
+.wu-ship path {
+  fill: #fffdf6;
+  stroke: var(--wu-pencil);
+  stroke-width: 1.6;
+}
+.wu-ship .wu-hull {
+  fill: #d35b41;
+}
+.wu-inset rect {
+  fill: #fcf2d6;
+  stroke: var(--wu-blue);
+  stroke-width: 5;
+}
+.wu-inset circle {
+  fill: #fffefa;
+  stroke: var(--wu-trim);
+  stroke-width: 5;
+}
+.wu-inset path {
+  fill: #dc3834;
+}
+.wu-inset .wu-rows {
+  stroke: #9d8a66;
+  stroke-width: 4;
+}
+/* I filtri della finestra del programma: ogni stato ha icona e forma sue. */
+/* Due per riga: in tre, il quarto resterebbe solo. */
+.wu-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 0.8rem;
+  max-width: 24rem;
+  margin-top: 1.1rem;
+}
+.wu-states span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.5rem;
+  border: 2px solid;
+  color: #2f6f22;
+  background: #e6f5dd;
+  border-radius: 1.2rem;
+  font-weight: 800;
+}
+.wu-states span:nth-child(2) {
+  color: #4e5a66;
+  background: #e9edf0;
+  border-radius: 0.35rem;
+}
+.wu-states span:nth-child(3) {
+  color: #7a4a06;
+  background: #fdeec2;
+  border-radius: 0.35rem 1.2rem 1.2rem 0.35rem;
+}
+.wu-states span:nth-child(4) {
+  color: #665f52;
+  background: none;
+  border-style: dashed;
+  border-radius: 0.35rem;
+}
+.wu-states svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 40rem), (max-height: 480px) {
+  /* Il foglio è la metà: la scrittura a mano cresce per restare leggibile. */
+  .wu-sketch text {
+    font-size: 45px;
+  }
+}

@@ -33,11 +33,14 @@ const WIDTH = 2.6;
 export const PITCH = WIDTH * 0.78;
 const wide = (segments: readonly (readonly number[])[]): number[][] => segments.map((s) => s.map((v, i) => (i % 2 === 0 ? v * WIDTH : v)));
 
+/** Quanti segmenti per tratto di curva: `detail` 1 è la misura dell'oggetto, di più serve a chi si guarda da vicino. */
+const stepsOf = (steps: number, detail: number): number => Math.max(3, Math.round(steps * detail));
+
 /** Una cresta sola, dal punto in cui esce dall'onda prima a quello in cui la copre la seguente. */
-const CREST: Pt[] = (() => {
-  const rise = curve([0, 0], wide([[0.18, 0.3, 0.3, 0.98, 0.58, 1]]), 16);
-  const roll = curve([0.58 * WIDTH, 1], wide([[0.8, 1.02, 0.92, 0.7, 0.8, 0.54]]), 12);
-  const fall = curve([0.8 * WIDTH, 0.54], wide([[0.72, 0.44, 0.86, 0.2, 1.08, 0]]), 16);
+const crestOf = (detail: number): Pt[] => {
+  const rise = curve([0, 0], wide([[0.18, 0.3, 0.3, 0.98, 0.58, 1]]), stepsOf(16, detail));
+  const roll = curve([0.58 * WIDTH, 1], wide([[0.8, 1.02, 0.92, 0.7, 0.8, 0.54]]), stepsOf(12, detail));
+  const fall = curve([0.8 * WIDTH, 0.54], wide([[0.72, 0.44, 0.86, 0.2, 1.08, 0]]), stepsOf(16, detail));
   const heightOf = (x: number): number => {
     for (let i = 1; i < rise.length; i++) {
       const [ax, ay] = rise[i - 1]!;
@@ -49,10 +52,10 @@ const CREST: Pt[] = (() => {
   const end = fall.findIndex(([x, y]) => x > PITCH && y < heightOf(x - PITCH));
   const cut = fall[end]!;
   return [...rise.filter(([x]) => x > cut[0] - PITCH), ...roll.slice(1), ...fall.slice(1, end + 1)];
-})();
+};
 
 /** La spuma: una striscia che segue la cresta e si arriccia. */
-const FOAM: Pt[] = ribbon(
+const foamOf = (detail: number): Pt[] => ribbon(
   curve(
     [0.22 * WIDTH, 0.58],
     wide([
@@ -60,7 +63,7 @@ const FOAM: Pt[] = ribbon(
       [0.78, 0.92, 0.82, 0.66, 0.7, 0.64],
       [0.62, 0.63, 0.62, 0.74, 0.68, 0.76],
     ]),
-    9,
+    stepsOf(9, detail),
   ),
   (t) => 0.1 * Math.min(1, 0.12 + t * 3.2) * (t > 0.6 ? 1 - (t - 0.6) * 1.55 : 1),
 );
@@ -94,21 +97,23 @@ export interface Waves {
 }
 
 /** Una fila di onde alte `height`, larga `count` creste, con il cartone che scende fino a `bottom`. Centrata in x. */
-export function waveRow(count: number, height: number, bottom: number): Waves {
+export function waveRow(count: number, height: number, bottom: number, detail = 1): Waves {
+  const [crest, spume] = [crestOf(detail), foamOf(detail)];
   const pitch = PITCH * height;
-  const shift = -(count * pitch) / 2 - CREST[0]![0] * height;
+  const shift = -(count * pitch) / 2 - crest[0]![0] * height;
   const at = (k: number, [x, y]: Pt): Pt => [x * height + k * pitch + shift, y * height];
-  const crests = Array.from({ length: count }, (_, k) => CREST.map((p) => at(k, p))).flat();
+  const crests = Array.from({ length: count }, (_, k) => crest.map((p) => at(k, p))).flat();
   const first = crests[0]!;
   const last = crests[crests.length - 1]!;
   return {
     body: [[first[0], bottom], [last[0], bottom], ...crests.reverse()],
-    foam: Array.from({ length: count }, (_, k) => FOAM.map((p) => at(k, p))),
+    foam: Array.from({ length: count }, (_, k) => spume.map((p) => at(k, p))),
   };
 }
 
 /** Le stesse onde piegate in cerchio: `inner` è il raggio della base. */
-export function waveCrown(count: number, inner: number, height: number): Waves {
+export function waveCrown(count: number, inner: number, height: number, detail = 1): Waves {
+  const [crest, spume] = [crestOf(detail), foamOf(detail)];
   const turn = (Math.PI * 2) / count;
   const at = (k: number, [x, y]: Pt): Pt => {
     const a = Math.PI / 2 - (x / PITCH + k) * turn;
@@ -116,8 +121,8 @@ export function waveCrown(count: number, inner: number, height: number): Waves {
     return [Math.cos(a) * r, Math.sin(a) * r];
   };
   return {
-    body: Array.from({ length: count }, (_, k) => CREST.map((p) => at(k, p))).flat().reverse(),
-    foam: Array.from({ length: count }, (_, k) => FOAM.map((p) => at(k, p))),
+    body: Array.from({ length: count }, (_, k) => crest.map((p) => at(k, p))).flat().reverse(),
+    foam: Array.from({ length: count }, (_, k) => spume.map((p) => at(k, p))),
   };
 }
 

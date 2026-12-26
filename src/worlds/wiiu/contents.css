@@ -1,0 +1,444 @@
+/* Ciò che sta scritto sulla pergamena: numeri, pezzi, schermate, funzioni, diario, equipaggio, limiti, domande. */
+
+/* ------------------------------------------------------------ quadrante a bussola */
+
+.wu-chart {
+  display: grid;
+  grid-template-columns: 13.5rem 1fr;
+  align-items: start;
+  gap: 1.9rem;
+}
+.wu-dial {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: drop-shadow(2px 4px 3px #4c342259);
+}
+.wu-dial svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.wu-dial-ticks path {
+  fill: none;
+  stroke-width: 2.6;
+  transition: stroke-width 180ms, opacity 180ms;
+}
+.wu-dial-rim {
+  fill: var(--wu-trim);
+  stroke: var(--wu-trim-dark);
+  stroke-width: 1.5;
+}
+.wu-dial-face {
+  fill: #fffefa;
+  stroke: var(--wu-trim-dark);
+}
+.wu-dial-track {
+  fill: none;
+  stroke: #efe6cf;
+  stroke-width: 15;
+}
+.wu-dial .wu-bronzo {
+  stroke: #b4622a;
+}
+.wu-dial .wu-argento {
+  stroke: #8494a6;
+}
+.wu-dial .wu-oro {
+  stroke: #e0a21c;
+  stroke-width: 3.6;
+}
+/* Il metallo indicato risalta anche qui, mentre i suoi spilli si alzano sulla carta. */
+.wu-chart:has([data-cue]:is(:hover, :focus-visible)) .wu-dial-ticks path {
+  opacity: 0.28;
+}
+.wu-chart:has([data-cue='bronzo']:is(:hover, :focus-visible)) .wu-dial .wu-bronzo,
+.wu-chart:has([data-cue='argento']:is(:hover, :focus-visible)) .wu-dial .wu-argento,
+.wu-chart:has([data-cue='oro']:is(:hover, :focus-visible)) .wu-dial .wu-oro {
+  opacity: 1;
+  stroke-width: 4.2;
+}
+/* La rosa fa un giro intero quando la medaglia si sblocca, e punta il metallo che si indica. */
+.wu-rose {
+  transform: rotate(calc(var(--wu-unlock, 0) * 360deg));
+  transition: rotate 460ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.wu-chart:has([data-cue='bronzo']:is(:hover, :focus-visible)) .wu-rose {
+  rotate: var(--to-bronzo);
+}
+.wu-chart:has([data-cue='argento']:is(:hover, :focus-visible)) .wu-rose {
+  rotate: var(--to-argento);
+}
+.wu-chart:has([data-cue='oro']:is(:hover, :focus-visible)) .wu-rose {
+  rotate: var(--to-oro);
+}
+.wu-rose path {
+  fill: #cfdce0;
+}
+.wu-rose .wu-north {
+  fill: #dc3834;
+}
+.wu-hub {
+  position: absolute;
+  inset: 35.5%;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--wu-trim);
+  border-radius: 50%;
+  background: var(--wu-blue);
+  color: #fff4d6;
+  font: 900 13.6cqw/1 'Nunito', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.wu-chart dl div {
+  padding: 0.42rem 0;
+  border-bottom: 1px solid var(--wu-line);
+}
+.wu-chart dl div:last-child {
+  border-bottom: 0;
+}
+.wu-page dt {
+  color: var(--wu-brown);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.wu-chart dd {
+  line-height: 1.35;
+}
+/* Il metallo sottolineato si può indicare: la riga sotto è il suo colore, più spessa mentre lo si guarda. Un nome lo è di tratto, come sulle carte. */
+.wu-cue > span {
+  text-decoration: underline 2px dashed var(--wu-trim-dark);
+  text-underline-offset: 0.22em;
+}
+.world[data-world='wiiu'] .w-cue:focus-visible {
+  outline: 3px solid var(--wu-deep);
+  outline-offset: 4px;
+}
+.wu-metal {
+  background: linear-gradient(var(--edge-tint), var(--edge-tint)) 0 100% / 100% 2px no-repeat;
+  transition: background-size 160ms;
+}
+.wu-metal:is(:hover, :focus-visible) {
+  background-size: 100% 5px;
+}
+
+/* ------------------------------------------------------------ i pezzi della medaglia: un disegno esploso, un pezzo per riga */
+
+.wu-pieces {
+  scroll-margin-top: 1.6rem;
+}
+.wu-pieces dl {
+  position: relative;
+  margin-top: 0.7rem;
+}
+/* L'asse su cui i pezzi scorrono. */
+.wu-pieces dl::before {
+  content: '';
+  position: absolute;
+  inset: 1.6rem auto 1.6rem 1.95rem;
+  border-left: 2px dashed #a99c80;
+}
+.wu-pieces dl div {
+  position: relative;
+  display: grid;
+  grid-template-columns: 13.6rem 1fr;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3.7rem;
+  padding: 0.35rem 0;
+}
+.wu-pieces dl div + div::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 4.6rem;
+  border-top: 1px solid var(--wu-line);
+}
+.wu-pieces dt {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.wu-pieces dd {
+  line-height: 1.4;
+}
+/* Quasi di taglio: il cerchio diventa un'ellisse e i pezzi si leggono come una pila. */
+.wu-layer {
+  flex: none;
+  width: 3.9rem;
+  height: 2.7rem;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px #4c342247);
+}
+.wu-layer g {
+  transform: scale(1.5, 0.82);
+}
+
+/* ------------------------------------------------------------ schermate vere, fermate col nastro */
+
+.wu-shot {
+  margin-top: 1.7rem;
+}
+.wu-shot > div {
+  position: relative;
+}
+.wu-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 5px solid #fffefa;
+  outline: 1px solid var(--wu-line);
+  box-shadow: 0.15rem 0.35rem 0.5rem #4c342252;
+}
+.wu-shot > div::before,
+.wu-shot > div::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -0.75rem;
+  width: 5.2rem;
+  height: 1.5rem;
+  background: var(--wu-fibre), linear-gradient(95deg, #ead9a6e6, #f3e6bee6 40%, #e2ce96e6);
+  clip-path: polygon(0 12%, 3% 0, 97% 4%, 100% 20%, 98% 45%, 100% 70%, 97% 100%, 4% 96%, 0 78%, 2% 50%);
+  pointer-events: none;
+}
+.wu-shot > div::before {
+  left: -1.3rem;
+  rotate: -31deg;
+}
+.wu-shot > div::after {
+  right: -1.3rem;
+  rotate: 27deg;
+}
+.wu-shot figcaption {
+  margin-top: 0.6rem;
+  color: var(--wu-quiet);
+  font-size: max(0.95rem, 15px);
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------ elenco, come le righe degli obiettivi */
+
+.wu-goals li {
+  display: grid;
+  grid-template-columns: 2.9rem 1fr;
+  column-gap: 1.1rem;
+  padding: 1.7rem 0 2rem;
+  border-bottom: 1px solid var(--wu-line);
+}
+.wu-goals li:first-child {
+  padding-top: 1.1rem;
+}
+.wu-goals li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.wu-goals h4 {
+  color: var(--wu-brown);
+  font-size: 1.16rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.wu-goals :is(.wu-sketch, .wu-states, .wu-shot) {
+  grid-column: 1 / -1;
+}
+.wu-goals .wu-states {
+  grid-column: 2;
+}
+.wu-badge {
+  grid-row: span 2;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0.68rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #2a8fcb, #0b5c9c 62%);
+  box-shadow: 0 0 0 3px var(--wu-trim), 0 0 0 4px var(--wu-trim-dark), 2px 5px 4px 2px #4c342247;
+  fill: none;
+  stroke: #fff4d6;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------ diario: un tratto di mare da bordo a bordo */
+
+.wu-page .wu-log {
+  position: relative;
+  margin: 5.4rem -2.6rem 0;
+  padding: 1.6rem 2.6rem 2.4rem;
+  color: #eaf6fb;
+  background: var(--wu-fibre), linear-gradient(#0d6cae, var(--wu-deep));
+}
+.wu-log .wu-waves {
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 3rem;
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+}
+.wu-log h3 {
+  color: #ffe696;
+}
+.wu-log p {
+  margin-top: 1rem;
+}
+.wu-log .wu-aside {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 2px solid #f0c25080;
+  color: #fff4d6;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.wu-crew {
+  margin-top: 1rem;
+  display: grid;
+  gap: 1.15rem;
+}
+.wu-crew div {
+  padding-left: 2.95rem;
+}
+.wu-crew dd {
+  margin-top: 0.2rem;
+}
+/* La stoffa sta alla riga del nome, l'asta scende accanto al testo. */
+.wu-pennant {
+  position: absolute;
+  top: 0.05rem;
+  left: 0;
+  width: 2.15rem;
+  height: 2.9rem;
+  overflow: visible;
+  filter: drop-shadow(1px 3px 2px #4c342240);
+}
+.wu-pennant .wu-pole {
+  stroke: #7a5432;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.wu-cloth {
+  stroke: #4c342280;
+  stroke-width: 1;
+}
+.wu-stack {
+  margin-top: 1.4rem;
+  color: var(--wu-quiet);
+}
+.wu-limits {
+  margin-top: 0.9rem;
+}
+.wu-limits li {
+  display: grid;
+  grid-template-columns: 7.2rem 1fr;
+  align-items: center;
+  gap: 1.2rem;
+  max-width: none;
+  padding: 0.55rem 0;
+}
+.wu-shore {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wu-shore .wu-line {
+  stroke-width: 1.5;
+}
+
+/* Le domande al modello del browser: un foglio azzurro con il filo d'oro, bottoni a pillola come gli altri. */
+.wu-page .ask {
+  margin-top: 2.6rem;
+  padding: 1.3rem 1.5rem 1.5rem;
+  border: 2px solid var(--wu-trim);
+  border-radius: 0.9rem;
+  color: var(--wu-ink);
+  color-scheme: light;
+  background: #daf3fb;
+  box-shadow: 0 0 0 1px var(--wu-trim-dark);
+}
+.wu-page .ask-note {
+  margin-top: 0.35rem;
+}
+.wu-page .ask input {
+  min-height: max(2.85rem, 44px);
+  border: 2px solid #ccb07c;
+  border-radius: 0.6rem;
+  color: var(--wu-ink);
+  background: #fffefa;
+}
+.wu-page .ask-log p[data-from='user'] {
+  color: var(--wu-blue);
+  font-weight: 800;
+  background: none;
+}
+
+/* ------------------------------------------------------------ schermi larghi e stretti */
+
+@media (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .wu-page .wu-log {
+    margin-inline: -1.7rem;
+    padding-inline: 1.7rem;
+  }
+  .wu-chart {
+    grid-template-columns: 9.5rem 1fr;
+    gap: 1.2rem;
+  }
+  .wu-pieces dl div {
+    grid-template-columns: 11.6rem 1fr;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 40rem), (max-height: 480px) {
+  .wu-chart {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+  .wu-dial {
+    width: 12rem;
+    margin: 0 auto;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-height: 480px) {
+  .wu-page .wu-log {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+  }
+  .wu-shot figcaption {
+    font-size: max(1rem, 16px);
+  }
+  /* Sul telefono la spiegazione va sotto al nome, accanto al suo pezzo. */
+  .wu-pieces dl div {
+    display: block;
+    padding: 0.7rem 0 0.8rem 4.6rem;
+  }
+  .wu-pieces .wu-layer {
+    position: absolute;
+    left: 0;
+    top: 0.6rem;
+  }
+  /* La medaglia accompagna il titolo e il testo prende tutta la riga: sono dieci caratteri in più. */
+  .wu-goals li {
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0.6rem 0.9rem;
+    align-items: center;
+  }
+  .wu-goals li > p {
+    grid-column: 1 / -1;
+  }
+  .wu-badge {
+    grid-row: auto;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0.6rem;
+  }
+  .wu-limits li {
+    grid-template-columns: 5.6rem 1fr;
+    gap: 0.9rem;
+  }
+  .wu-goals .wu-states {
+    grid-column: 1 / -1;
+  }
+}
