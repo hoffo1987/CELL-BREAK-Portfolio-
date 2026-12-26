@@ -163,6 +163,8 @@ export class Sheet {
       age: 0,
       isLoaded: false,
     }));
+    elements.canvas.addEventListener('webglcontextlost', this.onContextLost);
+    elements.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
   }
 
   get isOpen(): boolean {
@@ -343,18 +345,34 @@ export class Sheet {
   private startPrinter(): void {
     const { layer, canvas } = this.elements;
     if (this.printer || layer.dataset.plain === 'true') return;
-    const usePlain = (): void => {
-      this.printer = null;
-      layer.dataset.plain = 'true';
-    };
     try {
       this.printer = new PagePrinter(canvas, this.options.folder, Math.min(screen.width, screen.height) < 700);
-      canvas.addEventListener('webglcontextlost', usePlain);
     } catch (error) {
       console.warn('[cell-break] la tavola non si può stampare, resta a colori', error);
-      usePlain();
+      this.usePlain();
     }
   }
+
+  private usePlain(): void {
+    this.printer = null;
+    this.elements.layer.dataset.plain = 'true';
+    this.isDirty = true;
+  }
+
+  /** Il sistema si è ripreso la scheda grafica: intanto restano le immagini a colori. Senza `preventDefault` il browser non la restituirebbe più. */
+  private readonly onContextLost = (event: Event): void => {
+    event.preventDefault();
+    this.usePlain();
+  };
+
+  /** Di ciò che c'era non è rimasto niente: si ristampa da capo. */
+  private readonly onContextRestored = (): void => {
+    delete this.elements.layer.dataset.plain;
+    if (this.phase === 'closed') return;
+    this.startPrinter();
+    this.resize();
+    for (const panel of this.panels) void this.load(panel);
+  };
 
   private async load(panel: Panel): Promise<void> {
     await this.printer?.load(panel.project.artifact);
@@ -673,6 +691,8 @@ export class Sheet {
   dispose(): void {
     if (this.phase !== 'closed') this.finish();
     this.ticket++;
+    this.elements.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.elements.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.printer?.dispose();
   }
 }

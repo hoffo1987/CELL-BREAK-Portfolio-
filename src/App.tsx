@@ -563,7 +563,7 @@ export function App() {
       if (cover) void followCover(instance, isShown);
     },
     onRestart(error) {
-      console.warn('[cell-break] WebGPU si è fermato, il palco riparte con WebGL2', error);
+      console.warn('[cell-break] il palco 3D si è fermato e riparte', error);
       engine.current = null;
       store.set({ stage: 'loading', isAwaiting: false, scene: sceneNow(), controls: [] });
     },

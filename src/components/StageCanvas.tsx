@@ -65,6 +65,28 @@ const CURSOR = { press: 'pointer', hold: 'pointer', 'drag-y': 'ns-resize' } as c
 const SLASH_SPEED = 0.7;
 /** Per quanto la nota dice che il gesto era giusto ma lento. */
 const SLOW_MS = 2600;
+/** Se il palco si è visto almeno per questo tempo, la grafica gliel'ha tolta il sistema: succede alle schede lasciate in secondo piano, soprattutto sul telefono. */
+const SETTLED_MS = 10_000;
+/** Dopo tante ripartenze la scheda grafica non ce la fa davvero: si resta in 2D. */
+const MAX_RESTARTS = 3;
+
+/** Con che tecnologia parte il motore, e quante volte è già ripartito. */
+interface Attempt {
+  turn: number;
+  forceWebGL: boolean;
+}
+
+/** Una pagina nascosta non si riprende la grafica: si aspetta che torni davanti. Restituisce come smettere di aspettare. */
+function whenSeen(done: () => void): () => void {
+  const onChange = (): void => {
+    if (document.hidden) return;
+    document.removeEventListener('visibilitychange', onChange);
+    done();
+  };
+  document.addEventListener('visibilitychange', onChange);
+  onChange();
+  return () => document.removeEventListener('visibilitychange', onChange);
+}
 
 /** Il gesto è abbastanza lungo, e più orizzontale che verticale. */
 function isSwipe({ startX, startY }: PointerSession, x: number, y: number, width: number): boolean {
@@ -85,12 +107,18 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [dragging, setDragging] = useState(false);
   const [isSlow, setSlow] = useState(false);
-  /** Interruttore di diagnosi `?gl`, oppure secondo tentativo dopo una caduta di WebGPU. */
-  const [forceWebGL, setForceWebGL] = useState(() => new URLSearchParams(location.search).has('gl'));
+  /** Da quando il palco si vede. */
+  const seenSince = useRef(Infinity);
+  /** `?gl` è un interruttore di diagnosi. */
+  const [attempt, setAttempt] = useState<Attempt>(() => ({ turn: 0, forceWebGL: new URLSearchParams(location.search).has('gl') }));
 
   useLayoutEffect(() => {
     latest.current = hooks;
   });
+
+  useEffect(() => {
+    seenSince.current = ready ? performance.now() : Infinity;
+  }, [ready]);
 
   /** Il punto sul palco, anche quando la tavola indice lo ha rimpicciolito in una vignetta. */
   const point = (event: { clientX: number; clientY: number }): [number, number] => {
@@ -104,9 +132,11 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
     const params = new URLSearchParams(location.search);
     const slash = new InkSlash(inkCanvas.current!);
     ink.current = slash;
+    const { turn, forceWebGL } = attempt;
     let instance: CellBreakEngine | null = null;
     let disposed = false;
     let hasFailed = false;
+    let stopWaiting: (() => void) | null = null;
 
     const fail = (error: unknown): void => {
       if (disposed || hasFailed) return;
@@ -118,9 +148,11 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
       // Un canvas senza più contesto diventa un rettangolo bianco sopra a tutto.
       canvas.current!.hidden = true;
       setHover(null);
-      if (wasWebGpu) {
+      const hasHeld = performance.now() - seenSince.current > SETTLED_MS;
+      if (turn < MAX_RESTARTS && (wasWebGpu || hasHeld)) {
         latest.current.onRestart(error);
-        setForceWebGL(true);
+        // Chi è caduto subito con WebGPU riprova con WebGL2, chi aveva retto riparte com'era.
+        stopWaiting = whenSeen(() => setAttempt({ turn: turn + 1, forceWebGL: forceWebGL || !hasHeld }));
       } else latest.current.onFailure(error);
     };
 
@@ -196,6 +228,7 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
 
     return () => {
       disposed = true;
+      stopWaiting?.();
       observer.disconnect();
       window.removeEventListener('pointermove', onGaze);
       document.documentElement.removeEventListener('pointerleave', onAway);
@@ -204,9 +237,9 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
       instance?.dispose();
       engine.current = null;
     };
-    // Il motore rinasce solo se cambia tecnologia: i progetti successivi arrivano da setProject().
+    // Il motore rinasce solo a un nuovo tentativo: i progetti successivi arrivano da setProject().
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [forceWebGL]);
+  }, [attempt]);
 
   const onPointerDown = (event: ReactPointerEvent): void => {
     if (event.button !== 0 || session.current) return;
@@ -344,8 +377,8 @@ export function StageCanvas({ project, flat, ready, isVacant, isTeaching, hooks 
             }}
           />
         )}
-        {/* Un canvas usato da WebGPU non può passare a WebGL2: con la chiave ne nasce uno nuovo. */}
-        <canvas key={String(forceWebGL)} ref={canvas} aria-hidden="true" />
+        {/* Un canvas che ha perso la grafica non la riprende, e non può cambiare tecnologia: con la chiave ne nasce uno nuovo. */}
+        <canvas key={attempt.turn} ref={canvas} aria-hidden="true" />
         <canvas ref={inkCanvas} className="slash-canvas" aria-hidden="true" />
       </div>
       {isTeaching && <CutHint isSlow={isSlow} ink={() => ink.current} isBusy={() => session.current !== null} />}
