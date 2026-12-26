@@ -239,7 +239,8 @@ export class CelMaterials {
       // 4. Pulsazione "on twos": quattro gradini, mai una sfumatura.
       const pulse = floor(u.audioBass.mul(4)).div(4);
       const facing = max(dot(N, V), 0);
-      const rimMask = step(0.68, float(1).sub(facing)).mul(step(0.48, dot(N, normalize(u.rimLightDir))));
+      // Lo stesso vale per il controluce: su un tondo è un filo sul bordo, su un fianco piano sarebbe tutta la faccia.
+      const rimMask = step(0.68, float(1).sub(facing)).mul(step(0.48, dot(N, normalize(u.rimLightDir)))).mul(mix(1, streaks, isFlat));
       const rimAmount = rimMask.mul(u.rimPower.add(pulse.mul(0.35))).clamp(0, 1.4);
       const rim = u.hdrRimColor.mul(u.hdrBoost);
       const withRim = mix(surface, rim, rimAmount.min(1)).add(rim.mul(rimAmount.sub(1).max(0)));
