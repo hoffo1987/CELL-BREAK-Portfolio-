@@ -22,6 +22,8 @@ const LOST = 0.5;
 const INK = 0.4;
 /** Quanto costa spezzare una riga dentro una parola o tra due, darle due larghezze diverse ai due lati, e lasciare un vuoto che l'oggetto non copre. */
 const SPLIT = { letter: 0.065, word: 0.02 };
+/** Una parola corta spezzata non si riconosce più: fino a tre lettere costa il triplo, da cinque in su niente di più. */
+const SHORT = { from: 3, to: 5, cost: 0.13 };
 const UNEVEN = 0.3;
 const HOLE = 1.6;
 /** Di quanto si può rimpicciolire una riga per far passare le lettere ai lati, e quanto più basse si possono fare le righe per salire sopra l'oggetto. */
@@ -88,6 +90,12 @@ function readRow(text: string, measure: Measure, isWhole: boolean): Row {
   return { text, chars, isBlank, count: isBlank.filter((blank) => !blank).length, whole: measure(text), width, step };
 }
 
+/** Quante lettere ha la parola che contiene quella posizione. */
+function lengthAt({ isBlank }: Row, at: number): number {
+  const end = isBlank.indexOf(true, at);
+  return (end < 0 ? isBlank.length : end) - (isBlank.lastIndexOf(true, at) + 1);
+}
+
 interface Placed {
   /** Quanto se ne legge (0-1), quanta superficie si vede, quanto costa. */
   read: number;
@@ -122,8 +130,12 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
   if (!shadow) return { read: 0, ink: (Math.min(width, used) * size * CAP) / (width * height), cost: 0, size, pieces: [whole] };
 
   let shade = shadow.band(y / height, (y + size * CAP) / height);
+  /** La metà alta e quella bassa della riga, da sole. */
+  let halves = [0, 0.5].map((from) => shadow.band((y + size * CAP * from) / height, (y + size * CAP * (from + 0.5)) / height));
   /** La parte di una lettera che l'oggetto non copre. Ai lati la lettera non riempie tutto il suo riquadro. */
-  const seen = (x: number, w: number): number => 1 - (shade((x + w * 0.96) / width) - shade((x + w * 0.04) / width)) / ((w * 0.92) / width);
+  const seen = (x: number, w: number, by = shade): number => 1 - (by((x + w * 0.96) / width) - by((x + w * 0.04) / width)) / ((w * 0.92) / width);
+  /** Quanto se ne riconosce: conta la metà messa peggio. Una R senza la gamba è una P, una E senza il piede è una F. */
+  const clear = (x: number, w: number): number => Math.min(seen(x, w, halves[0]), seen(x, w, halves[1]));
   const legible = (share: number): number => {
     const t = Math.min(1, Math.max(0, (share - LEGIBLE.none) / (LEGIBLE.full - LEGIBLE.none)));
     return (t * t * (3 - 2 * t) * (1 + LOST) - LOST) / count;
@@ -136,7 +148,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
     const w = widthAt(row.width[i]!, stretch) * size;
     if (!isBlank[i]) {
       const share = seen(at, w);
-      best.read += legible(share);
+      best.read += legible(clear(at, w));
       best.ink += (share * w * size * CAP) / (width * height);
     }
     at += (widthAt(row.step[i]!, stretch) + tracking) * size;
@@ -154,6 +166,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
     // Nemmeno leggendola tutta si farebbe meglio di così.
     if (1 + INK * tall - SPLIT.word <= score) break;
     shade = shadow.band(y / height, y / height + tall);
+    halves = [0, 0.5].map((from) => shadow.band(y / height + tall * from, y / height + tall * (from + 0.5)));
     for (let stop = 0; stop < stops; stop++) {
       const s = narrowest + stop * STEP;
       let [x, read, ink] = [0, 0, 0];
@@ -161,7 +174,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
         const w = widthAt(row.width[i]!, s) * body;
         if (!isBlank[i] && x < width) {
           const share = seen(x, w);
-          read += legible(share);
+          read += legible(clear(x, w));
           ink += (share * w * tall) / width;
         }
         const to = cell(stop, i + 1);
@@ -174,7 +187,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
         x -= widthAt(row.step[i]!, s) * body;
         if (!isBlank[i] && x > -w) {
           const share = seen(x, w);
-          read += legible(share);
+          read += legible(clear(x, w));
           ink += (share * w * tall) / width;
         }
         const from = cell(stop, i);
@@ -188,7 +201,7 @@ function fitRow(row: Row, size: number, y: number, frame: Frame): Placed {
       const to = isWord ? from - 1 : from;
       if (to === 0) continue;
       const { least, natural } = isWord ? GAP.word : GAP.letter;
-      const split = isWord ? SPLIT.word : SPLIT.letter;
+      const split = isWord ? SPLIT.word : SPLIT.letter + SHORT.cost * Math.min(1, Math.max(0, (SHORT.to - lengthAt(row, from)) / (SHORT.to - SHORT.from)));
       for (let a = 0; a < stops; a++) {
         const head = cell(a, to);
         const end = heads.at[head]!;
