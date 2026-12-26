@@ -107,6 +107,11 @@ export class WorldStage {
     return this.active !== null && (this.direction === 1 ? this.linear < 1 : this.linear > 0);
   }
 
+  /** Quanto dura il passaggio del mondo in scena. */
+  get wipeSeconds(): number {
+    return this.active?.world.wipeSeconds ?? DEFAULT_WIPE;
+  }
+
   get enter(): number {
     return this.active ? this.progress.value : 0;
   }
@@ -345,8 +350,7 @@ export class WorldStage {
   /** Avanza la maschera con il tempo reale: l'hitstop non la ferma. */
   step(realDt: number): void {
     if (!this.isMoving) return;
-    const seconds = this.active?.world.wipeSeconds ?? DEFAULT_WIPE;
-    this.linear = Math.min(1, Math.max(0, this.linear + (this.direction * (this.isFirstStep ? 0 : realDt)) / seconds));
+    this.linear = Math.min(1, Math.max(0, this.linear + (this.direction * (this.isFirstStep ? 0 : realDt)) / this.wipeSeconds));
     this.isFirstStep = false;
     const t = this.linear;
     this.progress.value = t * t * (3 - 2 * t);

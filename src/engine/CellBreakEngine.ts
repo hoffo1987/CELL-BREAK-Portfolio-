@@ -747,14 +747,24 @@ export class CellBreakEngine {
     if (this.activeProject && !this.factories.has(this.activeProject.artifact)) this.catchUp();
   };
 
-  /** Disegna la base com'è a riposo, mentre in scena c'è ancora un mondo: serve per il fotogramma congelato dell'uscita. */
+  /**
+   * Disegna la base mentre in scena c'è ancora un mondo: è la foto che si scopre uscendo. Il set era fermo da quando si è entrati e
+   * l'oggetto ha la posa del mondo: si mettono come saranno a passaggio finito, così la base vera riprende da lì senza scatti.
+   */
   private readonly drawHub = (): void => {
     const { shiftX, shiftY, distance } = this.feel;
     const saved = [shiftX.value, shiftY.value, distance.value] as const;
     const hub = this.framing(HUB_VIEW, null);
     [shiftX.value, shiftY.value, distance.value] = [hub.x, hub.y, hub.distance];
+    const now = this.time;
+    this.time += this.worlds?.wipeSeconds ?? 0;
+    const frame = this.artifactFrame(0, true);
+    if (this.active) this.moveArtifact(this.active, frame);
+    this.hub?.update(frame, 0);
     this.pose(HUB_VIEW);
+    this.hub?.prepareDraw(0, true);
     this.drawBase();
+    this.time = now;
     [shiftX.value, shiftY.value, distance.value] = saved;
     this.pose(this.view);
   };
@@ -1258,38 +1268,13 @@ export class CellBreakEngine {
     this.frameBreak?.step(realDt, frozen);
     this.sketch?.step(dt, onTwos, this.pivot.position.y);
 
-    const slot = this.active;
-    const explode = feel.explode.value;
-    const frame: ArtifactFrame = {
-      dt,
-      time: this.time,
-      tick12: this.tick12,
-      onTwos,
-      audio: this.audio,
-      explode,
-      reducedMotion: this.reducedMotion,
-    };
-    if (slot) {
-      const squash = feel.squash.value;
-      // Micro-scala a scatti sui bassi: quattro gradini, dodici volte al secondo.
-      const beat = 1 + this.bassHold * 0.022;
-      const scale = feel.entrance.value * beat;
-      slot.holder.scale.set((1 - squash) * scale, (1 + squash) * scale, (1 - squash) * scale);
-
-      const { parts } = slot.rig;
-      parts.forEach((part, i) => {
-        const p = staggeredExplode(explode, i, parts.length);
-        part.object.position.copy(part.base).addScaledVector(part.explodedOffset, p);
-        part.object.rotation.set(part.explodedRotation.x * p, part.explodedRotation.y * p, part.explodedRotation.z * p);
-      });
-
-      slot.rig.update(frame);
-    }
+    const frame = this.artifactFrame(dt, onTwos);
+    if (this.active) this.moveArtifact(this.active, frame);
 
     const world = this.worlds?.world;
     if (world) {
       // Prima la camera, poi il mondo: ciò che si allinea a lei legge la posa di questo fotogramma.
-      this.director.update(world, { ...HUB_VIEW, ...world.view }, realDt, explode);
+      this.director.update(world, { ...HUB_VIEW, ...world.view }, realDt, frame.explode);
       this.pose(this.view);
       this.pivot.updateMatrixWorld();
       const aside = { x: feel.shiftX.value / feel.distance.value, y: feel.shiftY.value / feel.distance.value };
@@ -1304,6 +1289,28 @@ export class CellBreakEngine {
     if (onTwos && tick % 3 === 0) this.hoverPending ||= this.isHovering;
     this.updateHover();
     this.emitCallouts();
+  }
+
+  private artifactFrame(dt: number, onTwos: boolean): ArtifactFrame {
+    const { time, audio, reducedMotion } = this;
+    return { dt, time, tick12: Math.floor(time / TICK), onTwos, audio, explode: this.feel.explode.value, reducedMotion };
+  }
+
+  /** I pezzi dove li vuole lo smontaggio, poi i gesti dell'oggetto. */
+  private moveArtifact({ rig, holder }: RigSlot, frame: ArtifactFrame): void {
+    const squash = this.feel.squash.value;
+    // Micro-scala a scatti sui bassi: quattro gradini, dodici volte al secondo.
+    const beat = 1 + this.bassHold * 0.022;
+    const scale = this.feel.entrance.value * beat;
+    holder.scale.set((1 - squash) * scale, (1 + squash) * scale, (1 - squash) * scale);
+
+    const { parts } = rig;
+    parts.forEach((part, i) => {
+      const p = staggeredExplode(frame.explode, i, parts.length);
+      part.object.position.copy(part.base).addScaledVector(part.explodedOffset, p);
+      part.object.rotation.set(part.explodedRotation.x * p, part.explodedRotation.y * p, part.explodedRotation.z * p);
+    });
+    rig.update(frame);
   }
 
   /** Mette oggetto e camera nella posa richiesta, con le molle dove sono adesso. */
